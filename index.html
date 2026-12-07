@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class=""><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RTB Movimento — Fisioterapia &amp; Pilates | Rute Tavares Barcelos</title>
+<meta name="description" content="Fisioterapia e Pilates com atendimento individual e acompanhamento próximo da fisioterapeuta Rute Tavares Barcelos. Agende pelo WhatsApp.">
+<meta property="og:title" content="RTB Movimento — Fisioterapia & Pilates">
+<meta property="og:description" content="Cuidado individual para aliviar dores, reabilitar e fortalecer o corpo com Fisioterapia e Pilates.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#3B2A1C">
+<link rel="icon" type="image/svg+xml" href="/logo-rtb-marca.svg">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+body { font-family: 'Inter', sans-serif; }
+.reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1); }
+.reveal.in { opacity: 1; transform: translateY(0); }
+/* Movimento lento no hero (substitui o vídeo do template) */
+@keyframes slowzoom { from { transform: scale(1.02); } to { transform: scale(1.12); } }
+.hero-motion { animation: slowzoom 18s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) { .hero-motion { animation: none; } .reveal { opacity: 1; transform: none; } }
+</style>
+<script>
+  /* =========================================================
+     CONFIGURAÇÃO DA CLÍNICA — edite aqui
+     Nome, WhatsApp e contatos usados nos botões e no formulário.
+     whatsapp: só números, com 55 + DDD + número (ex.: 5511987654321)
+     ========================================================= */
+  window.SITE = {
+    nome: 'RTB Movimento',
+    whatsapp: '5500000000000',
+    mensagemPadrao: 'Olá! Vim pelo site da RTB Movimento e gostaria de agendar uma avaliação.'
+  };
+</script>
+</head>
+  <body class="bg-[#F1EEE7] text-[#1C2419] antialiased selection:bg-[#CFE76A] selection:text-[#1C2419]">
+    <!-- NAV -->
+    <header class="fixed top-0 inset-x-0 z-50 px-4 sm:px-6 lg:px-10 pt-4">
+      <nav class="max-w-7xl mx-auto flex items-center justify-between">
+        <a href="#" class="flex items-center gap-2.5 bg-[#1C2419]/80 backdrop-blur-md rounded-full pl-3 pr-5 py-2.5 text-[#F1EEE7] transition-transform duration-300 hover:scale-[1.03]" aria-label="RTB Movimento — início">
+          <img src="/logo-rtb-marca.svg" width="24" height="24" alt="">
+          <span class="text-sm font-medium tracking-wide">RTB <span class="text-[#F1EEE7]/60 font-normal">MOVIMENTO</span></span>
+        </a>
+        <div class="hidden md:flex items-center gap-1 bg-[#1C2419]/80 backdrop-blur-md rounded-full p-1.5 text-[#F1EEE7]">
+          <a href="#about" class="text-xs px-4 py-2 rounded-full hover:bg-white/10 transition-colors duration-300">
+            Sobre
+          </a>
+          <a href="#treatments" class="text-xs px-4 py-2 rounded-full hover:bg-white/10 transition-colors duration-300">
+            Fisioterapia
+          </a>
+          <a href="#journey" class="text-xs px-4 py-2 rounded-full hover:bg-white/10 transition-colors duration-300">
+            Pilates
+          </a>
+          <a href="#testimonials" class="text-xs px-4 py-2 rounded-full hover:bg-white/10 transition-colors duration-300">
+            Depoimentos
+          </a>
+          <a href="#contact" class="text-xs px-4 py-2 rounded-full bg-[#CFE76A] text-[#1C2419] font-medium hover:bg-[#dff58a] transition-colors duration-300">
+            Agendar
+          </a>
+        </div>
+        <button id="menuBtn" class="md:hidden bg-[#1C2419]/80 backdrop-blur-md rounded-full p-3 text-[#F1EEE7]" aria-label="Abrir menu">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </nav>
+      <div id="mobileMenu" class="hidden md:hidden mt-3 max-w-7xl mx-auto bg-[#1C2419]/95 backdrop-blur-md rounded-3xl p-4 text-[#F1EEE7] flex flex-col gap-1">
+        <a href="#about" class="text-sm px-4 py-3 rounded-2xl hover:bg-white/10">
+          Sobre
+        </a>
+        <a href="#treatments" class="text-sm px-4 py-3 rounded-2xl hover:bg-white/10">
+          Fisioterapia
+        </a>
+        <a href="#journey" class="text-sm px-4 py-3 rounded-2xl hover:bg-white/10">
+          Pilates
+        </a>
+        <a href="#testimonials" class="text-sm px-4 py-3 rounded-2xl hover:bg-white/10">
+          Depoimentos
+        </a>
+        <a href="#contact" class="text-sm px-4 py-3 rounded-2xl bg-[#CFE76A] text-[#1C2419] font-medium">
+          Agendar avaliação
+        </a>
+      </div>
+    </header>
+
+    <!-- HERO -->
+    <section class="px-3 sm:px-4 pt-3 sm:pt-4">
+      <div class="relative rounded-[2rem] overflow-hidden min-h-[92vh] flex flex-col">
+        <img src="https://images.unsplash.com/photo-1747239069226-55382c570116?q=80&w=2000&auto=format&fit=crop" alt="Paciente realizando exercício de Pilates no reformer" class="hero-motion absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#1C2419]/80 via-[#1C2419]/20 to-[#1C2419]/30"></div>
+        <div class="relative flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 pt-28 sm:pt-32">
+          <div class="flex items-center gap-2 text-[#F1EEE7]">
+            <span class="bg-[#CFE76A] text-[#1C2419] text-xs font-medium px-3 py-1.5 rounded-full">
+              Agenda aberta
+            </span>
+            <span class="text-xs tracking-widest uppercase">
+              Fisioterapia &amp; Pilates
+            </span>
+          </div>
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-10 mt-auto">
+            <h1 class="reveal text-3xl sm:text-5xl lg:text-6xl font-medium tracking-tight text-[#F1EEE7] leading-[1.1] max-w-3xl">
+              Movimento que cuida. Menos dor, mais liberdade para viver o seu
+              dia a dia.
+            </h1>
+            <div class="reveal max-w-xs flex flex-col gap-5">
+              <p class="text-base text-[#F1EEE7]/85 leading-relaxed">
+                Fisioterapia e Pilates com atendimento individual, avaliação
+                cuidadosa e um plano pensado para o seu corpo.
+              </p>
+              <a href="#contact" data-whatsapp class="group inline-flex items-center justify-between gap-3 bg-[#F1EEE7] text-[#1C2419] rounded-full pl-6 pr-2 py-2 text-sm font-medium w-fit transition-all duration-300 hover:bg-[#CFE76A]">
+                Agendar pelo WhatsApp
+                <span class="bg-[#1C2419] text-[#F1EEE7] rounded-full p-2.5 transition-transform duration-300 group-hover:translate-x-1">
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </span>
+              </a>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-xs text-[#F1EEE7]/70 tracking-widest uppercase mt-10 pt-6 border-t border-white/15">
+            <span>Atendimento com hora marcada</span>
+            <span class="hidden sm:block">Role para conhecer</span>
+            <span>[ Rute Tavares Barcelos ]</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOBRE -->
+    <section id="about" class="px-4 sm:px-6 lg:px-10 py-20 sm:py-28">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex items-center justify-between text-xs tracking-widest uppercase text-[#1C2419]/60 mb-12">
+          <span>// Sobre nós</span>
+          <span>[ 01 ]</span>
+        </div>
+        <div class="grid lg:grid-cols-12 gap-8 items-start">
+          <div class="reveal lg:col-span-4 group">
+            <div class="rounded-3xl overflow-hidden">
+              <!-- TROCAR: foto da Rute -->
+              <img src="https://images.unsplash.com/photo-1747238415033-b74eec07eb59?q=80&w=900&auto=format&fit=crop" alt="Sessão de Pilates individual" class="w-full h-72 sm:h-96 object-cover transition-transform duration-700 group-hover:scale-105">
+            </div>
+            <div class="mt-4 flex items-center justify-between">
+              <p class="text-sm text-[#1C2419]/70 italic max-w-[12rem]">
+                “Voltei a fazer o que gosto, sem dor.”
+              </p>
+              <div class="flex items-center gap-1.5 text-sm font-medium">
+                <i data-lucide="star" class="w-4 h-4 fill-[#CFE76A] text-[#1C2419]"></i>
+                5.0
+              </div>
+            </div>
+          </div>
+          <div class="lg:col-span-8 flex flex-col gap-10">
+            <h2 class="reveal text-2xl sm:text-4xl font-medium tracking-tight leading-snug max-w-2xl">
+              “ Cada corpo tem a sua história. Nosso trabalho é ouvir, avaliar
+              e guiar o movimento com cuidado, no seu ritmo ”
+            </h2>
+            <div class="grid sm:grid-cols-2 gap-6">
+              <div class="reveal rounded-3xl overflow-hidden group">
+                <img src="https://images.unsplash.com/photo-1783841193384-4269c68aa050?q=80&w=900&auto=format&fit=crop" alt="Estúdio de Pilates com aparelhos reformer" class="w-full h-56 sm:h-64 object-cover transition-transform duration-700 group-hover:scale-105">
+              </div>
+              <div class="flex flex-col gap-5">
+                <p class="reveal text-base text-[#1C2419]/70 leading-relaxed">
+                  A RTB Movimento nasceu do trabalho da fisioterapeuta Rute
+                  Tavares Barcelos. Aqui, cada paciente é atendido de perto: da
+                  primeira avaliação à alta, com exercícios ajustados à sua
+                  rotina e objetivos.
+                </p>
+                <div class="reveal bg-[#CFE76A] rounded-3xl p-6 flex flex-col gap-3">
+                  <span class="text-xs tracking-widest uppercase text-[#1C2419]/70">
+                    Turmas reduzidas
+                  </span>
+                  <span class="text-4xl font-medium tracking-tight">até 3 alunos</span>
+                  <div class="flex gap-1.5 mt-1">
+                    <span class="h-1.5 flex-1 rounded-full bg-[#1C2419]"></span>
+                    <span class="h-1.5 flex-1 rounded-full bg-[#1C2419]/60"></span>
+                    <span class="h-1.5 flex-1 rounded-full bg-[#1C2419]/25"></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FISIOTERAPIA (destaque) -->
+    <section id="treatments" class="px-4 sm:px-6 lg:px-10 py-20 sm:py-28 border-t border-[#1C2419]/10">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex items-center justify-between text-xs tracking-widest uppercase text-[#1C2419]/60 mb-12">
+          <span>// Fisioterapia</span>
+          <span>[ 02 ]</span>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-12 items-start">
+          <div class="flex flex-col gap-8">
+            <h2 class="reveal text-3xl sm:text-5xl font-medium tracking-tight leading-tight">
+              Fisioterapia para aliviar a dor e recuperar o movimento
+            </h2>
+            <div class="reveal flex flex-wrap gap-2">
+              <span class="text-xs px-4 py-2 rounded-full border border-[#1C2419]/20 hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300 cursor-default">
+                Ortopédica e traumatológica
+              </span>
+              <span class="text-xs px-4 py-2 rounded-full border border-[#1C2419]/20 hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300 cursor-default">
+                Dor na coluna
+              </span>
+              <span class="text-xs px-4 py-2 rounded-full border border-[#1C2419]/20 hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300 cursor-default">
+                Pós-operatório
+              </span>
+              <span class="text-xs px-4 py-2 rounded-full border border-[#1C2419]/20 hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300 cursor-default">
+                Lesões esportivas
+              </span>
+              <span class="text-xs px-4 py-2 rounded-full border border-[#1C2419]/20 hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300 cursor-default">
+                Reabilitação postural
+              </span>
+              <span class="text-xs px-4 py-2 rounded-full border border-[#1C2419]/20 hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300 cursor-default">
+                Avaliação individual
+              </span>
+            </div>
+            <div class="reveal flex items-start gap-5">
+              <!-- TROCAR: foto de rosto da Rute -->
+              <img src="https://images.unsplash.com/photo-1747240549807-fc3962949818?q=80&w=400&auto=format&fit=crop" alt="Rute Tavares Barcelos" class="w-20 h-24 rounded-2xl object-cover">
+              <div class="flex flex-col gap-1.5">
+                <h3 class="text-lg font-medium tracking-tight">
+                  Rute Tavares Barcelos
+                </h3>
+                <p class="text-sm text-[#1C2419]/60">Fisioterapeuta · CREFITO [nº do registro]</p>
+                <div class="flex items-center gap-1.5 text-sm font-medium">
+                  <i data-lucide="star" class="w-4 h-4 fill-[#CFE76A] text-[#1C2419]"></i>
+                  5.0
+                </div>
+                <p class="text-sm text-[#1C2419]/70 italic mt-1">
+                  “ O tratamento começa quando entendemos a sua rotina, não só
+                  o seu diagnóstico. ”
+                </p>
+                <a href="#contact" data-whatsapp="Olá, Rute! Gostaria de agendar uma avaliação de fisioterapia." class="group mt-3 inline-flex items-center gap-2 bg-[#1C2419] text-[#F1EEE7] rounded-full px-5 py-2.5 text-xs font-medium w-fit transition-colors duration-300 hover:bg-[#33402d]">
+                  Agendar avaliação
+                  <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform duration-300 group-hover:translate-x-1"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col gap-6">
+            <div class="reveal bg-white rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow duration-300">
+              <div class="flex items-end justify-between gap-6">
+                <div>
+                  <p class="text-xs tracking-widest uppercase text-[#1C2419]/50 mb-2">
+                    Duração da sessão
+                  </p>
+                  <p class="text-3xl font-medium tracking-tight">
+                    50
+                    <span class="text-sm font-normal text-[#1C2419]/50">
+                      min
+                    </span>
+                  </p>
+                </div>
+                <div class="text-right">
+                  <p class="text-xs tracking-widest uppercase text-[#1C2419]/50 mb-2">
+                    Atendimento
+                  </p>
+                  <p class="text-3xl font-medium tracking-tight">
+                    1:1
+                    <span class="text-sm font-normal text-[#1C2419]/50">individual</span>
+                  </p>
+                </div>
+              </div>
+              <div class="flex gap-1 mt-5">
+                <span class="h-6 flex-1 rounded bg-[#CFE76A]"></span>
+                <span class="h-6 flex-1 rounded bg-[#CFE76A]"></span>
+                <span class="h-6 flex-1 rounded bg-[#CFE76A]"></span>
+                <span class="h-6 flex-1 rounded bg-[#CFE76A]"></span>
+                <span class="h-6 flex-1 rounded bg-[#CFE76A]"></span>
+                <span class="h-6 flex-1 rounded bg-[#CFE76A]"></span>
+                <span class="h-6 flex-1 rounded bg-[#1C2419]/10"></span>
+                <span class="h-6 flex-1 rounded bg-[#1C2419]/10"></span>
+                <span class="h-6 flex-1 rounded bg-[#1C2419]/10"></span>
+                <span class="h-6 flex-1 rounded bg-[#1C2419]/10"></span>
+              </div>
+              <p class="text-xs text-[#1C2419]/50 mt-3">
+                Evolução do tratamento acompanhada a cada sessão
+              </p>
+            </div>
+            <div class="reveal rounded-3xl overflow-hidden group">
+              <img src="https://images.unsplash.com/photo-1772122028843-9139d23af4fb?q=80&w=1200&auto=format&fit=crop" alt="Fisioterapeuta aplicando ultrassom terapêutico no braço do paciente" class="w-full h-64 sm:h-80 object-cover transition-transform duration-700 group-hover:scale-105">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PILATES -->
+    <section id="journey" class="px-4 sm:px-6 lg:px-10 py-20 sm:py-28 border-t border-[#1C2419]/10">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex items-center justify-between text-xs tracking-widest uppercase text-[#1C2419]/60 mb-12">
+          <span>// Pilates</span>
+          <span>[ 03 ]</span>
+        </div>
+        <div class="flex flex-col lg:flex-row justify-between gap-8 mb-14">
+          <h2 class="reveal text-3xl sm:text-5xl font-medium tracking-tight leading-tight max-w-xl">
+            Encontre o caminho certo para o seu corpo
+          </h2>
+          <p class="reveal text-base text-[#1C2419]/70 max-w-sm leading-relaxed">
+            “ Aulas em turmas pequenas, com orientação de fisioterapeuta e
+            exercícios adaptados a cada fase da sua vida. ”
+          </p>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-10 items-start">
+          <div class="reveal relative rounded-3xl overflow-hidden group">
+            <img src="https://images.unsplash.com/photo-1788463127084-9569ff96efbd?q=80&w=1200&auto=format&fit=crop" alt="Duas alunas praticando Pilates no reformer em estúdio iluminado" class="w-full h-[28rem] sm:h-[34rem] object-cover transition-transform duration-700 group-hover:scale-105">
+            <div class="absolute bottom-4 left-4 right-4 sm:right-auto bg-[#F1EEE7]/95 backdrop-blur rounded-3xl p-5 sm:w-72">
+              <p class="text-xs tracking-widest uppercase text-[#1C2419]/50">
+                Primeiro passo
+              </p>
+              <p class="text-3xl font-medium tracking-tight mt-1">Aula experimental</p>
+              <p class="text-xs text-[#1C2419]/60 mt-2 leading-relaxed">
+                Conheça o estúdio, faça uma avaliação postural e descubra o
+                plano ideal para você.
+              </p>
+              <div class="flex gap-8 mt-4 pt-4 border-t border-[#1C2419]/10">
+                <div>
+                  <p class="text-xs text-[#1C2419]/50">Planos</p>
+                  <p class="text-lg font-medium">
+                    1 a 3
+                    <span class="text-xs text-[#1C2419]/40">x/semana</span>
+                  </p>
+                </div>
+                <div>
+                  <p class="text-xs text-[#1C2419]/50">Aula</p>
+                  <p class="text-lg font-medium">
+                    50
+                    <span class="text-xs text-[#1C2419]/40">min</span>
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col">
+            <div class="reveal py-7 border-b border-[#1C2419]/10 group cursor-pointer">
+              <div class="flex items-start gap-5">
+                <span class="text-xs tracking-widest text-[#1C2419]/40 mt-1.5">
+                  01
+                </span>
+                <div class="flex-1">
+                  <h3 class="text-xl sm:text-2xl font-medium tracking-tight">
+                    Pilates clínico
+                  </h3>
+                  <p class="text-base text-[#1C2419]/60 mt-2 leading-relaxed">
+                    Exercícios orientados por fisioterapeuta para tratar dores,
+                    prevenir lesões e complementar a reabilitação, com
+                    segurança em cada movimento.
+                  </p>
+                  <div class="flex items-center justify-between mt-5 flex-wrap gap-3">
+                    <a href="#contact" data-whatsapp="Olá! Gostaria de agendar uma aula experimental de Pilates." class="group/b inline-flex items-center gap-2 bg-[#1C2419] text-[#F1EEE7] rounded-full px-5 py-2.5 text-xs font-medium transition-colors duration-300 hover:bg-[#33402d]">
+                      Agendar aula experimental
+                      <i data-lucide="arrow-right" class="w-3.5 h-3.5 transition-transform duration-300 group-hover/b:translate-x-1"></i>
+                    </a>
+                    <span class="flex items-center gap-1.5 text-sm">
+                      <i data-lucide="star" class="w-4 h-4 fill-[#CFE76A] text-[#1C2419]"></i>
+                      5.0 avaliações
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="reveal py-7 border-b border-[#1C2419]/10 group cursor-pointer transition-colors duration-300 hover:bg-white/60 rounded-2xl px-3 -mx-3">
+              <div class="flex items-start gap-5">
+                <span class="text-xs tracking-widest text-[#1C2419]/40 mt-1.5">
+                  02
+                </span>
+                <div>
+                  <h3 class="text-xl sm:text-2xl font-medium tracking-tight text-[#1C2419]/70 group-hover:text-[#1C2419] transition-colors duration-300">
+                    Pilates para gestantes
+                  </h3>
+                  <p class="text-base text-[#1C2419]/50 mt-2">
+                    Conforto, postura e preparo do corpo em cada trimestre.
+                  </p>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-all duration-300 group-hover:rotate-45"></i>
+              </div>
+            </div>
+            <div class="reveal py-7 border-b border-[#1C2419]/10 group cursor-pointer transition-colors duration-300 hover:bg-white/60 rounded-2xl px-3 -mx-3">
+              <div class="flex items-start gap-5">
+                <span class="text-xs tracking-widest text-[#1C2419]/40 mt-1.5">
+                  03
+                </span>
+                <div>
+                  <h3 class="text-xl sm:text-2xl font-medium tracking-tight text-[#1C2419]/70 group-hover:text-[#1C2419] transition-colors duration-300">
+                    Pilates para a terceira idade
+                  </h3>
+                  <p class="text-base text-[#1C2419]/50 mt-2">
+                    Equilíbrio, força e autonomia para o dia a dia.
+                  </p>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-all duration-300 group-hover:rotate-45"></i>
+              </div>
+            </div>
+            <div class="reveal py-7 group cursor-pointer transition-colors duration-300 hover:bg-white/60 rounded-2xl px-3 -mx-3">
+              <div class="flex items-start gap-5">
+                <span class="text-xs tracking-widest text-[#1C2419]/40 mt-1.5">
+                  04
+                </span>
+                <div>
+                  <h3 class="text-xl sm:text-2xl font-medium tracking-tight text-[#1C2419]/70 group-hover:text-[#1C2419] transition-colors duration-300">
+                    Pilates para a coluna
+                  </h3>
+                  <p class="text-base text-[#1C2419]/50 mt-2">
+                    Alívio de dores lombares e cervicais com fortalecimento.
+                  </p>
+                </div>
+                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-all duration-300 group-hover:rotate-45"></i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEPOIMENTOS -->
+    <section id="testimonials" class="px-3 sm:px-4 py-4">
+      <div class="bg-[#222B1E] rounded-[2rem] px-6 sm:px-10 lg:px-14 py-16 sm:py-24 text-[#F1EEE7]">
+        <div class="max-w-7xl mx-auto">
+          <div class="flex items-center justify-between text-xs tracking-widest uppercase text-[#F1EEE7]/50 mb-12">
+            <span>// Depoimentos</span>
+            <span>[ 04 ]</span>
+          </div>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-8 mb-12">
+            <h2 class="reveal text-3xl sm:text-5xl font-medium tracking-tight leading-tight max-w-xl">
+              Quem cuida do corpo com a gente, conta como foi
+            </h2>
+            <div class="flex gap-3">
+              <button id="tPrev" class="border border-white/20 rounded-full p-3 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300" aria-label="Depoimento anterior">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              </button>
+              <button id="tNext" class="border border-white/20 rounded-full p-3 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300" aria-label="Próximo depoimento">
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <div class="grid lg:grid-cols-12 gap-6 items-stretch">
+            <div class="reveal lg:col-span-4 rounded-3xl overflow-hidden group">
+              <img src="https://images.unsplash.com/photo-1747239685045-fcbcf98985db?q=80&w=900&auto=format&fit=crop" alt="Aluna praticando Pilates no estúdio" class="w-full h-72 lg:h-full object-cover transition-transform duration-700 group-hover:scale-105">
+            </div>
+            <div class="reveal lg:col-span-8 bg-[#CFE76A] text-[#1C2419] rounded-3xl p-8 sm:p-12 flex flex-col justify-between gap-10">
+              <div>
+                <i data-lucide="quote" class="w-8 h-8 mb-6"></i>
+                <!-- TROCAR: depoimentos reais (os textos abaixo são exemplos) -->
+                <p id="tText" class="text-xl sm:text-3xl font-medium tracking-tight leading-snug max-w-2xl transition-opacity duration-300">
+                  Cheguei com dor nas costas que me acompanhava há anos. Com a
+                  fisioterapia e depois o Pilates, voltei a dormir bem e a
+                  treinar sem medo.
+                </p>
+              </div>
+              <div class="flex items-center gap-4">
+                <span id="tInitials" class="w-11 h-11 rounded-full bg-[#1C2419] text-[#CFE76A] text-sm font-medium flex items-center justify-center">MC</span>
+                <div>
+                  <p id="tName" class="text-sm font-medium">Mariana C.</p>
+                  <p id="tRole" class="text-xs text-[#1C2419]/60">Paciente de fisioterapia e Pilates</p>
+                </div>
+                <span id="tCount" class="ml-auto text-xs text-[#1C2419]/50">1 / 3</span>
+              </div>
+            </div>
+          </div>
+          <!-- TROCAR: números reais da clínica -->
+          <div class="reveal flex flex-wrap gap-10 sm:gap-16 mt-16 pt-10 border-t border-white/10">
+            <div>
+              <p class="text-3xl sm:text-4xl font-medium tracking-tight text-[#CFE76A]">
+                1:1
+              </p>
+              <p class="text-sm text-[#F1EEE7]/60 mt-1">Fisioterapia individual</p>
+            </div>
+            <div>
+              <p class="text-3xl sm:text-4xl font-medium tracking-tight text-[#CFE76A]">
+                até 3
+              </p>
+              <p class="text-sm text-[#F1EEE7]/60 mt-1">Alunos por turma de Pilates</p>
+            </div>
+            <div>
+              <p class="text-3xl sm:text-4xl font-medium tracking-tight text-[#CFE76A]">
+                50 min
+              </p>
+              <p class="text-sm text-[#F1EEE7]/60 mt-1">Por sessão</p>
+            </div>
+            <div>
+              <p class="text-3xl sm:text-4xl font-medium tracking-tight text-[#CFE76A]">
+                5.0
+              </p>
+              <p class="text-sm text-[#F1EEE7]/60 mt-1">Avaliação dos pacientes</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NOSSA HISTÓRIA -->
+    <section class="px-4 sm:px-6 lg:px-10 py-20 sm:py-28">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex items-center justify-between text-xs tracking-widest uppercase text-[#1C2419]/60 mb-12">
+          <span>// Nossa história</span>
+          <span>[ 05 ]</span>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-12 items-center">
+          <div class="flex flex-col gap-6">
+            <h2 class="reveal text-3xl sm:text-5xl font-medium tracking-tight leading-tight">
+              Um jeito mais próximo de cuidar
+            </h2>
+            <p class="reveal text-base text-[#1C2419]/70 leading-relaxed max-w-lg">
+              A RTB Movimento leva as iniciais de Rute Tavares Barcelos e o
+              jeito como ela acredita que a saúde deve ser cuidada: com tempo,
+              escuta e atenção a cada detalhe do movimento.
+            </p>
+            <p class="reveal text-base text-[#1C2419]/70 leading-relaxed max-w-lg">
+              Unimos a fisioterapia, que trata e reabilita, ao Pilates, que
+              fortalece e previne. Assim, você não só sai da dor, como
+              aprende a manter o corpo bem por muito mais tempo.
+            </p>
+            <div class="reveal flex flex-wrap gap-2 mt-2">
+              <span class="inline-flex items-center gap-2 text-xs px-4 py-2 rounded-full bg-[#1C2419] text-[#F1EEE7]">
+                <i data-lucide="heart-pulse" class="w-3.5 h-3.5 text-[#CFE76A]"></i> Fisioterapia
+              </span>
+              <span class="inline-flex items-center gap-2 text-xs px-4 py-2 rounded-full bg-[#1C2419] text-[#F1EEE7]">
+                <i data-lucide="activity" class="w-3.5 h-3.5 text-[#CFE76A]"></i> Pilates clínico
+              </span>
+              <span class="inline-flex items-center gap-2 text-xs px-4 py-2 rounded-full bg-[#1C2419] text-[#F1EEE7]">
+                <i data-lucide="user-check" class="w-3.5 h-3.5 text-[#CFE76A]"></i> Atendimento individual
+              </span>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="reveal rounded-3xl overflow-hidden group mt-8">
+              <img src="https://images.unsplash.com/photo-1747239202356-764770773c9a?q=80&w=900&auto=format&fit=crop" alt="Exercício de Pilates no reformer" class="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105">
+            </div>
+            <div class="reveal rounded-3xl overflow-hidden group">
+              <img src="https://images.unsplash.com/photo-1649751361457-01d3a696c7e6?q=80&w=900&auto=format&fit=crop" alt="Avaliação fisioterapêutica do joelho" class="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105">
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTATO -->
+    <section id="contact" class="px-4 sm:px-6 lg:px-10 pb-20 sm:pb-28">
+      <div class="max-w-7xl mx-auto">
+        <div class="flex items-center justify-between text-xs tracking-widest uppercase text-[#1C2419]/60 mb-12">
+          <span>// Contato</span>
+          <span>[ 06 ]</span>
+        </div>
+        <div class="grid lg:grid-cols-2 gap-12">
+          <div class="flex flex-col gap-6">
+            <h2 class="reveal text-3xl sm:text-5xl font-medium tracking-tight leading-tight">
+              Dê o primeiro passo para se mover sem dor
+            </h2>
+            <p class="reveal text-base text-[#1C2419]/70 leading-relaxed max-w-md">
+              Conte um pouco sobre você e o que está sentindo. Respondemos pelo
+              WhatsApp para combinar o melhor horário da sua avaliação.
+            </p>
+            <!-- TROCAR: contatos reais -->
+            <div class="reveal flex flex-col gap-4 mt-2">
+              <a href="#" data-whatsapp class="flex items-center gap-3 text-sm hover:underline">
+                <span class="bg-[#CFE76A] rounded-full p-2.5">
+                  <i data-lucide="message-circle" class="w-4 h-4"></i>
+                </span>
+                WhatsApp: (00) 00000-0000
+              </a>
+              <div class="flex items-center gap-3 text-sm">
+                <span class="bg-[#CFE76A] rounded-full p-2.5">
+                  <i data-lucide="mail" class="w-4 h-4"></i>
+                </span>
+                contato@rtbmovimento.com.br
+              </div>
+              <div class="flex items-center gap-3 text-sm">
+                <span class="bg-[#CFE76A] rounded-full p-2.5">
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                </span>
+                [Endereço da clínica], [Cidade] — [UF]
+              </div>
+            </div>
+            <div class="reveal bg-white rounded-3xl p-5 mt-2 max-w-xs">
+              <p class="text-xs tracking-widest uppercase text-[#1C2419]/50">
+                Poucos horários livres este mês
+              </p>
+              <div class="h-1.5 rounded-full bg-[#1C2419]/10 mt-3 overflow-hidden">
+                <span class="block h-full w-3/4 rounded-full bg-[#CFE76A]"></span>
+              </div>
+            </div>
+          </div>
+          <form id="contactForm" class="reveal bg-white rounded-[2rem] p-7 sm:p-10 flex flex-col gap-5 shadow-sm">
+            <div class="grid sm:grid-cols-2 gap-5">
+              <div class="flex flex-col gap-2">
+                <label for="fName" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
+                  Nome completo
+                </label>
+                <input id="fName" type="text" required placeholder="Maria da Silva" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40">
+              </div>
+              <div class="flex flex-col gap-2">
+                <label for="fPhone" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
+                  Telefone / WhatsApp
+                </label>
+                <input id="fPhone" type="tel" placeholder="(00) 00000-0000" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40">
+              </div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <label class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
+                Tenho interesse em
+              </label>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#1C2419] text-[#F1EEE7] transition-colors duration-300">
+                  Fisioterapia
+                </button>
+                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
+                  Pilates clínico
+                </button>
+                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
+                  Aula experimental
+                </button>
+                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
+                  Pós-operatório
+                </button>
+              </div>
+            </div>
+            <div class="flex flex-col gap-2">
+              <label for="fMsg" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
+                Mensagem
+              </label>
+              <textarea id="fMsg" rows="4" placeholder="Conte o que está sentindo ou o seu objetivo…" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40 resize-none"></textarea>
+            </div>
+            <button type="submit" class="group inline-flex items-center justify-center gap-2 bg-[#1C2419] text-[#F1EEE7] rounded-full px-7 py-4 text-sm font-medium transition-all duration-300 hover:bg-[#CFE76A] hover:text-[#1C2419]">
+              Enviar pelo WhatsApp
+              <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1"></i>
+            </button>
+            <p class="text-xs text-[#1C2419]/50 text-center">
+              Respondemos em até 24 horas úteis · Seus dados ficam só entre nós
+            </p>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- RODAPÉ -->
+    <footer class="px-3 sm:px-4 pb-3 sm:pb-4">
+      <div class="bg-[#161C13] rounded-[2rem] px-6 sm:px-10 lg:px-14 py-14 sm:py-20 text-[#F1EEE7]">
+        <div class="max-w-7xl mx-auto">
+          <div class="grid lg:grid-cols-12 gap-12 pb-12 border-b border-white/10">
+            <div class="lg:col-span-5 flex flex-col gap-6">
+              <a href="#" class="flex items-center gap-3">
+                <img src="/logo-rtb-marca.svg" width="34" height="34" alt="">
+                <span class="text-lg font-medium tracking-wide">RTB <span class="text-[#F1EEE7]/60 font-normal">MOVIMENTO</span></span>
+              </a>
+              <h3 class="text-2xl sm:text-3xl font-medium tracking-tight max-w-sm">
+                Fisioterapia &amp; Pilates com cuidado de perto.
+              </h3>
+              <a href="#contact" data-whatsapp class="group inline-flex items-center gap-3 bg-[#CFE76A] text-[#1C2419] rounded-full pl-6 pr-2 py-2 text-sm font-medium w-fit transition-colors duration-300 hover:bg-[#dff58a]">
+                Agendar pelo WhatsApp
+                <span class="bg-[#1C2419] text-[#CFE76A] rounded-full p-2.5 transition-transform duration-300 group-hover:translate-x-1">
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </span>
+              </a>
+            </div>
+            <div class="lg:col-span-3 flex flex-col gap-5 text-sm">
+              <p class="text-xs tracking-widest uppercase text-[#F1EEE7]/40">
+                Horário de atendimento
+              </p>
+              <div>
+                <p class="text-[#F1EEE7]/60">Segunda a sexta</p>
+                <p class="mt-1">07:00 — 20:00</p>
+              </div>
+              <div>
+                <p class="text-[#F1EEE7]/60">Sábado</p>
+                <p class="mt-1">08:00 — 12:00</p>
+              </div>
+              <div>
+                <p class="text-[#F1EEE7]/60">WhatsApp</p>
+                <p class="mt-1">(00) 00000-0000</p>
+              </div>
+            </div>
+            <div class="lg:col-span-4 flex flex-col gap-5 text-sm">
+              <p class="text-xs tracking-widest uppercase text-[#F1EEE7]/40">
+                Onde estamos
+              </p>
+              <p class="text-[#F1EEE7]/80 leading-relaxed">
+                [Endereço da clínica], [Bairro] — [Cidade] / [UF], CEP
+                [00000-000]
+              </p>
+              <p class="text-[#F1EEE7]/60 leading-relaxed">
+                Responsável técnica: Rute Tavares Barcelos · CREFITO [nº]
+              </p>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <a href="#" class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300">
+                  Instagram
+                </a>
+                <a href="#" data-whatsapp class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300">
+                  WhatsApp
+                </a>
+                <a href="#" class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300">
+                  Google Maps
+                </a>
+              </div>
+            </div>
+          </div>
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-4 pt-8 text-xs text-[#F1EEE7]/50">
+            <div class="flex flex-wrap gap-5">
+              <a href="#about" class="hover:text-[#CFE76A] transition-colors duration-300">
+                Sobre
+              </a>
+              <a href="#treatments" class="hover:text-[#CFE76A] transition-colors duration-300">
+                Fisioterapia
+              </a>
+              <a href="#journey" class="hover:text-[#CFE76A] transition-colors duration-300">
+                Pilates
+              </a>
+              <a href="#testimonials" class="hover:text-[#CFE76A] transition-colors duration-300">
+                Depoimentos
+              </a>
+            </div>
+            <p>© <span id="year">2026</span> RTB Movimento. Todos os direitos reservados.</p>
+            <div class="flex gap-5">
+              <a href="#" class="hover:text-[#CFE76A] transition-colors duration-300">
+                Termos de uso
+              </a>
+              <a href="#" class="hover:text-[#CFE76A] transition-colors duration-300">
+                Política de privacidade
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Botão flutuante de WhatsApp -->
+    <a href="#contact" data-whatsapp aria-label="Falar no WhatsApp" class="fixed bottom-5 right-5 z-50 bg-[#CFE76A] text-[#1C2419] rounded-full p-4 shadow-lg transition-transform duration-300 hover:scale-110">
+      <i data-lucide="message-circle" class="w-6 h-6"></i>
+    </a>
+
+    <script>
+      // Earth-tone palette remap (orange & brown)
+      (function(){
+        var map = {'#1C2419':'#3B2A1C','#CFE76A':'#E8884A','#F1EEE7':'#F6EDDE','#222B1E':'#46321F','#161C13':'#2A1C10','#33402d':'#55402C','#dff58a':'#F0A06A'};
+        document.querySelectorAll('[class]').forEach(function(el){
+          var c = el.getAttribute('class');
+          Object.keys(map).forEach(function(k){ c = c.split(k).join(map[k]); });
+          el.setAttribute('class', c);
+        });
+        document.querySelectorAll('[stroke],[fill]').forEach(function(el){
+          var s = el.getAttribute('stroke'); if (s && map[s]) el.setAttribute('stroke', map[s]);
+          var f = el.getAttribute('fill'); if (f && map[f]) el.setAttribute('fill', map[f]);
+        });
+      })();
+
+      lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
+
+      // Links de WhatsApp (número e mensagem vêm de window.SITE, no <head>)
+      function waLink(msg) {
+        return 'https://wa.me/' + SITE.whatsapp + '?text=' + encodeURIComponent(msg || SITE.mensagemPadrao);
+      }
+      document.querySelectorAll('[data-whatsapp]').forEach(function(a){
+        a.href = waLink(a.getAttribute('data-whatsapp'));
+        a.target = '_blank';
+        a.rel = 'noopener';
+      });
+
+      document.getElementById('year').textContent = new Date().getFullYear();
+
+      // Close mobile menu on anchor click (native browser scrolling)
+      document.querySelectorAll('a[href^="#"]').forEach(a => {
+        a.addEventListener('click', () => { document.getElementById('mobileMenu').classList.add('hidden'); });
+      });
+
+      // Mobile menu
+      document.getElementById('menuBtn').addEventListener('click', () => {
+        document.getElementById('mobileMenu').classList.toggle('hidden');
+      });
+
+      // Scroll reveal
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+      // Interest pills toggle
+      let interesse = 'Fisioterapia';
+      document.querySelectorAll('.interest').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.interest').forEach(b => { b.classList.remove('bg-[#3B2A1C]','text-[#F6EDDE]'); b.classList.add('bg-[#F6EDDE]'); });
+          btn.classList.add('bg-[#3B2A1C]','text-[#F6EDDE]'); btn.classList.remove('bg-[#F6EDDE]');
+          interesse = btn.textContent.trim();
+        });
+      });
+
+      // Formulário -> abre o WhatsApp com a mensagem pronta
+      document.getElementById('contactForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const nome = document.getElementById('fName').value.trim();
+        const tel = document.getElementById('fPhone').value.trim();
+        const msg = document.getElementById('fMsg').value.trim();
+        const texto = 'Olá! Meu nome é ' + nome + '.' +
+          '\nTenho interesse em: ' + interesse + '.' +
+          (tel ? '\nMeu telefone: ' + tel : '') +
+          (msg ? '\n\n' + msg : '');
+        window.open(waLink(texto), '_blank', 'noopener');
+      });
+
+      // Depoimentos (TROCAR pelos depoimentos reais)
+      const depoimentos = [
+        { t: 'Cheguei com dor nas costas que me acompanhava há anos. Com a fisioterapia e depois o Pilates, voltei a dormir bem e a treinar sem medo.', n: 'Mariana C.', r: 'Paciente de fisioterapia e Pilates' },
+        { t: 'Depois da cirurgia no joelho, a Rute me acompanhou em cada etapa. Hoje caminho e subo escadas com segurança.', n: 'Roberto A.', r: 'Reabilitação pós-operatória' },
+        { t: 'O Pilates na gravidez fez toda a diferença no meu conforto e na postura. Atendimento atencioso do começo ao fim.', n: 'Juliana P.', r: 'Pilates para gestantes' }
+      ];
+      let ti = 0;
+      function showT(i) {
+        ti = (i + depoimentos.length) % depoimentos.length;
+        const d = depoimentos[ti], el = document.getElementById('tText');
+        el.style.opacity = 0;
+        setTimeout(() => {
+          el.textContent = d.t;
+          document.getElementById('tName').textContent = d.n;
+          document.getElementById('tRole').textContent = d.r;
+          document.getElementById('tInitials').textContent = d.n.split(' ').map(s => s[0]).join('').replace('.', '');
+          document.getElementById('tCount').textContent = (ti + 1) + ' / ' + depoimentos.length;
+          el.style.opacity = 1;
+        }, 200);
+      }
+      document.getElementById('tPrev').addEventListener('click', () => showT(ti - 1));
+      document.getElementById('tNext').addEventListener('click', () => showT(ti + 1));
+    </script>
+
+</body></html>

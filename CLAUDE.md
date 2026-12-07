@@ -1,0 +1,45 @@
+# RTB Movimento — Fisioterapia & Pilates
+
+Site da clínica de Fisioterapia e Pilates de **Rute Tavares Barcelos** (RTB).
+Baseado no template "Studio de Bem-estar" (Vibehub Academy, categoria Saúde & Estética).
+
+## Stack
+
+Vite — projeto client-side, sem backend. Build estático: sobe em
+Vercel, Netlify ou Cloudflare Pages sem configuração extra.
+
+## Como rodar
+
+```bash
+npm install
+npm run dev
+```
+
+Abre em http://localhost:5173. O build de produção é `npm run build` (sai em `dist/`).
+
+## Identidade visual — leia antes de editar
+
+O design system está no **DESIGN.md** (paleta, fontes, logo, tom). Respeite
+a identidade ao editar; mude cores e fontes só se o usuário pedir.
+
+## Onde trocar cada coisa
+
+- **Nome, WhatsApp e mensagem padrão:** bloco `window.SITE` no `<head>` do `index.html`.
+  Todos os botões com `data-whatsapp` e o formulário de contato usam esse número.
+- **Logo:** `public/logo-rtb-marca.svg` (símbolo, usado no menu, rodapé e favicon)
+  e `public/logo-rtb.svg` (logo completa com nome). Troque os arquivos mantendo o nome.
+- **Nome por extenso:** procure por `RTB Movimento` / `MOVIMENTO` no `index.html`.
+- **Pendências marcadas com `TROCAR` ou `[ ]`:** foto da Rute, nº do CREFITO,
+  endereço, telefone, e-mail, depoimentos reais e números da clínica.
+
+## Diretrizes pro Claude Code
+
+1. **Personalizar ≠ reconstruir.** Troque textos, nomes, seções e imagens
+   mantendo a estrutura e a qualidade visual do template.
+2. O site inteiro vive no `index.html` (HTML/CSS/JS puros, animações de scroll
+   inclusas) — edite as seções direto nele.
+3. As classes usam a paleta original do template (#1C2419, #CFE76A…) e um script
+   no fim da página converte para a paleta terrosa (marrom e laranja). Ao criar
+   classes novas, use as cores originais para que a conversão funcione.
+4. Idioma do site: português (BR).
+5. Futuro: banco PostgreSQL na VPS, deploy na Vercel, WhatsApp via Evolution API.
