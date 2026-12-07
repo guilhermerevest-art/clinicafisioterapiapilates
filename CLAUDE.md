@@ -30,7 +30,7 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
   e `public/logo-rtb.svg` (logo completa com nome). Troque os arquivos mantendo o nome.
 - **Nome por extenso:** procure por `Rute Barcelos` no `index.html`.
 - **Pendências marcadas com `TROCAR` ou `[ ]`:** foto da Rute, nº do CREFITO,
-  endereço, telefone, e-mail, depoimentos reais e números da clínica.
+  endereço, telefone, e-mail e dados estruturados (JSON-LD no <head>).
 
 ## Diretrizes pro Claude Code
 
@@ -42,4 +42,8 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
    no fim da página converte para a paleta terrosa (marrom e laranja). Ao criar
    classes novas, use as cores originais para que a conversão funcione.
 4. Idioma do site: português (BR).
+6. Ética COFFITO (Res. 424/2013): não publicar depoimentos ou fotos de pacientes
+   para autopromoção (art. 10, V; art. 15, V), não prometer resultados (art. 15, III)
+   e sempre mostrar nome, profissão e nº do CREFITO (art. 48). Por isso o site não
+   tem seção de depoimentos nem notas de avaliação.
 5. Futuro: banco PostgreSQL na VPS, deploy na Vercel, WhatsApp via Evolution API.
