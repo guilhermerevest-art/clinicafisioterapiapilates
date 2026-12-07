@@ -1,4 +1,4 @@
-# RTB Movimento — Fisioterapia & Pilates
+# Rute Barcelos Fisioterapia & Pilates
 
 Site da clínica de Fisioterapia e Pilates de **Rute Tavares Barcelos** (RTB).
 Baseado no template "Studio de Bem-estar" (Vibehub Academy, categoria Saúde & Estética).
@@ -28,7 +28,7 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
   Todos os botões com `data-whatsapp` e o formulário de contato usam esse número.
 - **Logo:** `public/logo-rtb-marca.svg` (símbolo, usado no menu, rodapé e favicon)
   e `public/logo-rtb.svg` (logo completa com nome). Troque os arquivos mantendo o nome.
-- **Nome por extenso:** procure por `RTB Movimento` / `MOVIMENTO` no `index.html`.
+- **Nome por extenso:** procure por `Rute Barcelos` no `index.html`.
 - **Pendências marcadas com `TROCAR` ou `[ ]`:** foto da Rute, nº do CREFITO,
   endereço, telefone, e-mail, depoimentos reais e números da clínica.
 

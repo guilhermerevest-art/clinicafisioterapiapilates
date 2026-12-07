@@ -1,4 +1,4 @@
-# RTB Movimento — Fisioterapia & Pilates
+# Rute Barcelos Fisioterapia & Pilates
 
 Site da clínica de Rute Tavares Barcelos (React/Vite, site estático).
 

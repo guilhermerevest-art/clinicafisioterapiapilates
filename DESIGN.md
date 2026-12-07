@@ -1,8 +1,8 @@
 ---
-name: "RTB Movimento — Fisioterapia & Pilates"
+name: "Rute Barcelos Fisioterapia & Pilates"
 description: "Landing da clínica de Fisioterapia e Pilates de Rute Tavares Barcelos, com movimento e seções de serviços."
 ---
-# RTB Movimento
+# Rute Barcelos Fisioterapia & Pilates
 
 Landing da clínica de Fisioterapia e Pilates de Rute Tavares Barcelos. Respeite a
 identidade visual (paleta, tipografia, layout); só mude o que o usuário pedir.
@@ -23,7 +23,7 @@ Inter (300–600), títulos em peso 500 com tracking apertado.
 ## Logo
 Símbolo: círculo (cuidado, equilíbrio) com uma coluna em curva suave formada por
 três segmentos e um ponto no topo (pessoa em movimento / coluna vertebral).
-Wordmark: "RTB" em semibold + "MOVIMENTO" em peso regular, espaçado.
+Wordmark: "Rute Barcelos" em semibold + "FISIOTERAPIA & PILATES" em caixa alta, espaçado.
 Arquivos: `public/logo-rtb-marca.svg` e `public/logo-rtb.svg`.
 
 ## Tom

@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 48" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 48" fill="none">
   <!-- Logo completa: marca + nome. Troque este arquivo para mudar a logo. -->
   <circle cx="24" cy="24" r="22" stroke="#E8884A" stroke-width="2"/>
   <circle cx="24" cy="11.5" r="3.2" fill="#E8884A"/>
   <rect x="18.5" y="17.5" width="11" height="5.2" rx="2.6" fill="#E8884A"/>
   <rect x="20.5" y="24.4" width="10" height="5.2" rx="2.6" fill="#E8884A"/>
   <rect x="18.5" y="31.3" width="11" height="5.2" rx="2.6" fill="#E8884A"/>
-  <text x="60" y="27" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="3" fill="#3B2A1C">RTB</text>
-  <text x="60" y="41" font-family="Inter, Helvetica, Arial, sans-serif" font-size="9" font-weight="500" letter-spacing="3.2" fill="#3B2A1C" opacity=".7">MOVIMENTO · FISIO &amp; PILATES</text>
+  <text x="60" y="27" font-family="Inter, Helvetica, Arial, sans-serif" font-size="22" font-weight="600" letter-spacing="0.5" fill="#3B2A1C">Rute Barcelos</text>
+  <text x="60" y="41" font-family="Inter, Helvetica, Arial, sans-serif" font-size="9" font-weight="500" letter-spacing="3.2" fill="#3B2A1C" opacity=".7">FISIOTERAPIA &amp; PILATES</text>
 </svg>
