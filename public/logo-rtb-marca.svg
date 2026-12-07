@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
   <!-- Marca Rute Barcelos (RTB): círculo (cuidado/equilíbrio) + coluna em curva suave (fisioterapia/pilates) -->
-  <circle cx="24" cy="24" r="22" stroke="#B7C9A8" stroke-width="2"/>
-  <circle cx="24" cy="11.5" r="3.2" fill="#B7C9A8"/>
-  <rect x="18.5" y="17.5" width="11" height="5.2" rx="2.6" fill="#B7C9A8"/>
-  <rect x="20.5" y="24.4" width="10" height="5.2" rx="2.6" fill="#B7C9A8"/>
-  <rect x="18.5" y="31.3" width="11" height="5.2" rx="2.6" fill="#B7C9A8"/>
+  <circle cx="24" cy="24" r="22" stroke="#C9C3E3" stroke-width="2"/>
+  <circle cx="24" cy="11.5" r="3.2" fill="#C9C3E3"/>
+  <rect x="18.5" y="17.5" width="11" height="5.2" rx="2.6" fill="#C9C3E3"/>
+  <rect x="20.5" y="24.4" width="10" height="5.2" rx="2.6" fill="#C9C3E3"/>
+  <rect x="18.5" y="31.3" width="11" height="5.2" rx="2.6" fill="#C9C3E3"/>
 </svg>
