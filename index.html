@@ -23,7 +23,7 @@
   "openingHours": ["Mo-Fr 07:00-20:00", "Sa 08:00-12:00"]
 }
 </script>
-<meta name="theme-color" content="#3B2A1C">
+<meta name="theme-color" content="#161616">
 <link rel="icon" type="image/svg+xml" href="/logo-rtb-marca.svg">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -33,7 +33,7 @@
 body { font-family: 'Inter', sans-serif; }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1); }
 .reveal.in { opacity: 1; transform: translateY(0); }
-a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #E8884A; outline-offset: 3px; }
+a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #161616; outline-offset: 3px; }
 html { scroll-behavior: smooth; }
 /* Movimento lento no hero (substitui o vídeo do template) */
 @keyframes slowzoom { from { transform: scale(1.02); } to { transform: scale(1.12); } }
@@ -161,7 +161,7 @@ html { scroll-behavior: smooth; }
                 Atendimento conduzido pela própria fisioterapeuta
               </p>
               <div class="flex items-center gap-1.5 text-sm font-medium">
-                <i data-lucide="shield-check" class="w-4 h-4 text-[#CFE76A]"></i>
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
                 CREFITO
               </div>
             </div>
@@ -241,7 +241,7 @@ html { scroll-behavior: smooth; }
                 </h3>
                 <p class="text-sm text-[#1C2419]/60">Fisioterapeuta · CREFITO [nº do registro]</p>
                 <div class="flex items-center gap-1.5 text-sm font-medium">
-                  <i data-lucide="shield-check" class="w-4 h-4 text-[#CFE76A]"></i>
+                  <i data-lucide="shield-check" class="w-4 h-4"></i>
                   Responsável técnica
                 </div>
                 <p class="text-sm text-[#1C2419]/70 italic mt-1">
@@ -735,9 +735,9 @@ html { scroll-behavior: smooth; }
     </a>
 
     <script>
-      // Earth-tone palette remap (orange & brown)
+      // Paleta pastel: bege + preto + verde-sálvia (troque os valores aqui para mudar as cores)
       (function(){
-        var map = {'#1C2419':'#3B2A1C','#CFE76A':'#E8884A','#F1EEE7':'#F6EDDE','#222B1E':'#46321F','#161C13':'#2A1C10','#33402d':'#55402C','#dff58a':'#F0A06A'};
+        var map = {'#1C2419':'#161616','#CFE76A':'#B7C9A8','#F1EEE7':'#EDE6DA','#222B1E':'#1F1F1F','#161C13':'#0E0E0E','#33402d':'#2E2E2E','#dff58a':'#CAD8BE'};
         document.querySelectorAll('[class]').forEach(function(el){
           var c = el.getAttribute('class');
           Object.keys(map).forEach(function(k){ c = c.split(k).join(map[k]); });
@@ -783,8 +783,8 @@ html { scroll-behavior: smooth; }
       let interesse = 'Fisioterapia';
       document.querySelectorAll('.interest').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.interest').forEach(b => { b.classList.remove('bg-[#3B2A1C]','text-[#F6EDDE]'); b.classList.add('bg-[#F6EDDE]'); });
-          btn.classList.add('bg-[#3B2A1C]','text-[#F6EDDE]'); btn.classList.remove('bg-[#F6EDDE]');
+          document.querySelectorAll('.interest').forEach(b => { b.classList.remove('bg-[#161616]','text-[#EDE6DA]'); b.classList.add('bg-[#EDE6DA]'); });
+          btn.classList.add('bg-[#161616]','text-[#EDE6DA]'); btn.classList.remove('bg-[#EDE6DA]');
           interesse = btn.textContent.trim();
         });
       });
