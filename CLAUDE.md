@@ -39,11 +39,11 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
 2. O site inteiro vive no `index.html` (HTML/CSS/JS puros, animações de scroll
    inclusas) — edite as seções direto nele.
 3. As classes usam a paleta original do template (#1C2419, #CFE76A…) e um script
-   no fim da página converte para a paleta terrosa (marrom e laranja). Ao criar
+   no fim da página converte para a paleta atual (bege, preto e lavanda; ver DESIGN.md). Ao criar
    classes novas, use as cores originais para que a conversão funcione.
 4. Idioma do site: português (BR).
+5. Futuro: banco PostgreSQL na VPS, deploy na Vercel, WhatsApp via Evolution API.
 6. Ética COFFITO (Res. 424/2013): não publicar depoimentos ou fotos de pacientes
    para autopromoção (art. 10, V; art. 15, V), não prometer resultados (art. 15, III)
    e sempre mostrar nome, profissão e nº do CREFITO (art. 48). Por isso o site não
    tem seção de depoimentos nem notas de avaliação.
-5. Futuro: banco PostgreSQL na VPS, deploy na Vercel, WhatsApp via Evolution API.
