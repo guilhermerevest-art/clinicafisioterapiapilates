@@ -23,21 +23,27 @@
   "openingHours": ["Mo-Fr 07:00-20:00", "Sa 08:00-12:00"]
 }
 </script>
-<meta name="theme-color" content="#161616">
+<meta name="theme-color" content="#EDE6DA">
 <link rel="icon" type="image/svg+xml" href="/logo-rtb-marca.svg">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://images.unsplash.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
 body { font-family: 'Inter', sans-serif; }
 .reveal { opacity: 0; transform: translateY(24px); transition: opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1); }
 .reveal.in { opacity: 1; transform: translateY(0); }
 a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid #161616; outline-offset: 3px; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; -webkit-tap-highlight-color: transparent; }
+a, button { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+section[id] { scroll-margin-top: 5.5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 /* Movimento lento no hero (substitui o vídeo do template) */
 @keyframes slowzoom { from { transform: scale(1.02); } to { transform: scale(1.12); } }
-.hero-motion { animation: slowzoom 18s ease-in-out infinite alternate; }
+.hero-motion { animation: slowzoom 14s cubic-bezier(.22,1,.36,1) forwards; }
 @media (prefers-reduced-motion: reduce) { .hero-motion { animation: none; } .reveal { opacity: 1; transform: none; } }
 </style>
 <script>
@@ -54,12 +60,13 @@ html { scroll-behavior: smooth; }
 </script>
 </head>
   <body class="bg-[#F1EEE7] text-[#1C2419] antialiased selection:bg-[#CFE76A] selection:text-[#1C2419]">
+    <a href="#about" class="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] bg-[#1C2419] text-[#F1EEE7] rounded-full px-5 py-3 text-sm">Pular para o conteúdo</a>
     <!-- NAV -->
     <header class="fixed top-0 inset-x-0 z-50 px-4 sm:px-6 lg:px-10 pt-4">
       <nav class="max-w-7xl mx-auto flex items-center justify-between">
         <a href="#" class="flex items-center gap-2.5 bg-[#1C2419]/80 backdrop-blur-md rounded-full pl-3 pr-5 py-2.5 text-[#F1EEE7] transition-transform duration-300 hover:scale-[1.03]" aria-label="Rute Barcelos Fisioterapia &amp; Pilates — início">
           <img src="/logo-rtb-marca.svg" width="24" height="24" alt="">
-          <span class="text-sm font-medium tracking-wide">Rute Barcelos <span class="hidden sm:inline text-[#F1EEE7]/60 font-normal">Fisioterapia &amp; Pilates</span></span>
+          <span translate="no" class="text-sm font-medium tracking-wide">Rute Barcelos <span class="hidden sm:inline text-[#F1EEE7]/60 font-normal">Fisioterapia &amp; Pilates</span></span>
         </a>
         <div class="hidden md:flex items-center gap-1 bg-[#1C2419]/80 backdrop-blur-md rounded-full p-1.5 text-[#F1EEE7]">
           <a href="#about" class="text-xs px-4 py-2 rounded-full hover:bg-white/10 transition-colors duration-300">
@@ -78,7 +85,7 @@ html { scroll-behavior: smooth; }
             Agendar
           </a>
         </div>
-        <button id="menuBtn" class="md:hidden bg-[#1C2419]/80 backdrop-blur-md rounded-full p-3 text-[#F1EEE7]" aria-label="Abrir menu">
+        <button id="menuBtn" aria-expanded="false" aria-controls="mobileMenu" class="md:hidden bg-[#1C2419]/80 backdrop-blur-md rounded-full p-3 text-[#F1EEE7]" aria-label="Abrir menu">
           <i data-lucide="menu" class="w-5 h-5"></i>
         </button>
       </nav>
@@ -101,10 +108,11 @@ html { scroll-behavior: smooth; }
       </div>
     </header>
 
+    <main id="conteudo">
     <!-- HERO -->
     <section class="px-3 sm:px-4 pt-3 sm:pt-4">
       <div class="relative rounded-[2rem] overflow-hidden min-h-[92vh] flex flex-col">
-        <img src="https://images.unsplash.com/photo-1783841193384-4269c68aa050?q=80&w=2400&auto=format&fit=crop" alt="Estúdio de Pilates com aparelhos reformer e luz natural" class="hero-motion absolute inset-0 w-full h-full object-cover">
+        <img width="2400" height="1600" fetchpriority="high" decoding="async" src="https://images.unsplash.com/photo-1783841193384-4269c68aa050?q=80&w=2400&auto=format&fit=crop" alt="Estúdio de Pilates com aparelhos reformer e luz natural" class="hero-motion absolute inset-0 w-full h-full object-cover">
         <div class="absolute inset-0 bg-gradient-to-t from-[#1C2419]/80 via-[#1C2419]/20 to-[#1C2419]/30"></div>
         <div class="absolute inset-0 bg-gradient-to-r from-[#161C13]/65 via-[#161C13]/25 to-transparent"></div>
         <div class="relative flex-1 flex flex-col justify-between p-6 sm:p-10 lg:p-14 pt-28 sm:pt-32">
@@ -126,7 +134,7 @@ html { scroll-behavior: smooth; }
                 Fisioterapia e Pilates com atendimento individual, avaliação
                 cuidadosa e um plano pensado para o seu corpo.
               </p>
-              <a href="#contact" data-whatsapp class="group inline-flex items-center justify-between gap-3 bg-[#F1EEE7] text-[#1C2419] rounded-full pl-6 pr-2 py-2 text-sm font-medium w-fit transition-all duration-300 hover:bg-[#CFE76A]">
+              <a href="#contact" data-whatsapp class="group inline-flex items-center justify-between gap-3 bg-[#F1EEE7] text-[#1C2419] rounded-full pl-6 pr-2 py-2 text-sm font-medium w-fit transition-colors duration-300 hover:bg-[#CFE76A]">
                 Agendar pelo WhatsApp
                 <span class="bg-[#1C2419] text-[#F1EEE7] rounded-full p-2.5 transition-transform duration-300 group-hover:translate-x-1">
                   <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -154,7 +162,7 @@ html { scroll-behavior: smooth; }
           <div class="reveal lg:col-span-4 group">
             <div class="rounded-3xl overflow-hidden">
               <!-- TROCAR: foto da Rute -->
-              <img src="https://images.unsplash.com/photo-1747238415033-b74eec07eb59?q=80&w=900&auto=format&fit=crop" alt="Sessão de Pilates individual" class="w-full h-72 sm:h-96 object-cover transition-transform duration-700 group-hover:scale-105">
+              <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1747238415033-b74eec07eb59?q=80&w=900&auto=format&fit=crop" alt="Sessão de Pilates individual" class="w-full h-72 sm:h-96 object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
             <div class="mt-4 flex items-center justify-between">
               <p class="text-sm text-[#1C2419]/70 max-w-[14rem]">
@@ -173,7 +181,7 @@ html { scroll-behavior: smooth; }
             </h2>
             <div class="grid sm:grid-cols-2 gap-6">
               <div class="reveal rounded-3xl overflow-hidden group">
-                <img src="https://images.unsplash.com/photo-1763403921315-f2ef8697199f?q=80&w=900&auto=format&fit=crop" alt="Alunas fazendo exercício de ponte no solo" class="w-full h-56 sm:h-64 object-cover transition-transform duration-700 group-hover:scale-105">
+                <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1763403921315-f2ef8697199f?q=80&w=900&auto=format&fit=crop" alt="Alunas fazendo exercício de ponte no solo" class="w-full h-56 sm:h-64 object-cover transition-transform duration-700 group-hover:scale-105">
               </div>
               <div class="flex flex-col gap-5">
                 <p class="reveal text-base text-[#1C2419]/70 leading-relaxed">
@@ -233,7 +241,7 @@ html { scroll-behavior: smooth; }
               </span>
             </div>
             <div class="reveal flex items-start gap-5">
-              <!-- TROCAR: foto de rosto da Rute. Ex.: <img src="/rute.jpg" alt="Rute Tavares Barcelos" class="w-20 h-24 rounded-2xl object-cover"> -->
+              <!-- TROCAR: foto de rosto da Rute. Ex.: <img width="900" height="700" loading="lazy" decoding="async" src="/rute.jpg" alt="Rute Tavares Barcelos" class="w-20 h-24 rounded-2xl object-cover"> -->
               <div class="w-20 h-24 rounded-2xl bg-[#1C2419] text-[#CFE76A] flex items-center justify-center text-2xl font-medium tracking-tight shrink-0" aria-hidden="true">RB</div>
               <div class="flex flex-col gap-1.5">
                 <h3 class="text-lg font-medium tracking-tight">
@@ -296,7 +304,7 @@ html { scroll-behavior: smooth; }
               </p>
             </div>
             <div class="reveal rounded-3xl overflow-hidden group">
-              <img src="https://images.unsplash.com/photo-1772122028843-9139d23af4fb?q=80&w=1200&auto=format&fit=crop" alt="Fisioterapeuta aplicando ultrassom terapêutico no braço do paciente" class="w-full h-64 sm:h-80 object-cover transition-transform duration-700 group-hover:scale-105">
+              <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1772122028843-9139d23af4fb?q=80&w=1200&auto=format&fit=crop" alt="Fisioterapeuta aplicando ultrassom terapêutico no braço do paciente" class="w-full h-64 sm:h-80 object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
           </div>
         </div>
@@ -321,7 +329,7 @@ html { scroll-behavior: smooth; }
         </div>
         <div class="grid lg:grid-cols-2 gap-10 items-start">
           <div class="reveal relative rounded-3xl overflow-hidden group">
-            <img src="https://images.unsplash.com/photo-1747239685045-fcbcf98985db?q=80&w=1200&auto=format&fit=crop" alt="Aluna praticando Pilates no reformer em estúdio de tons claros" class="w-full h-[28rem] sm:h-[34rem] object-cover transition-transform duration-700 group-hover:scale-105">
+            <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1747239685045-fcbcf98985db?q=80&w=1200&auto=format&fit=crop" alt="Aluna praticando Pilates no reformer em estúdio de tons claros" class="w-full h-[28rem] sm:h-[34rem] object-cover transition-transform duration-700 group-hover:scale-105">
             <div class="absolute bottom-4 left-4 right-4 sm:right-auto bg-[#F1EEE7]/95 backdrop-blur rounded-3xl p-5 sm:w-72">
               <p class="text-xs tracking-widest uppercase text-[#1C2419]/50">
                 Primeiro passo
@@ -390,7 +398,7 @@ html { scroll-behavior: smooth; }
                     Conforto, postura e preparo do corpo em cada trimestre.
                   </p>
                 </div>
-                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-all duration-300 group-hover:rotate-45"></i>
+                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-[transform,color] duration-300 group-hover:rotate-45"></i>
               </div>
             </a>
             <a href="#contact" data-whatsapp="Olá! Gostaria de saber mais sobre o Pilates para a terceira idade." class="block reveal py-7 border-b border-[#1C2419]/10 group cursor-pointer transition-colors duration-300 hover:bg-white/60 rounded-2xl px-3 -mx-3">
@@ -406,7 +414,7 @@ html { scroll-behavior: smooth; }
                     Equilíbrio, força e autonomia para o dia a dia.
                   </p>
                 </div>
-                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-all duration-300 group-hover:rotate-45"></i>
+                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-[transform,color] duration-300 group-hover:rotate-45"></i>
               </div>
             </a>
             <a href="#contact" data-whatsapp="Olá! Gostaria de saber mais sobre o Pilates para a coluna." class="block reveal py-7 group cursor-pointer transition-colors duration-300 hover:bg-white/60 rounded-2xl px-3 -mx-3">
@@ -422,7 +430,7 @@ html { scroll-behavior: smooth; }
                     Alívio de dores lombares e cervicais com fortalecimento.
                   </p>
                 </div>
-                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-all duration-300 group-hover:rotate-45"></i>
+                <i data-lucide="arrow-up-right" class="w-5 h-5 ml-auto text-[#1C2419]/40 group-hover:text-[#1C2419] transition-[transform,color] duration-300 group-hover:rotate-45"></i>
               </div>
             </a>
           </div>
@@ -443,17 +451,17 @@ html { scroll-behavior: smooth; }
               Do primeiro contato à alta, cada passo com você
             </h2>
             <div class="flex gap-3">
-              <button id="tPrev" class="border border-white/20 rounded-full p-3 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300" aria-label="Etapa anterior">
+              <button id="tPrev" class="border border-white/20 rounded-full p-3 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-colors duration-300" aria-label="Etapa anterior">
                 <i data-lucide="arrow-left" class="w-4 h-4"></i>
               </button>
-              <button id="tNext" class="border border-white/20 rounded-full p-3 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300" aria-label="Próxima etapa">
+              <button id="tNext" class="border border-white/20 rounded-full p-3 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-colors duration-300" aria-label="Próxima etapa">
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </button>
             </div>
           </div>
           <div class="grid lg:grid-cols-12 gap-6 items-stretch">
             <div class="reveal lg:col-span-4 rounded-3xl overflow-hidden group">
-              <img src="https://images.unsplash.com/photo-1747240549807-fc3962949818?q=80&w=900&auto=format&fit=crop" alt="Aluna em exercício no reformer com orientação" class="w-full h-72 lg:h-full object-cover transition-transform duration-700 group-hover:scale-105">
+              <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1747240549807-fc3962949818?q=80&w=900&auto=format&fit=crop" alt="Aluna em exercício no reformer com orientação" class="w-full h-72 lg:h-full object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
             <div class="reveal lg:col-span-8 bg-[#CFE76A] text-[#1C2419] rounded-3xl p-8 sm:p-12 flex flex-col justify-between gap-10">
               <div>
@@ -532,10 +540,10 @@ html { scroll-behavior: smooth; }
           </div>
           <div class="grid grid-cols-2 gap-4">
             <div class="reveal rounded-3xl overflow-hidden group mt-8">
-              <img src="https://images.unsplash.com/photo-1747239202356-764770773c9a?q=80&w=900&auto=format&fit=crop" alt="Exercício de Pilates no reformer" class="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105">
+              <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1747239202356-764770773c9a?q=80&w=900&auto=format&fit=crop" alt="Exercício de Pilates no reformer" class="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
             <div class="reveal rounded-3xl overflow-hidden group">
-              <img src="https://images.unsplash.com/photo-1645005513713-9e2b92a687d3?q=80&w=900&auto=format&fit=crop" alt="Fisioterapeuta orientando exercício com halteres" class="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105">
+              <img width="900" height="700" loading="lazy" decoding="async" src="https://images.unsplash.com/photo-1645005513713-9e2b92a687d3?q=80&w=900&auto=format&fit=crop" alt="Fisioterapeuta orientando exercício com halteres" class="w-full h-56 sm:h-72 object-cover transition-transform duration-700 group-hover:scale-105">
             </div>
           </div>
         </div>
@@ -593,30 +601,30 @@ html { scroll-behavior: smooth; }
                 <label for="fName" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
                   Nome completo
                 </label>
-                <input id="fName" type="text" required placeholder="Maria da Silva" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40">
+                <input id="fName" name="nome" type="text" autocomplete="name" required placeholder="Ex.: Maria da Silva…" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40">
               </div>
               <div class="flex flex-col gap-2">
                 <label for="fPhone" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
                   Telefone / WhatsApp
                 </label>
-                <input id="fPhone" type="tel" placeholder="(00) 00000-0000" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40">
+                <input id="fPhone" name="telefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ex.: (11) 98765-4321…" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40">
               </div>
             </div>
             <div class="flex flex-col gap-2">
-              <label class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
+              <label id="lblInteresse" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
                 Tenho interesse em
               </label>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#1C2419] text-[#F1EEE7] transition-colors duration-300">
+              <div class="flex flex-wrap gap-2" role="group" aria-labelledby="lblInteresse">
+                <button type="button" aria-pressed="true" class="interest text-xs px-4 py-2.5 rounded-full bg-[#1C2419] text-[#F1EEE7] transition-colors duration-300">
                   Fisioterapia
                 </button>
-                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
+                <button type="button" aria-pressed="false" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
                   Pilates clínico
                 </button>
-                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
+                <button type="button" aria-pressed="false" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
                   Aula experimental
                 </button>
-                <button type="button" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
+                <button type="button" aria-pressed="false" class="interest text-xs px-4 py-2.5 rounded-full bg-[#F1EEE7] hover:bg-[#1C2419] hover:text-[#F1EEE7] transition-colors duration-300">
                   Pós-operatório
                 </button>
               </div>
@@ -625,9 +633,9 @@ html { scroll-behavior: smooth; }
               <label for="fMsg" class="text-xs font-medium tracking-wide uppercase text-[#1C2419]/60">
                 Mensagem
               </label>
-              <textarea id="fMsg" rows="4" placeholder="Conte o que está sentindo ou o seu objetivo…" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40 resize-none"></textarea>
+              <textarea id="fMsg" name="mensagem" rows="4" placeholder="Conte o que está sentindo ou o seu objetivo…" class="bg-[#F1EEE7] rounded-2xl px-5 py-3.5 text-sm outline-none focus:ring-2 focus:ring-[#CFE76A] transition-shadow duration-300 placeholder:text-[#1C2419]/40 resize-none"></textarea>
             </div>
-            <button type="submit" class="group inline-flex items-center justify-center gap-2 bg-[#1C2419] text-[#F1EEE7] rounded-full px-7 py-4 text-sm font-medium transition-all duration-300 hover:bg-[#CFE76A] hover:text-[#1C2419]">
+            <button type="submit" class="group inline-flex items-center justify-center gap-2 bg-[#1C2419] text-[#F1EEE7] rounded-full px-7 py-4 text-sm font-medium transition-colors duration-300 hover:bg-[#CFE76A] hover:text-[#1C2419]">
               Enviar pelo WhatsApp
               <i data-lucide="arrow-right" class="w-4 h-4 transition-transform duration-300 group-hover:translate-x-1"></i>
             </button>
@@ -639,6 +647,8 @@ html { scroll-behavior: smooth; }
       </div>
     </section>
 
+    </main>
+
     <!-- RODAPÉ -->
     <footer class="px-3 sm:px-4 pb-3 sm:pb-4">
       <div class="bg-[#161C13] rounded-[2rem] px-6 sm:px-10 lg:px-14 py-14 sm:py-20 text-[#F1EEE7]">
@@ -647,7 +657,7 @@ html { scroll-behavior: smooth; }
             <div class="lg:col-span-5 flex flex-col gap-6">
               <a href="#" class="flex items-center gap-3">
                 <img src="/logo-rtb-marca.svg" width="34" height="34" alt="">
-                <span class="text-lg font-medium tracking-wide leading-tight">Rute Barcelos<span class="block text-xs tracking-widest uppercase text-[#F1EEE7]/60 font-normal">Fisioterapia &amp; Pilates</span></span>
+                <span translate="no" class="text-lg font-medium tracking-wide leading-tight">Rute Barcelos<span class="block text-xs tracking-widest uppercase text-[#F1EEE7]/60 font-normal">Fisioterapia &amp; Pilates</span></span>
               </a>
               <h3 class="text-2xl sm:text-3xl font-medium tracking-tight max-w-sm">
                 Fisioterapia &amp; Pilates com cuidado de perto.
@@ -688,13 +698,13 @@ html { scroll-behavior: smooth; }
                 Responsável técnica: Rute Tavares Barcelos, Fisioterapeuta · CREFITO [nº]
               </p>
               <div class="flex flex-wrap gap-2 mt-2">
-                <a href="#" class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300">
+                <a href="#" class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-colors duration-300">
                   Instagram
                 </a>
-                <a href="#" data-whatsapp class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300">
+                <a href="#" data-whatsapp class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-colors duration-300">
                   WhatsApp
                 </a>
-                <a href="#" class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-all duration-300">
+                <a href="#" class="text-xs px-4 py-2 rounded-full border border-white/15 hover:bg-[#CFE76A] hover:text-[#1C2419] hover:border-[#CFE76A] transition-colors duration-300">
                   Google Maps
                 </a>
               </div>
@@ -749,7 +759,7 @@ html { scroll-behavior: smooth; }
         });
       })();
 
-      lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
+      lucide.createIcons({ attrs: { 'stroke-width': 1.5, 'aria-hidden': 'true' } });
 
       // Links de WhatsApp (número e mensagem vêm de window.SITE, no <head>)
       function waLink(msg) {
@@ -770,7 +780,8 @@ html { scroll-behavior: smooth; }
 
       // Mobile menu
       document.getElementById('menuBtn').addEventListener('click', () => {
-        document.getElementById('mobileMenu').classList.toggle('hidden');
+        const mm = document.getElementById('mobileMenu'); mm.classList.toggle('hidden');
+        document.getElementById('menuBtn').setAttribute('aria-expanded', String(!mm.classList.contains('hidden')));
       });
 
       // Scroll reveal
@@ -785,6 +796,7 @@ html { scroll-behavior: smooth; }
         btn.addEventListener('click', () => {
           document.querySelectorAll('.interest').forEach(b => { b.classList.remove('bg-[#161616]','text-[#EDE6DA]'); b.classList.add('bg-[#EDE6DA]'); });
           btn.classList.add('bg-[#161616]','text-[#EDE6DA]'); btn.classList.remove('bg-[#EDE6DA]');
+          document.querySelectorAll('.interest').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
           interesse = btn.textContent.trim();
         });
       });
@@ -817,7 +829,7 @@ html { scroll-behavior: smooth; }
           el.textContent = d.t;
           document.getElementById('tName').textContent = d.n;
           document.getElementById('tIcon').innerHTML = '<i data-lucide="' + d.i + '" class="w-6 h-6"></i>';
-          lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
+          lucide.createIcons({ attrs: { 'stroke-width': 1.5, 'aria-hidden': 'true' } });
           document.querySelectorAll('.tBar').forEach((b, k) => { b.classList.toggle('opacity-25', k !== ti); });
           document.getElementById('tCount').textContent = (ti + 1) + ' / ' + etapas.length;
           el.style.opacity = 1;
