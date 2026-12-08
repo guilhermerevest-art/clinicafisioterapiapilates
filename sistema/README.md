@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Sistema interno — Rute Barcelos Fisioterapia & Pilates
 
-## Getting Started
+Next.js 16 + Auth.js + Postgres (Drizzle). Desenho: `../docs/superpowers/specs/2026-12-07-sistema-interno-design.md`.
 
-First, run the development server:
+## Rodar local
+
+Precisa de um Postgres (local ou de teste).
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env     # preencha DATABASE_URL, AUTH_SECRET e SEED_ADMIN_*
+npm install
+npm run db:migrate
+npm run seed:admin       # cria a 1ª admin (também fisioterapeuta e professora); exige SEED_ADMIN_CREFITO
+npm run dev              # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Localmente, use `?sslmode=disable` na `DATABASE_URL` se o Postgres não tiver TLS.
+`AUTH_SECRET`: `npx auth secret` (ou qualquer string aleatória longa).
+Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy na Vercel
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Novo projeto a partir do mesmo repositório.
+2. Root Directory: `sistema`. Região das funções: `gru1` (São Paulo).
+3. Variáveis de ambiente: `DATABASE_URL` (porta 6432 do PgBouncer, `sslmode=require`) e `AUTH_SECRET`.
+4. Rode `npm run db:migrate` e `npm run seed:admin` uma vez, de uma máquina com acesso ao banco.
+   Prefira a porta 5432 (direto) para a migração; o app usa a 6432.
 
-## Learn More
+## Checklist da VPS (Postgres)
 
-To learn more about Next.js, take a look at the following resources:
+- [ ] Postgres com TLS e autenticação `scram-sha-256` (`pg_hba.conf`).
+- [ ] Usuário do app próprio, sem superusuário, com senha longa e aleatória.
+- [ ] Firewall (só portas necessárias), fail2ban no SSH, limite de taxa nas conexões.
+- [ ] PgBouncer em modo `transaction`, porta 6432; o app conecta só por ele.
+- [ ] Backup diário com `pg_dump` via `crontab`, enviado para fora da VPS.
+- [ ] Teste de restauração do backup (fazer ao menos uma vez e repetir periodicamente).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Os crons futuros (etapa 6, WhatsApp) também rodam no `crontab` da VPS, chamando as rotas na Vercel com
+`Authorization: Bearer $CRON_SECRET`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Pendência conhecida
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Ainda não há limite de tentativas (brute-force) no login. Implementar antes de ir para produção
+com dados reais de pacientes.

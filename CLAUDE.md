@@ -48,3 +48,9 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
    para autopromoção (art. 10, V; art. 15, V), não prometer resultados (art. 15, III)
    e sempre mostrar nome, profissão e nº do CREFITO (art. 48). Por isso o site não
    tem seção de depoimentos nem notas de avaliação.
+
+## Sistema interno
+
+Sistema de gestão da clínica (Next.js, Postgres, login por papéis) em `sistema/`, separado do site.
+Como rodar e fazer deploy: `sistema/README.md`.
+Desenho completo: `docs/superpowers/specs/2026-12-07-sistema-interno-design.md`.

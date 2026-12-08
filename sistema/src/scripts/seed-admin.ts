@@ -12,14 +12,15 @@ async function main() {
     console.log("Já existe admin ativa; nada a fazer.");
     return;
   }
-  const { SEED_ADMIN_NOME, SEED_ADMIN_EMAIL, SEED_ADMIN_SENHA } = process.env;
-  if (!SEED_ADMIN_NOME || !SEED_ADMIN_EMAIL || !SEED_ADMIN_SENHA) {
-    throw new Error("Defina SEED_ADMIN_NOME, SEED_ADMIN_EMAIL e SEED_ADMIN_SENHA no .env");
+  const { SEED_ADMIN_NOME, SEED_ADMIN_EMAIL, SEED_ADMIN_SENHA, SEED_ADMIN_CREFITO } = process.env;
+  if (!SEED_ADMIN_NOME || !SEED_ADMIN_EMAIL || !SEED_ADMIN_SENHA || !SEED_ADMIN_CREFITO) {
+    throw new Error("Defina SEED_ADMIN_NOME, SEED_ADMIN_EMAIL, SEED_ADMIN_SENHA e SEED_ADMIN_CREFITO no .env");
   }
   await criarUsuario(db, {
     nome: SEED_ADMIN_NOME,
     email: SEED_ADMIN_EMAIL,
     senha: SEED_ADMIN_SENHA,
+    crefito: SEED_ADMIN_CREFITO,
     papeis: ["admin", "fisioterapeuta", "professora"],
   });
   console.log(`Admin criada: ${SEED_ADMIN_EMAIL}`);
