@@ -6,6 +6,7 @@ import { buscarCliente, clienteDaProfessora } from "@/lib/clientes";
 import { pode } from "@/lib/permissoes";
 import { formatarTelefone } from "@/lib/texto";
 import { ativoAction, editarAction } from "../actions";
+import { Avatar, urlDaFoto } from "../avatar";
 import { BotaoAtivo, FormCliente } from "../formulario";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -29,10 +30,17 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const nascimento = c.nascimento ? c.nascimento.split("-").reverse().join("/") : null;
   return (
     <>
-      <h1 className="font-marca text-3xl">{c.nome}</h1>
+      <div className="flex items-center gap-4">
+        <Avatar clienteId={c.id} nome={c.nome} temFoto={c.temFoto} fotoEm={c.fotoEm} tamanho={96} />
+        <h1 className="min-w-0 break-words font-marca text-3xl">{c.nome}</h1>
+      </div>
       {pode(eu.papeis, "clientes:editar") ? (
         <>
-          <FormCliente action={editarAction.bind(null, id)} inicial={{ ...c, telefone: formatarTelefone(c.telefone) }} />
+          <FormCliente
+            action={editarAction.bind(null, id)}
+            inicial={{ ...c, telefone: formatarTelefone(c.telefone) }}
+            fotoAtual={c.temFoto && c.fotoEm ? urlDaFoto(c.id, c.fotoEm) : null}
+          />
           <BotaoAtivo action={ativoAction.bind(null, id, !c.ativo)} ativo={c.ativo} />
         </>
       ) : (

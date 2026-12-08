@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { aulas, clientes, matriculas, presencas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { validadeReposicaoDias } from "./configuracoes";
@@ -21,7 +21,12 @@ export type AlunaDaAula = {
   formaPagamento: FormaPagamento | null;
   status: StatusPresenca | null;
   reposicaoId: string | null;
+  temFoto: boolean;
+  fotoEm: Date | null;
 };
+
+// Para o avatar no check-in: só se tem foto e quando mudou, nunca os bytes.
+const foto = { temFoto: sql<boolean>`${clientes.foto} IS NOT NULL`, fotoEm: clientes.fotoEm };
 
 async function aulaDe(db: Db, horarioId: string, data: string) {
   const [a] = await db.select().from(aulas).where(and(eq(aulas.horarioId, horarioId), eq(aulas.data, data)));
@@ -38,13 +43,13 @@ export async function alunasDaAula(db: Db, horarioId: string, data: string): Pro
     for (const p of ps) status.set(p.clienteId, p.status as StatusPresenca);
   }
   const mat = await db
-    .select({ clienteId: matriculas.clienteId, nome: clientes.nome, forma: matriculas.formaPagamento })
+    .select({ clienteId: matriculas.clienteId, nome: clientes.nome, forma: matriculas.formaPagamento, ...foto })
     .from(matriculas)
     .innerJoin(clientes, eq(clientes.id, matriculas.clienteId))
     .where(and(eq(matriculas.turmaId, h.turmaId), ativaEm(data)));
   const rep = aula
     ? await db
-        .select({ id: reposicoes.id, clienteId: reposicoes.clienteId, nome: clientes.nome })
+        .select({ id: reposicoes.id, clienteId: reposicoes.clienteId, nome: clientes.nome, ...foto })
         .from(reposicoes)
         .innerJoin(clientes, eq(clientes.id, reposicoes.clienteId))
         .where(eq(reposicoes.aulaId, aula.id))
@@ -57,6 +62,8 @@ export async function alunasDaAula(db: Db, horarioId: string, data: string): Pro
       formaPagamento: m.forma as FormaPagamento,
       status: status.get(m.clienteId) ?? null,
       reposicaoId: null,
+      temFoto: m.temFoto,
+      fotoEm: m.fotoEm,
     })),
     ...rep.map((r) => ({
       clienteId: r.clienteId,
@@ -65,6 +72,8 @@ export async function alunasDaAula(db: Db, horarioId: string, data: string): Pro
       formaPagamento: null,
       status: status.get(r.clienteId) ?? null,
       reposicaoId: r.id,
+      temFoto: r.temFoto,
+      fotoEm: r.fotoEm,
     })),
   ];
   return lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));

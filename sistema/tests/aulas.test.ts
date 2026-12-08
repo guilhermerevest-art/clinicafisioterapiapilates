@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "@/db";
 import { reposicoes } from "@/db/schema";
 import { alunasDaAula, gradeDaSemana, marcarPresenca, vagasNaData } from "@/lib/aulas";
-import { criarCliente } from "@/lib/clientes";
+import { criarCliente, definirFoto } from "@/lib/clientes";
 import { definirValidadeReposicao } from "@/lib/configuracoes";
 import { matricular } from "@/lib/matriculas";
 import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
@@ -100,6 +100,16 @@ test("alunasDaAula traz forma de pagamento e status; sem aula criada não escrev
   await marcarPresenca(db, { ...p(), clienteId: a2.id, status: "falta" });
   al = await alunasDaAula(db, seg.id, "2026-12-07");
   expect(al.find((a) => a.clienteId === a2.id)?.status).toBe("falta");
+});
+
+test("alunasDaAula diz se tem foto, sem trazer os bytes", async () => {
+  await definirFoto(db, a1.id, new Uint8Array([0xff, 0xd8, 0xff, 0xe0]));
+  const al = await alunasDaAula(db, seg.id, "2026-12-07");
+  const ana = al.find((a) => a.clienteId === a1.id)!;
+  expect(ana.temFoto).toBe(true);
+  expect(ana.fotoEm).toBeInstanceOf(Date);
+  expect(ana).not.toHaveProperty("foto");
+  expect(al.find((a) => a.clienteId === a2.id)!.temFoto).toBe(false);
 });
 
 test("reposição encaixada ocupa vaga e não gera nova reposição; crédito usado trava correção", async () => {

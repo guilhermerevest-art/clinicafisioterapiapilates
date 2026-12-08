@@ -1,4 +1,4 @@
-import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
+import { and, asc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { aulas, clientes, matriculas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
@@ -8,7 +8,14 @@ import { dataReal, hojeISO } from "./datas";
 
 export const TERMO_VERSAO = "2026-12";
 
-export type Cliente = typeof clientes.$inferSelect;
+// Todas as colunas menos os bytes da foto, que só a rota da foto lê (fotoDoCliente).
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const { foto: _foto, ...semFoto } = getTableColumns(clientes);
+const colunas = { ...semFoto, temFoto: sql<boolean>`${clientes.foto} IS NOT NULL` };
+
+export type Cliente = Omit<typeof clientes.$inferSelect, "foto"> & { temFoto: boolean };
+
+export const FOTO_MAX_BYTES = 200 * 1024;
 
 const opcional = z.string().trim().optional();
 
@@ -69,7 +76,7 @@ export async function criarCliente(db: Db, dados: unknown): Promise<Cliente> {
     const [c] = await db
       .insert(clientes)
       .values({ ...d, consentimentoEm: new Date(), consentimentoVersao: TERMO_VERSAO })
-      .returning();
+      .returning(colunas);
     return c;
   } catch (e) {
     if (violacaoUnica(e)) throw new Error("CPF já cadastrado");
@@ -81,7 +88,7 @@ export async function editarCliente(db: Db, id: string, dados: unknown): Promise
   const d = validar(dados, false);
   if (await cpfEmUso(db, d.cpf, id)) throw new Error("CPF já cadastrado");
   try {
-    const [c] = await db.update(clientes).set(d).where(eq(clientes.id, id)).returning();
+    const [c] = await db.update(clientes).set(d).where(eq(clientes.id, id)).returning(colunas);
     if (!c) throw new Error("Cliente não encontrado");
     return c;
   } catch (e) {
@@ -91,8 +98,44 @@ export async function editarCliente(db: Db, id: string, dados: unknown): Promise
 }
 
 export async function buscarCliente(db: Db, id: string): Promise<Cliente | null> {
-  const [c] = await db.select().from(clientes).where(eq(clientes.id, id));
+  const [c] = await db.select(colunas).from(clientes).where(eq(clientes.id, id));
   return c ?? null;
+}
+
+function tipoDaFoto(b: Uint8Array): "image/jpeg" | "image/png" | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "image/png";
+  return null;
+}
+
+export async function definirFoto(db: Db, clienteId: string, bytes: Uint8Array): Promise<void> {
+  if (bytes.length > FOTO_MAX_BYTES) throw new Error("Foto muito grande");
+  if (!tipoDaFoto(bytes)) throw new Error("Foto inválida");
+  const r = await db
+    .update(clientes)
+    .set({ foto: Buffer.from(bytes), fotoEm: new Date() })
+    .where(eq(clientes.id, clienteId))
+    .returning({ id: clientes.id });
+  if (r.length === 0) throw new Error("Cliente não encontrado");
+}
+
+export async function removerFoto(db: Db, clienteId: string): Promise<void> {
+  await db.update(clientes).set({ foto: null, fotoEm: null }).where(eq(clientes.id, clienteId));
+}
+
+export async function fotoDoCliente(
+  db: Db,
+  clienteId: string,
+): Promise<{ bytes: Uint8Array<ArrayBuffer>; tipo: "image/jpeg" | "image/png"; em: Date } | null> {
+  const [c] = await db
+    .select({ foto: clientes.foto, em: clientes.fotoEm })
+    .from(clientes)
+    .where(eq(clientes.id, clienteId));
+  if (!c?.foto || !c.em) return null;
+  // pg devolve Buffer; PGlite, Uint8Array.
+  const bytes = new Uint8Array(c.foto);
+  const tipo = tipoDaFoto(bytes);
+  return tipo ? { bytes, tipo, em: c.em } : null;
 }
 
 const escapar = (s: string) => s.replace(/[\\%_]/g, "\\$&");
@@ -140,7 +183,7 @@ export async function buscarClientes(
     );
   }
   return db
-    .select()
+    .select(colunas)
     .from(clientes)
     .where(and(...filtros))
     .orderBy(asc(clientes.nome));

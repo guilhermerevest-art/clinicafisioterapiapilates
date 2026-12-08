@@ -15,6 +15,13 @@
       "when": 1796740505367,
       "tag": "0001_lazy_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796746076348,
+      "tag": "0002_striped_umar",
+      "breakpoints": true
     }
   ]
 }

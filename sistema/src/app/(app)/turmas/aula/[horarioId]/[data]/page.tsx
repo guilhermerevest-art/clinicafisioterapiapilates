@@ -9,6 +9,7 @@ import { ROTULO_FORMA } from "@/lib/matriculas";
 import { pode } from "@/lib/permissoes";
 import { creditosEmAberto } from "@/lib/reposicoes";
 import { buscarHorario, podeAcessarTurma } from "@/lib/turmas";
+import { Avatar } from "../../../../clientes/avatar";
 import { desfazerEncaixeAction, encaixarAction, presencaAction } from "../../../actions";
 import { BotaoAcao, FormEncaixe } from "../../../formulario";
 import { Presenca } from "../../botoes";
@@ -58,6 +59,14 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
           {alunas.map((a) => (
             <li key={a.clienteId} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-2">
+                {/* Professora só acessa a foto de aluna com vínculo vigente (clienteDaProfessora): garantido de hoje em diante. */}
+                <Avatar
+                  clienteId={a.clienteId}
+                  nome={a.nome}
+                  temFoto={a.temFoto && (verFicha || data >= hoje)}
+                  fotoEm={a.fotoEm}
+                  tamanho={48}
+                />
                 {verFicha || a.tipo === "matricula" ? (
                   <Link href={`/clientes/${a.clienteId}`} className="flex min-h-11 items-center font-medium underline">
                     {a.nome}

@@ -3,7 +3,14 @@
 import { redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
-import { criarCliente, definirClienteAtivo, editarCliente } from "@/lib/clientes";
+import {
+  criarCliente,
+  definirClienteAtivo,
+  definirFoto,
+  editarCliente,
+  FOTO_MAX_BYTES,
+  removerFoto,
+} from "@/lib/clientes";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 
@@ -36,7 +43,17 @@ const CONHECIDAS = new Set([
   "Informe o nome",
   "Data de nascimento inválida",
   "E-mail inválido",
+  "Foto inválida",
+  "Foto muito grande",
 ]);
+
+// Arquivo vazio = sem mudança. Tamanho checado antes de ler os bytes.
+async function lerFoto(f: FormData): Promise<Uint8Array | null> {
+  const foto = f.get("foto");
+  if (!(foto instanceof File) || foto.size === 0) return null;
+  if (foto.size > FOTO_MAX_BYTES) throw new Error("Foto muito grande");
+  return new Uint8Array(await foto.arrayBuffer());
+}
 
 const msg = (e: unknown) => {
   if (e instanceof Error && CONHECIDAS.has(e.message)) return e.message;
@@ -47,7 +64,12 @@ const msg = (e: unknown) => {
 export async function criarAction(_: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("clientes:editar");
   try {
-    await criarCliente(db, ler(f));
+    const foto = await lerFoto(f);
+    // Transação: foto recusada não deixa cliente criado (reenviar duplicaria o cadastro).
+    await db.transaction(async (tx) => {
+      const c = await criarCliente(tx, ler(f));
+      if (foto) await definirFoto(tx, c.id, foto);
+    });
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
@@ -57,7 +79,12 @@ export async function criarAction(_: Estado, f: FormData): Promise<Estado> {
 export async function editarAction(id: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("clientes:editar");
   try {
-    await editarCliente(db, id, ler(f));
+    const foto = await lerFoto(f);
+    await db.transaction(async (tx) => {
+      await editarCliente(tx, id, ler(f));
+      if (foto) await definirFoto(tx, id, foto);
+      else if (f.get("removerFoto") === "1") await removerFoto(tx, id);
+    });
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }

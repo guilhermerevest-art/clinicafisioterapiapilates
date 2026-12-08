@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { buscarClientes } from "@/lib/clientes";
 import { pode } from "@/lib/permissoes";
 import { formatarTelefone } from "@/lib/texto";
+import { Avatar } from "./avatar";
 
 async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; inativos?: string }> }) {
   const eu = await exigirPermissao("clientes:ver");
@@ -37,16 +38,19 @@ async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; ina
           {lista.map((c) => {
             const conteudo = (
               <>
-                <span className="font-medium">
-                  {c.nome}
-                  {!c.ativo && <span className="ml-2 text-xs text-tinta/60">(inativo)</span>}
+                <Avatar clienteId={c.id} nome={c.nome} temFoto={c.temFoto} fotoEm={c.fotoEm} tamanho={40} />
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-medium">
+                    {c.nome}
+                    {!c.ativo && <span className="ml-2 text-xs text-tinta/60">(inativo)</span>}
+                  </span>
+                  <span className="text-sm text-tinta/70">{formatarTelefone(c.telefone)}</span>
                 </span>
-                <span className="text-sm text-tinta/70">{formatarTelefone(c.telefone)}</span>
               </>
             );
             return (
               <li key={c.id}>
-                <Link href={`/clientes/${c.id}`} className="flex flex-col px-4 py-3 hover:bg-fundo">
+                <Link href={`/clientes/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-fundo">
                   {conteudo}
                 </Link>
               </li>

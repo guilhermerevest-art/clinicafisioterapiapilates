@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, integer, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, integer, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const usuarios = pgTable("usuarios", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -29,6 +31,9 @@ export const clientes = pgTable("clientes", {
   consentimentoVersao: text("consentimento_versao").notNull(),
   ativo: boolean("ativo").notNull().default(true),
   criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  // Foto para reconhecimento na recepção; listas nunca selecionam esta coluna (ver lib/clientes.ts).
+  foto: bytea("foto"),
+  fotoEm: timestamp("foto_em", { withTimezone: true }),
 });
 
 export const turmas = pgTable(

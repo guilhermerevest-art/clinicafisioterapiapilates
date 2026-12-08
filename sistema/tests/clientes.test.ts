@@ -5,7 +5,18 @@ import { aulas, reposicoes } from "@/db/schema";
 import { encerrarMatricula, matricular } from "@/lib/matriculas";
 import { adicionarHorario, criarTurma } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
-import { buscarClientes, clienteDaProfessora, criarCliente, definirClienteAtivo, editarCliente } from "@/lib/clientes";
+import {
+  buscarCliente,
+  buscarClientes,
+  clienteDaProfessora,
+  criarCliente,
+  definirClienteAtivo,
+  definirFoto,
+  editarCliente,
+  FOTO_MAX_BYTES,
+  fotoDoCliente,
+  removerFoto,
+} from "@/lib/clientes";
 import { criarDbTeste } from "./helpers/db";
 
 let db: Db;
@@ -116,5 +127,54 @@ describe("professora vê só suas alunas", () => {
     await db.update(reposicoes).set({ aulaId: futura.id }).where(eq(reposicoes.id, r.id));
     expect(await clienteDaProfessora(db, a2.id, prof.id)).toBe(true);
     expect((await buscarClientes(db, { professoraId: prof.id })).map((c) => c.id)).toEqual([a2.id]);
+  });
+});
+
+describe("foto", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+
+  test("grava JPEG, recusa outro formato e tamanho acima do limite", async () => {
+    const c = await criarCliente(db, base);
+    expect(c.temFoto).toBe(false);
+    await definirFoto(db, c.id, jpeg);
+    const f = (await fotoDoCliente(db, c.id))!;
+    expect(f.tipo).toBe("image/jpeg");
+    expect(Array.from(f.bytes)).toEqual(Array.from(jpeg));
+    expect(f.em).toBeInstanceOf(Date);
+    const lido = (await buscarCliente(db, c.id))!;
+    expect(lido.temFoto).toBe(true);
+    expect(lido.fotoEm).toBeInstanceOf(Date);
+    await expect(definirFoto(db, c.id, new Uint8Array([0x47, 0x49, 0x46]))).rejects.toThrow("Foto inválida");
+    const grande = new Uint8Array(FOTO_MAX_BYTES + 1);
+    grande.set([0xff, 0xd8, 0xff]);
+    await expect(definirFoto(db, c.id, grande)).rejects.toThrow("Foto muito grande");
+  });
+  test("aceita PNG", async () => {
+    const c = await criarCliente(db, base);
+    await definirFoto(db, c.id, new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]));
+    expect((await fotoDoCliente(db, c.id))!.tipo).toBe("image/png");
+  });
+  test("cliente inexistente", async () => {
+    await expect(definirFoto(db, "00000000-0000-0000-0000-000000000000", jpeg)).rejects.toThrow("Cliente não encontrado");
+  });
+  test("buscarClientes, buscarCliente e editarCliente não carregam os bytes da foto", async () => {
+    const c = await criarCliente(db, base);
+    await definirFoto(db, c.id, jpeg);
+    const [l] = await buscarClientes(db, {});
+    expect(l).not.toHaveProperty("foto");
+    expect(l.temFoto).toBe(true);
+    expect(await buscarCliente(db, c.id)).not.toHaveProperty("foto");
+    const e = await editarCliente(db, c.id, base);
+    expect(e).not.toHaveProperty("foto");
+    expect(e.temFoto).toBe(true);
+  });
+  test("removerFoto", async () => {
+    const c = await criarCliente(db, base);
+    await definirFoto(db, c.id, jpeg);
+    await removerFoto(db, c.id);
+    expect(await fotoDoCliente(db, c.id)).toBeNull();
+    const lido = (await buscarCliente(db, c.id))!;
+    expect(lido.temFoto).toBe(false);
+    expect(lido.fotoEm).toBeNull();
   });
 });

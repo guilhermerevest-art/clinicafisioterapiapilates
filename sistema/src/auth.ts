@@ -33,7 +33,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 });
 
 // cache(): várias checagens no mesmo request leem sessão/banco uma vez só.
-const usuarioAtual = cache(async (): Promise<UsuarioPublico | null> => {
+export const usuarioAtual = cache(async (): Promise<UsuarioPublico | null> => {
   const id = (await auth())?.user?.id;
   return id ? usuarioDaSessao(db, id) : null;
 });
