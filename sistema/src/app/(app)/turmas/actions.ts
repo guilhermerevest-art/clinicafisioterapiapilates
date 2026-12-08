@@ -8,6 +8,7 @@ import { marcarPresenca } from "@/lib/aulas";
 import { definirValidadeReposicao } from "@/lib/configuracoes";
 import { adicionarDiaSemAula, carregarFeriadosNacionais, removerDiaSemAula } from "@/lib/feriados";
 import { logarErro } from "@/lib/erros-db";
+import { entrarNaEspera, sairDaEspera } from "@/lib/espera";
 import { valoresDe } from "@/lib/form";
 import { alterarFormaPagamento, encerrarMatricula, matricular } from "@/lib/matriculas";
 import { desfazerEncaixe, encaixarReposicao } from "@/lib/reposicoes";
@@ -67,6 +68,9 @@ const CONHECIDAS = new Set([
   "Data inválida",
   "Informe o motivo",
   "Dia já bloqueado",
+  // espera.ts
+  "Aluna já está na lista de espera",
+  "Registro da lista de espera não encontrado",
 ]);
 
 const msg = (e: unknown) => {
@@ -132,6 +136,16 @@ export async function matricularAction(turmaId: string, _: Estado, f: FormData):
   return rodar(`/turmas/${turmaId}`, f, () =>
     matricular(db, { clienteId: txt(f, "clienteId"), turmaId, inicio: txt(f, "inicio"), formaPagamento: txt(f, "formaPagamento") }),
   );
+}
+
+export async function entrarNaEsperaAction(turmaId: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  return rodar(`/turmas/${turmaId}`, f, () => entrarNaEspera(db, txt(f, "clienteId"), turmaId));
+}
+
+export async function sairDaEsperaAction(id: string, turmaId: string): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  return rodar(`/turmas/${turmaId}`, null, () => sairDaEspera(db, id, "desistiu"));
 }
 
 export async function encerrarMatriculaAction(id: string, turmaId: string, _: Estado, f: FormData): Promise<Estado> {

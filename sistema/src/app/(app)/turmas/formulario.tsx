@@ -130,6 +130,45 @@ export function FormMatricular({
   );
 }
 
+export function FormEspera({ action, clientes }: { action: Acao; clientes: { id: string; nome: string }[] }) {
+  const { estado, formAction, pendente, t } = useForm(action);
+  return (
+    <form key={estado.k ?? 0} action={formAction} className="mt-4 flex max-w-md flex-col gap-3">
+      <Erro erro={estado.erro} />
+      <label className="flex flex-col gap-1 text-sm">
+        Aluna
+        <select name="clienteId" required defaultValue={t("clienteId", "")} className={campo}>
+          <option value="" disabled>Escolha…</option>
+          {clientes.map((c) => (
+            <option key={c.id} value={c.id}>{c.nome}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={pendente} className={botao}>Incluir na fila</button>
+    </form>
+  );
+}
+
+// Matricula a aluna da fila: a forma de pagamento precisa ser escolhida, o início começa em hoje.
+export function FormMatricularDaFila({ action, clienteId, hoje }: { action: Acao; clienteId: string; hoje: string }) {
+  const { estado, formAction, pendente, t } = useForm(action);
+  return (
+    <form key={estado.k ?? 0} action={formAction} className="flex flex-col gap-2">
+      <Erro erro={estado.erro} />
+      <input type="hidden" name="clienteId" value={clienteId} />
+      <div className="flex gap-2">
+        <select name="formaPagamento" aria-label="Forma de pagamento" defaultValue={t("formaPagamento", "mensalidade")} className={`${campo} min-w-0 flex-1`}>
+          {FORMAS.map((f) => (
+            <option key={f} value={f}>{ROTULO_FORMA[f]}</option>
+          ))}
+        </select>
+        <input name="inicio" type="date" aria-label="Início" required defaultValue={t("inicio", hoje)} className={`${campo} min-w-0 flex-1`} />
+      </div>
+      <button type="submit" disabled={pendente} className={botaoSec}>Matricular</button>
+    </form>
+  );
+}
+
 export function FormaSelect({ action, forma }: { action: Acao; forma: string }) {
   const { estado, formAction } = useForm(action);
   return (

@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gte, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { clientes, matriculas, turmas } from "@/db/schema";
+import { clientes, listaEspera, matriculas, turmas } from "@/db/schema";
 import { dataISO } from "./datas";
 
 export const FORMAS = ["mensalidade", "gympass", "totalpass"] as const;
@@ -54,6 +54,10 @@ export async function matricular(db: Db, dados: unknown): Promise<Matricula> {
     const [{ n }] = await tx.select({ n: count() }).from(matriculas).where(abertas);
     if (n >= t.capacidade) throw new Error("Turma cheia");
     const [m] = await tx.insert(matriculas).values(d).returning();
+    await tx
+      .update(listaEspera)
+      .set({ saiuEm: new Date(), motivoSaida: "matriculada" })
+      .where(and(eq(listaEspera.clienteId, d.clienteId), eq(listaEspera.turmaId, d.turmaId), isNull(listaEspera.saiuEm)));
     return m;
   });
 }

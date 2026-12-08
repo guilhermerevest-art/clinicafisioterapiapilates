@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, integer, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, integer, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -137,3 +137,19 @@ export const configuracoes = pgTable("configuracoes", {
   chave: text("chave").primaryKey(),
   valor: text("valor").notNull(),
 });
+
+export const listaEspera = pgTable(
+  "lista_espera",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    turmaId: uuid("turma_id").notNull().references(() => turmas.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    saiuEm: timestamp("saiu_em", { withTimezone: true }),
+    motivoSaida: text("motivo_saida"),
+  },
+  (t) => [
+    uniqueIndex("lista_espera_ativa_unique").on(t.clienteId, t.turmaId).where(sql`saiu_em IS NULL`),
+    check("lista_espera_motivo_check", sql`${t.motivoSaida} IS NULL OR ${t.motivoSaida} IN ('matriculada','desistiu')`),
+  ],
+);

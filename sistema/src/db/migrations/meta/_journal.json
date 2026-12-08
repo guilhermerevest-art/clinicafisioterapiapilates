@@ -29,6 +29,13 @@
       "when": 1796746873443,
       "tag": "0003_lame_lord_hawal",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796747426561,
+      "tag": "0004_steep_smasher",
+      "breakpoints": true
     }
   ]
 }
