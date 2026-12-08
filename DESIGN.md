@@ -7,17 +7,19 @@ description: "Landing da clínica de Fisioterapia e Pilates de Rute Tavares Barc
 Landing da clínica de Fisioterapia e Pilates de Rute Tavares Barcelos. Respeite a
 identidade visual (paleta, tipografia, layout); só mude o que o usuário pedir.
 
-## Paleta (pastel: bege, preto e lavanda) — desde 2026-12-07
-- Fundo bege: #EDE6DA
+## Paleta (dourado, preto e off-white) — desde 2026-12-08
+- Fundo off-white: #F7F4EE
 - Texto / preto: #161616
-- Destaque lavanda: #C9C3E3 (hover #D9D5EC)
+- Destaque dourado: #B8955A (hover #C9AA74)
+- Logo: monograma T + R sobre "B", traço fino; T e R em preto (ou off-white no fundo escuro), B dourado.
+- Nome da marca em Cormorant Garamond (serifada fina); resto do texto em Inter.
 - Seção escura: #1F1F1F · Rodapé: #0E0E0E · Hover escuro: #2E2E2E
 
 No código as classes usam a paleta base do template
 (#F1EEE7, #1C2419, #CFE76A, #dff58a, #33402d, #222B1E, #161C13), convertida em
 tempo de execução pelo script de paleta no fim do `index.html`. Para trocar as
 cores do site, mude só os valores desse mapa.
-Paleta anterior (terrosa): #F6EDDE, #3B2A1C, #E8884A.
+Paletas anteriores: lavanda (#EDE6DA, #C9C3E3) e terrosa (#F6EDDE, #3B2A1C, #E8884A).
 
 ## Tipografia
 Inter (300–600), títulos em peso 500 com tracking apertado.

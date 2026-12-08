@@ -24,7 +24,7 @@
   "openingHours": ["Mo-Fr 07:00-20:00", "Sa 08:00-12:00"]
 }
 </script>
-<meta name="theme-color" content="#EDE6DA">
+<meta name="theme-color" content="#F7F4EE">
 <link rel="icon" type="image/svg+xml" href="/logo-rtb-marca.svg">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://unpkg.com/lucide@latest"></script>
@@ -745,9 +745,9 @@ section[id] { scroll-margin-top: 5.5rem; }
     </a>
 
     <script>
-      // Paleta pastel: bege + preto + lavanda (troque os valores aqui para mudar as cores)
+      // Paleta: dourado + preto + off-white (troque os valores aqui para mudar as cores)
       (function(){
-        var map = {'#1C2419':'#161616','#CFE76A':'#C9C3E3','#F1EEE7':'#EDE6DA','#222B1E':'#1F1F1F','#161C13':'#0E0E0E','#33402d':'#2E2E2E','#dff58a':'#D9D5EC'};
+        var map = {'#1C2419':'#161616','#CFE76A':'#B8955A','#F1EEE7':'#F7F4EE','#222B1E':'#1F1F1F','#161C13':'#0E0E0E','#33402d':'#2E2E2E','#dff58a':'#C9AA74'};
         document.querySelectorAll('[class]').forEach(function(el){
           var c = el.getAttribute('class');
           Object.keys(map).forEach(function(k){ c = c.split(k).join(map[k]); });
@@ -794,8 +794,8 @@ section[id] { scroll-margin-top: 5.5rem; }
       let interesse = 'Fisioterapia';
       document.querySelectorAll('.interest').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.interest').forEach(b => { b.classList.remove('bg-[#161616]','text-[#EDE6DA]'); b.classList.add('bg-[#EDE6DA]'); });
-          btn.classList.add('bg-[#161616]','text-[#EDE6DA]'); btn.classList.remove('bg-[#EDE6DA]');
+          document.querySelectorAll('.interest').forEach(b => { b.classList.remove('bg-[#161616]','text-[#F7F4EE]'); b.classList.add('bg-[#F7F4EE]'); });
+          btn.classList.add('bg-[#161616]','text-[#F7F4EE]'); btn.classList.remove('bg-[#F7F4EE]');
           document.querySelectorAll('.interest').forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
           interesse = btn.textContent.trim();
         });

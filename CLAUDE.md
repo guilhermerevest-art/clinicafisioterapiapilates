@@ -39,7 +39,7 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
 2. O site inteiro vive no `index.html` (HTML/CSS/JS puros, animações de scroll
    inclusas) — edite as seções direto nele.
 3. As classes usam a paleta original do template (#1C2419, #CFE76A…) e um script
-   no fim da página converte para a paleta atual (bege, preto e lavanda; ver DESIGN.md). Ao criar
+   no fim da página converte para a paleta atual (dourado, preto e off-white; ver DESIGN.md). Ao criar
    classes novas, use as cores originais para que a conversão funcione.
 4. Idioma do site: português (BR).
 5. Futuro: banco PostgreSQL na VPS, deploy na Vercel, WhatsApp via Evolution API.
