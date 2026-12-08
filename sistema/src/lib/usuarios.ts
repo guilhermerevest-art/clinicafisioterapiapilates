@@ -13,6 +13,8 @@ export type UsuarioPublico = {
   papeis: Papel[];
 };
 
+const HASH_FALSO = "$2b$12$Sqn3Ptl9Ci/xla4KoELjTew99NvjnivZ6TfkTuf210IiJz/oESEmW";
+
 const publico = (u: typeof usuarios.$inferSelect): UsuarioPublico => ({
   id: u.id,
   nome: u.nome,
@@ -25,8 +27,10 @@ export async function autenticar(db: Db, email: string, senha: string): Promise<
   const [u] = await db
     .select()
     .from(usuarios)
-    .where(and(eq(usuarios.email, normalizarEmail(email)), eq(usuarios.ativo, true)));
-  if (!u || !(await verificarSenha(senha, u.senhaHash))) return null;
+    .where(eq(usuarios.email, normalizarEmail(email)));
+  // Sempre roda um bcrypt (hash falso se não existe) para o tempo não revelar e-mails válidos.
+  const senhaOk = await verificarSenha(senha, u?.senhaHash ?? HASH_FALSO);
+  if (!u || !u.ativo || !senhaOk) return null;
   return publico(u);
 }
 

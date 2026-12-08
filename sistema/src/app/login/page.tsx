@@ -13,7 +13,11 @@ async function entrar(formData: FormData) {
       redirectTo: "/",
     });
   } catch (e) {
-    if (e instanceof AuthError) redirect("/login?erro=1");
+    if (e instanceof AuthError) {
+      if (e.type === "CredentialsSignin") redirect("/login?erro=1");
+      console.error("Falha de autenticação:", e.type);
+      redirect("/login?erro=2");
+    }
     throw e; // o redirect de sucesso também é uma exceção
   }
 }
@@ -24,7 +28,7 @@ async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: str
     <form action={entrar} className="mt-8 flex flex-col gap-4">
       {erro && (
         <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-          E-mail ou senha incorretos.
+          {erro === "1" ? "E-mail ou senha incorretos." : "Não foi possível entrar. Tente novamente."}
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm">

@@ -28,6 +28,8 @@ test("aceita e-mail com maiúsculas e espaços", async () => {
 });
 test("senha errada → null", async () => expect(await autenticar(db, "rute@clinica.com", "x")).toBeNull());
 test("e-mail inexistente → null", async () => expect(await autenticar(db, "x@y.com", "segredo123")).toBeNull());
+test("e-mail inexistente (caminho do hash falso) → null", async () =>
+  expect(await autenticar(db, "nao@existe.com", "segredo123")).toBeNull());
 test("não retorna senha_hash", async () => {
   const u = await autenticar(db, "rute@clinica.com", "segredo123");
   expect(u).not.toHaveProperty("senha_hash");
