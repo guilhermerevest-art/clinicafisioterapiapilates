@@ -15,6 +15,7 @@ import {
   editarCliente,
   FOTO_MAX_BYTES,
   fotoDoCliente,
+  podeVerCliente,
   removerFoto,
 } from "@/lib/clientes";
 import { criarDbTeste } from "./helpers/db";
@@ -102,6 +103,16 @@ describe("professora vê só suas alunas", () => {
     expect((await buscarClientes(db, { professoraId: prof.id })).map((c) => c.id)).toEqual([a1.id]);
     expect(await clienteDaProfessora(db, a1.id, prof.id)).toBe(true);
     expect(await clienteDaProfessora(db, a2.id, prof.id)).toBe(false);
+  });
+  test("podeVerCliente: admin e fisio veem qualquer cliente; professora só as dela; sem papel, nenhuma", async () => {
+    const { prof, t1, t2, a1, a2 } = await cenario();
+    await mat(a1.id, t1.id);
+    await mat(a2.id, t2.id);
+    expect(await podeVerCliente(db, { id: prof.id, papeis: ["admin"] }, a2.id)).toBe(true);
+    expect(await podeVerCliente(db, { id: prof.id, papeis: ["fisioterapeuta"] }, a2.id)).toBe(true);
+    expect(await podeVerCliente(db, { id: prof.id, papeis: ["professora"] }, a1.id)).toBe(true);
+    expect(await podeVerCliente(db, { id: prof.id, papeis: ["professora"] }, a2.id)).toBe(false);
+    expect(await podeVerCliente(db, { id: prof.id, papeis: [] }, a1.id)).toBe(false);
   });
   test("professoraId vazio não vira 'sem filtro'", async () => {
     const { t1, a1 } = await cenario();

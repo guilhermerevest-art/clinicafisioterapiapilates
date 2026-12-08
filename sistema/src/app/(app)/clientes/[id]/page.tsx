@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
-import { buscarCliente, clienteDaProfessora } from "@/lib/clientes";
+import { buscarCliente, podeVerCliente } from "@/lib/clientes";
 import { pode } from "@/lib/permissoes";
 import { formatarTelefone } from "@/lib/texto";
 import { ativoAction, editarAction } from "../actions";
@@ -25,7 +25,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const eu = await exigirPermissao("clientes:ver");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  if (!pode(eu.papeis, "clientes:editar") && !(await clienteDaProfessora(db, id, eu.id))) notFound();
+  if (!(await podeVerCliente(db, eu, id))) notFound();
   const c = await buscarCliente(db, id);
   if (!c) notFound();
   const nascimento = c.nascimento ? c.nascimento.split("-").reverse().join("/") : null;
