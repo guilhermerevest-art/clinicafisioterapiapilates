@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-fundo: #f7f4ee;
+  --color-tinta: #161616;
+  --color-dourado: #b8955a;
+  --color-dourado-claro: #c9aa74;
+  --color-escuro: #1f1f1f;
+  --font-sans: var(--font-inter);
+  --font-marca: var(--font-cormorant);
+}

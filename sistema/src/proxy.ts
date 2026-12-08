@@ -1,0 +1,15 @@
+import { NextResponse, type NextRequest } from "next/server";
+
+// Portão leve: só checa se há cookie de sessão. A checagem real (usuário ativo, papéis) é exigirPermissao.
+export function proxy(req: NextRequest) {
+  const logado =
+    req.cookies.has("authjs.session-token") || req.cookies.has("__Secure-authjs.session-token");
+  if (!logado) return NextResponse.redirect(new URL("/login", req.url));
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
+    "/((?!login(?:/|$)|api/auth(?:/|$)|_next/|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|webp|ico|css|js|txt|woff2?)$).*)",
+  ],
+};
