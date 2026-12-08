@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -9,6 +8,7 @@ import { dataBR, hojeISO } from "@/lib/datas";
 import { NOME_DIA } from "@/lib/dias";
 import { horariosDaAluna, ROTULO_FORMA } from "@/lib/matriculas";
 import { pode } from "@/lib/permissoes";
+import { Marca } from "@/app/marca";
 import { BotaoImprimir } from "./imprimir";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -28,10 +28,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         ← Voltar à ficha
       </Link>
       <section className="rounded border border-tinta/30 p-4">
-        <div className="flex items-center gap-3">
-          <Image src="/logo-rtb-marca.svg" alt="" width={40} height={40} />
-          <p className="font-marca text-lg leading-tight">Rute Barcelos Fisioterapia &amp; Pilates</p>
-        </div>
+        <Marca pequena />
         <h1 className="mt-4 break-words font-marca text-2xl">{c.nome}</h1>
         <p className="text-sm text-tinta/60">Cartão de horários</p>
         {linhas.length === 0 ? (
