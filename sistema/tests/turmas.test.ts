@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import type { Db } from "@/db";
-import { aulas, matriculas } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { aulas, matriculas, usuarios } from "@/db/schema";
 import { criarCliente } from "@/lib/clientes";
 import { criarUsuario } from "@/lib/usuarios";
 import {
@@ -89,6 +90,20 @@ test("remover horário sem aulas; com aula registrada recusa", async () => {
   await removerHorario(db, h1.id);
   await expect(removerHorario(db, h2.id)).rejects.toThrow("Horário já tem aulas registradas");
   await expect(removerHorario(db, h1.id)).rejects.toThrow("Horário não encontrado");
+});
+test("adicionarHorario concorrente em turmas da mesma professora: só um passa", async () => {
+  const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  const b = await criarTurma(db, { nome: "B", professoraId: prof.id, capacidade: 4 });
+  const h = { diaSemana: 1, inicio: "07:00", fim: "08:00" };
+  const r = await Promise.allSettled([adicionarHorario(db, a.id, h), adicionarHorario(db, b.id, h)]);
+  expect(r.filter((x) => x.status === "fulfilled").length).toBe(1);
+  const rej = r.find((x) => x.status === "rejected") as PromiseRejectedResult;
+  expect(rej.reason.message).toBe("Professora já tem turma nesse horário");
+});
+test("renomear turma de professora desativada funciona", async () => {
+  const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  await db.update(usuarios).set({ ativo: false }).where(eq(usuarios.id, prof.id));
+  expect((await editarTurma(db, t.id, { nome: "A2", professoraId: prof.id, capacidade: 4 })).nome).toBe("A2");
 });
 test("podeAcessarTurma", () => {
   expect(podeAcessarTurma({ id: "x", papeis: ["professora"] }, { professoraId: "x" })).toBe(true);

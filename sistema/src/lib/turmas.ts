@@ -46,6 +46,13 @@ async function exigirProfessora(tx: Tx | Db, id: string) {
   if (!p) throw new Error("Professora inválida");
 }
 
+/** Serializa checagens de conflito por professora (ids ordenados: sem deadlock). */
+async function travarProfessoras(tx: Tx, ids: string[]) {
+  for (const id of [...new Set(ids)].sort()) {
+    await tx.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.id, id)).for("update");
+  }
+}
+
 /** Há horário de outra turma ATIVA da professora que se sobrepõe a algum dos intervalos dados? */
 async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { diaSemana: number; inicio: string; fim: string }[]) {
   for (const h of hs) {
@@ -88,8 +95,10 @@ export async function editarTurma(db: Db, id: string, dados: unknown): Promise<T
   return db.transaction(async (tx) => {
     const [atual] = await tx.select().from(turmas).where(eq(turmas.id, id)).for("update");
     if (!atual) throw new Error("Turma não encontrada");
-    await exigirProfessora(tx, d.professoraId);
-    if (atual.ativa && d.professoraId !== atual.professoraId) {
+    const trocou = d.professoraId !== atual.professoraId;
+    if (trocou) await exigirProfessora(tx, d.professoraId);
+    if (atual.ativa && trocou) {
+      await travarProfessoras(tx, [atual.professoraId, d.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
       await conflita(tx, d.professoraId, id, hs);
     }
@@ -108,6 +117,7 @@ export async function definirTurmaAtiva(db: Db, id: string, ativa: boolean): Pro
     const [t] = await tx.select().from(turmas).where(eq(turmas.id, id)).for("update");
     if (!t) throw new Error("Turma não encontrada");
     if (ativa && !t.ativa) {
+      await travarProfessoras(tx, [t.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
       await conflita(tx, t.professoraId, id, hs);
     }
@@ -120,7 +130,10 @@ export async function adicionarHorario(db: Db, turmaId: string, dados: unknown):
   return db.transaction(async (tx) => {
     const [t] = await tx.select().from(turmas).where(eq(turmas.id, turmaId)).for("update");
     if (!t) throw new Error("Turma não encontrada");
-    if (t.ativa) await conflita(tx, t.professoraId, turmaId, [d]);
+    if (t.ativa) {
+      await travarProfessoras(tx, [t.professoraId]);
+      await conflita(tx, t.professoraId, turmaId, [d]);
+    }
     const [h] = await tx.insert(turmaHorarios).values({ ...d, turmaId }).returning();
     return h;
   });
