@@ -1,6 +1,11 @@
-import { beforeEach, expect, test } from "vitest";
+import { eq } from "drizzle-orm";
+import { beforeEach, describe, expect, test } from "vitest";
 import type { Db } from "@/db";
-import { buscarClientes, criarCliente, definirClienteAtivo, editarCliente } from "@/lib/clientes";
+import { aulas, reposicoes } from "@/db/schema";
+import { encerrarMatricula, matricular } from "@/lib/matriculas";
+import { adicionarHorario, criarTurma } from "@/lib/turmas";
+import { criarUsuario } from "@/lib/usuarios";
+import { buscarClientes, clienteDaProfessora, criarCliente, definirClienteAtivo, editarCliente } from "@/lib/clientes";
 import { criarDbTeste } from "./helpers/db";
 
 let db: Db;
@@ -64,4 +69,52 @@ test("edita sem mexer no consentimento e permite manter o próprio CPF", async (
   expect(e.nomeBusca).toBe("maria silva");
   expect(e.nascimento).toBe("1980-05-10");
   expect(e.consentimentoEm).toEqual(c.consentimentoEm);
+});
+
+describe("professora vê só suas alunas", () => {
+  const cli = (nome: string) => criarCliente(db, { ...base, nome });
+  async function cenario() {
+    const mk = (n: string) => criarUsuario(db, { nome: n, email: n + "@x.com", senha: "12345678", papeis: ["professora"] });
+    const [prof, outra] = [await mk("prof"), await mk("outra")];
+    const t1 = await criarTurma(db, { nome: "T1", professoraId: prof.id, capacidade: 5 });
+    const t2 = await criarTurma(db, { nome: "T2", professoraId: outra.id, capacidade: 5 });
+    return { prof, t1, t2, a1: await cli("Aluna Um"), a2: await cli("Aluna Dois") };
+  }
+  const mat = (clienteId: string, turmaId: string) =>
+    matricular(db, { clienteId, turmaId, inicio: "2020-01-06", formaPagamento: "mensalidade" });
+
+  test("só encontra alunas das suas turmas", async () => {
+    const { prof, t1, t2, a1, a2 } = await cenario();
+    await cli("Aluna Sem Turma");
+    await mat(a1.id, t1.id);
+    await mat(a2.id, t2.id);
+    expect((await buscarClientes(db, { professoraId: prof.id })).map((c) => c.id)).toEqual([a1.id]);
+    expect(await clienteDaProfessora(db, a1.id, prof.id)).toBe(true);
+    expect(await clienteDaProfessora(db, a2.id, prof.id)).toBe(false);
+  });
+  test("matrícula encerrada no passado tira o acesso", async () => {
+    const { prof, t1, a1 } = await cenario();
+    const m = await mat(a1.id, t1.id);
+    await encerrarMatricula(db, m.id, "2020-02-01");
+    expect(await buscarClientes(db, { professoraId: prof.id })).toHaveLength(0);
+    expect(await clienteDaProfessora(db, a1.id, prof.id)).toBe(false);
+  });
+  test("reposição encaixada futura na turma dela dá acesso; passada não", async () => {
+    const { prof, t1, t2, a2 } = await cenario();
+    const hOrig = await adicionarHorario(db, t2.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" });
+    const h = await adicionarHorario(db, t1.id, { diaSemana: 2, inicio: "08:00", fim: "09:00" });
+    const [orig] = await db.insert(aulas).values({ horarioId: hOrig.id, data: "2020-01-06" }).returning();
+    const [passada, futura] = await db
+      .insert(aulas)
+      .values([{ horarioId: h.id, data: "2020-01-07" }, { horarioId: h.id, data: "2999-01-07" }])
+      .returning();
+    const [r] = await db
+      .insert(reposicoes)
+      .values({ clienteId: a2.id, origemAulaId: orig.id, validaAte: "2999-02-01", aulaId: passada.id })
+      .returning();
+    expect(await clienteDaProfessora(db, a2.id, prof.id)).toBe(false);
+    await db.update(reposicoes).set({ aulaId: futura.id }).where(eq(reposicoes.id, r.id));
+    expect(await clienteDaProfessora(db, a2.id, prof.id)).toBe(true);
+    expect((await buscarClientes(db, { professoraId: prof.id })).map((c) => c.id)).toEqual([a2.id]);
+  });
 });

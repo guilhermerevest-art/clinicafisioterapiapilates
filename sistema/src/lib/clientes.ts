@@ -1,7 +1,7 @@
 import { and, asc, eq, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { clientes } from "@/db/schema";
+import { aulas, clientes, matriculas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { cpfValido, normalizarTelefone, semAcento } from "./texto";
 import { violacaoUnica } from "./erros-db";
 import { dataReal, hojeISO } from "./datas";
@@ -97,14 +97,41 @@ export async function buscarCliente(db: Db, id: string): Promise<Cliente | null>
 
 const escapar = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
+// Vínculo professora-aluna: matrícula vigente ou futura em turma dela, ou reposição encaixada futura.
+// Conta turma desativada: matrícula ativa nela ainda liga as duas.
+function daProfessora(professoraId: string) {
+  const hoje = hojeISO();
+  return sql`(EXISTS (
+    SELECT 1 FROM ${matriculas} INNER JOIN ${turmas} ON ${turmas.id} = ${matriculas.turmaId}
+    WHERE ${matriculas.clienteId} = ${clientes.id} AND ${turmas.professoraId} = ${professoraId}
+      AND (${matriculas.fim} IS NULL OR ${matriculas.fim} >= ${hoje})
+  ) OR EXISTS (
+    SELECT 1 FROM ${reposicoes}
+      INNER JOIN ${aulas} ON ${aulas.id} = ${reposicoes.aulaId}
+      INNER JOIN ${turmaHorarios} ON ${turmaHorarios.id} = ${aulas.horarioId}
+      INNER JOIN ${turmas} ON ${turmas.id} = ${turmaHorarios.turmaId}
+    WHERE ${reposicoes.clienteId} = ${clientes.id} AND ${turmas.professoraId} = ${professoraId}
+      AND ${aulas.data} >= ${hoje}
+  ))`;
+}
+
+export async function clienteDaProfessora(db: Db, clienteId: string, professoraId: string): Promise<boolean> {
+  const r = await db
+    .select({ id: clientes.id })
+    .from(clientes)
+    .where(and(eq(clientes.id, clienteId), daProfessora(professoraId)));
+  return r.length > 0;
+}
+
 export async function buscarClientes(
   db: Db,
-  opts: { busca?: string; incluirInativos?: boolean },
+  opts: { busca?: string; incluirInativos?: boolean; professoraId?: string },
 ): Promise<Cliente[]> {
   const termo = semAcento(opts.busca ?? "");
   const digitos = termo.replace(/\D/g, "");
   const filtros = [];
   if (!opts.incluirInativos) filtros.push(eq(clientes.ativo, true));
+  if (opts.professoraId) filtros.push(daProfessora(opts.professoraId));
   if (termo) {
     const porNome = ilike(clientes.nomeBusca, `%${escapar(termo)}%`);
     // Telefone só entra com 3+ dígitos, para "55" não casar com o prefixo do país.
