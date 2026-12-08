@@ -11,7 +11,7 @@ identidade visual (paleta, tipografia, layout); só mude o que o usuário pedir.
 - Fundo off-white: #F7F4EE
 - Texto / preto: #161616
 - Destaque dourado: #B8955A (hover #C9AA74)
-- Logo: monograma T + R sobre "B", traço fino; T e R em preto (ou off-white no fundo escuro), B dourado.
+- Logo: monograma RTB serifado em dourado com brilho (public/logo-rtb-monograma.png, fundo transparente). R e B lado a lado, T por cima dividindo a haste com o B.
 - Nome da marca em Cormorant Garamond (serifada fina); resto do texto em Inter.
 - Seção escura: #1F1F1F · Rodapé: #0E0E0E · Hover escuro: #2E2E2E
 

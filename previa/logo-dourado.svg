@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 693 261" width="693" height="261">
+  <style>@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400&amp;family=Montserrat:wght@400&amp;family=Outfit:wght@300&amp;display=block');</style>
+  <rect width="693" height="261" fill="#EAE0D4"/>
+  <!-- marca: círculo dourado (forma o "b" com o l) -->
+  <circle cx="140" cy="146" r="21" fill="#B8955A"/>
+  <text x="22" y="170" font-family="Outfit, sans-serif" font-size="108" font-weight="300" letter-spacing="2" fill="#B8955A">rtl</text>
+  <!-- nome -->
+  <text x="212" y="120" font-family="'Cormorant Garamond', Georgia, serif" font-size="47" font-weight="400" fill="#B8955A">Rute Tavares Barcelos</text>
+  <line x1="213" y1="143.5" x2="627" y2="143.5" stroke="#B8955A" stroke-opacity=".45" stroke-width="1"/>
+  <text x="213" y="176" font-family="Montserrat, sans-serif" font-size="12.5" font-weight="400" letter-spacing="4.6" fill="#B8955A">FISIOTERAPIA &amp; PILATES</text>
+</svg>
