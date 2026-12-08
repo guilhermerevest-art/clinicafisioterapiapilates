@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Db } from "@/db";
 import { tentativasLogin, usuarios } from "@/db/schema";
-import { hashSenha } from "@/lib/senha";
+import bcrypt from "bcryptjs";
 import { autenticarComLimite, ipDaRequisicao } from "@/lib/tentativas-login";
 import { criarDbTeste } from "./helpers/db";
 
@@ -9,14 +9,13 @@ let db: Db;
 const t0 = new Date("2026-12-08T12:00:00Z");
 const min = (n: number) => new Date(t0.getTime() + n * 60_000);
 
+// Custo 4: bcrypt.compare lê o custo do próprio hash. E-mail inexistente cai no hash falso de custo 12
+// (lento com a suíte em paralelo), então os laços longos usam usuários reais com senha errada.
 beforeAll(async () => {
   db = await criarDbTeste();
-  await db.insert(usuarios).values({
-    nome: "Rute",
-    email: "rute@clinica.com",
-    senhaHash: await hashSenha("segredo123"),
-    papeis: ["admin"],
-  });
+  const senhaHash = await bcrypt.hash("segredo123", 4);
+  const emails = ["rute@clinica.com", "a@x.com", "b@x.com", "outro@x.com", ...Array.from({ length: 20 }, (_, i) => `outro${i}@x.com`)];
+  await db.insert(usuarios).values(emails.map((email) => ({ nome: email, email, senhaHash, papeis: ["admin" as const] })));
 }, 60000);
 
 beforeEach(async () => {
