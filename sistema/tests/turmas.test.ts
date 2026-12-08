@@ -1,0 +1,97 @@
+import { beforeEach, expect, test } from "vitest";
+import type { Db } from "@/db";
+import { aulas, matriculas } from "@/db/schema";
+import { criarCliente } from "@/lib/clientes";
+import { criarUsuario } from "@/lib/usuarios";
+import {
+  adicionarHorario, buscarHorario, buscarTurma, criarTurma, definirTurmaAtiva, editarTurma,
+  listarProfessoras, listarTurmas, podeAcessarTurma, removerHorario,
+} from "@/lib/turmas";
+import { criarDbTeste } from "./helpers/db";
+
+let db: Db;
+let prof: { id: string; nome: string };
+let fisio: { id: string };
+
+beforeEach(async () => {
+  db = await criarDbTeste();
+  prof = await criarUsuario(db, { nome: "Paula", email: "paula@x.com", senha: "12345678", papeis: ["professora"] });
+  fisio = await criarUsuario(db, { nome: "Fabi", email: "fabi@x.com", senha: "12345678", crefito: "1-1", papeis: ["fisioterapeuta"] });
+}, 60000);
+
+const matricular = async (turmaId: string, n: number) => {
+  for (let i = 0; i < n; i++) {
+    const c = await criarCliente(db, { nome: `Aluna ${i}`, telefone: "11999990000", aceitaWhatsapp: false, consentimento: true });
+    await db.insert(matriculas).values({ clienteId: c.id, turmaId, inicio: "2020-01-01", formaPagamento: "mensalidade" });
+  }
+};
+
+test("cria turma com horários seg e qua 07:00–08:00", async () => {
+  const t = await criarTurma(db, { nome: "Turma 1", professoraId: prof.id, capacidade: "4" });
+  await adicionarHorario(db, t.id, { diaSemana: "3", inicio: "07:00", fim: "08:00" });
+  await adicionarHorario(db, t.id, { diaSemana: "1", inicio: "07:00", fim: "08:00" });
+  const d = await buscarTurma(db, t.id);
+  expect(d!.capacidade).toBe(4);
+  expect(d!.horarios.map((h) => h.diaSemana)).toEqual([1, 3]);
+  expect(d!.professoraNome).toBe(prof.nome);
+  expect(d!.matriculadas).toBe(0);
+  expect(await listarProfessoras(db)).toEqual([{ id: prof.id, nome: prof.nome }]);
+  expect((await listarTurmas(db, { professoraId: prof.id })).length).toBe(1);
+  const h = await buscarHorario(db, d!.horarios[0].id);
+  expect(h!.turma.id).toBe(t.id);
+});
+test("validações", async () => {
+  await expect(criarTurma(db, { nome: "", professoraId: prof.id, capacidade: 4 })).rejects.toThrow("Informe o nome da turma");
+  await expect(criarTurma(db, { nome: "T", professoraId: prof.id, capacidade: 0 })).rejects.toThrow("Capacidade inválida");
+  await expect(criarTurma(db, { nome: "T", professoraId: fisio.id, capacidade: 4 })).rejects.toThrow("Professora inválida");
+  const t = await criarTurma(db, { nome: "T", professoraId: prof.id, capacidade: 4 });
+  await expect(adicionarHorario(db, t.id, { diaSemana: 7, inicio: "07:00", fim: "08:00" })).rejects.toThrow("Dia da semana inválido");
+  await expect(adicionarHorario(db, t.id, { diaSemana: 1, inicio: "08:00", fim: "07:00" })).rejects.toThrow("Horário inválido");
+  await expect(adicionarHorario(db, t.id, { diaSemana: 1, inicio: "7:00", fim: "08:00" })).rejects.toThrow("Horário inválido");
+  await expect(adicionarHorario(db, "00000000-0000-0000-0000-000000000000", { diaSemana: 1, inicio: "07:00", fim: "08:00" })).rejects.toThrow("Turma não encontrada");
+});
+test("professora não pode ter duas turmas sobrepostas", async () => {
+  const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  const b = await criarTurma(db, { nome: "B", professoraId: prof.id, capacidade: 4 });
+  await adicionarHorario(db, a.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  await expect(adicionarHorario(db, b.id, { diaSemana: 1, inicio: "07:30", fim: "08:30" })).rejects.toThrow("Professora já tem turma nesse horário");
+  await adicionarHorario(db, b.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" }); // encostado pode
+});
+test("trocar professora checa conflito nos horários da turma", async () => {
+  const outra = await criarUsuario(db, { nome: "Outra", email: "o@x.com", senha: "12345678", papeis: ["professora"] });
+  const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  const b = await criarTurma(db, { nome: "B", professoraId: outra.id, capacidade: 4 });
+  await adicionarHorario(db, a.id, { diaSemana: 2, inicio: "09:00", fim: "10:00" });
+  await adicionarHorario(db, b.id, { diaSemana: 2, inicio: "09:00", fim: "10:00" });
+  await expect(editarTurma(db, b.id, { nome: "B", professoraId: prof.id, capacidade: 4 })).rejects.toThrow("Professora já tem turma nesse horário");
+});
+test("turma inativa não conta para conflito", async () => {
+  const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  const b = await criarTurma(db, { nome: "B", professoraId: prof.id, capacidade: 4 });
+  await adicionarHorario(db, a.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  await definirTurmaAtiva(db, a.id, false);
+  await adicionarHorario(db, b.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  expect((await listarTurmas(db, {})).map((t) => t.nome)).toEqual(["B"]);
+  expect((await listarTurmas(db, { incluirInativas: true })).length).toBe(2);
+});
+test("não reduz capacidade abaixo das matriculadas", async () => {
+  const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  await matricular(t.id, 2);
+  expect((await buscarTurma(db, t.id))!.matriculadas).toBe(2);
+  await expect(editarTurma(db, t.id, { nome: "A", professoraId: prof.id, capacidade: 1 })).rejects.toThrow("Capacidade menor que o número de alunas matriculadas");
+  expect((await editarTurma(db, t.id, { nome: "A2", professoraId: prof.id, capacidade: 2 })).nome).toBe("A2");
+});
+test("remover horário sem aulas; com aula registrada recusa", async () => {
+  const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  const h1 = await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  const h2 = await adicionarHorario(db, t.id, { diaSemana: 3, inicio: "07:00", fim: "08:00" });
+  await db.insert(aulas).values({ horarioId: h2.id, data: "2026-12-09" });
+  await removerHorario(db, h1.id);
+  await expect(removerHorario(db, h2.id)).rejects.toThrow("Horário já tem aulas registradas");
+  await expect(removerHorario(db, h1.id)).rejects.toThrow("Horário não encontrado");
+});
+test("podeAcessarTurma", () => {
+  expect(podeAcessarTurma({ id: "x", papeis: ["professora"] }, { professoraId: "x" })).toBe(true);
+  expect(podeAcessarTurma({ id: "x", papeis: ["professora"] }, { professoraId: "y" })).toBe(false);
+  expect(podeAcessarTurma({ id: "x", papeis: ["admin"] }, { professoraId: "y" })).toBe(true);
+});
