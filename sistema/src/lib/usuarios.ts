@@ -1,8 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { z } from "zod";
 import type { Db } from "@/db";
 import { usuarios } from "@/db/schema";
 import type { Papel } from "./permissoes";
-import { verificarSenha } from "./senha";
+import { hashSenha, verificarSenha } from "./senha";
 import { normalizarEmail } from "./texto";
 
 export type UsuarioPublico = {
@@ -40,4 +41,86 @@ export async function usuarioDaSessao(db: Db, id: string): Promise<UsuarioPublic
     .from(usuarios)
     .where(and(eq(usuarios.id, id), eq(usuarios.ativo, true)));
   return u ? publico(u) : null;
+}
+
+export const usuarioSchema = z.object({
+  nome: z.string().trim().min(2, "Informe o nome"),
+  email: z.string().trim().email("E-mail inválido"),
+  senha: z.string().min(8, "A senha precisa ter ao menos 8 caracteres").optional(),
+  crefito: z.string().trim().optional(),
+  papeis: z.array(z.enum(["admin", "fisioterapeuta", "professora"])).min(1, "Escolha ao menos um papel"),
+});
+
+function validar(dados: unknown, exigirSenha: boolean) {
+  const bruto = { ...(dados as object) } as Record<string, unknown>;
+  if (bruto.senha === "") delete bruto.senha; // vazia = mantém a senha atual
+  const r = usuarioSchema.safeParse(bruto);
+  if (!r.success) throw new Error(r.error.issues[0].message);
+  if (exigirSenha && !r.data.senha) throw new Error("A senha precisa ter ao menos 8 caracteres");
+  return r.data;
+}
+
+// Lança se, sem este usuário, não sobrar nenhum admin ativo.
+async function garantirOutroAdmin(db: Db, id: string) {
+  const [{ n }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(usuarios)
+    .where(and(eq(usuarios.ativo, true), sql`'admin' = ANY(${usuarios.papeis})`, ne(usuarios.id, id)));
+  if (n === 0) throw new Error("Não é possível remover o último admin ativo");
+}
+
+export async function listarUsuarios(db: Db): Promise<(UsuarioPublico & { ativo: boolean })[]> {
+  const rows = await db.select().from(usuarios).orderBy(asc(usuarios.nome));
+  return rows.map((u) => ({ ...publico(u), ativo: u.ativo }));
+}
+
+export async function buscarUsuario(db: Db, id: string) {
+  const [u] = await db.select().from(usuarios).where(eq(usuarios.id, id));
+  return u ? { ...publico(u), ativo: u.ativo } : null;
+}
+
+async function emailEmUso(db: Db, email: string, exceto?: string) {
+  const [u] = await db.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.email, email));
+  return !!u && u.id !== exceto;
+}
+
+export async function criarUsuario(db: Db, dados: unknown): Promise<UsuarioPublico> {
+  const d = validar(dados, true);
+  const email = normalizarEmail(d.email);
+  if (await emailEmUso(db, email)) throw new Error("E-mail já cadastrado");
+  const [u] = await db
+    .insert(usuarios)
+    .values({ nome: d.nome, email, senhaHash: await hashSenha(d.senha!), crefito: d.crefito || null, papeis: d.papeis })
+    .returning();
+  return publico(u);
+}
+
+export async function editarUsuario(db: Db, quemEdita: string, id: string, dados: unknown): Promise<UsuarioPublico> {
+  const d = validar(dados, false);
+  const atual = await buscarUsuario(db, id);
+  if (!atual) throw new Error("Usuário não encontrado");
+  const email = normalizarEmail(d.email);
+  if (await emailEmUso(db, email, id)) throw new Error("E-mail já cadastrado");
+  if (atual.ativo && atual.papeis.includes("admin") && !d.papeis.includes("admin")) await garantirOutroAdmin(db, id);
+  const [u] = await db
+    .update(usuarios)
+    .set({
+      nome: d.nome,
+      email,
+      crefito: d.crefito || null,
+      papeis: d.papeis,
+      ...(d.senha ? { senhaHash: await hashSenha(d.senha) } : {}),
+    })
+    .where(eq(usuarios.id, id))
+    .returning();
+  return publico(u);
+}
+
+export async function definirAtivo(db: Db, quemEdita: string, id: string, ativo: boolean): Promise<void> {
+  if (!ativo && quemEdita === id) throw new Error("Você não pode desativar a si mesma");
+  if (!ativo) {
+    const atual = await buscarUsuario(db, id);
+    if (atual?.ativo && atual.papeis.includes("admin")) await garantirOutroAdmin(db, id);
+  }
+  await db.update(usuarios).set({ ativo }).where(eq(usuarios.id, id));
 }
