@@ -1,0 +1,40 @@
+import NextAuth from "next-auth";
+import Credentials from "next-auth/providers/credentials";
+import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { pode, type Acao } from "@/lib/permissoes";
+import { autenticar, usuarioDaSessao, type UsuarioPublico } from "@/lib/usuarios";
+
+export const { handlers, auth, signIn, signOut } = NextAuth({
+  session: { strategy: "jwt" },
+  pages: { signIn: "/login" },
+  providers: [
+    Credentials({
+      credentials: { email: {}, senha: {} },
+      async authorize(c) {
+        if (typeof c?.email !== "string" || typeof c?.senha !== "string") return null;
+        const u = await autenticar(db, c.email, c.senha);
+        return u ? { id: u.id } : null;
+      },
+    }),
+  ],
+  callbacks: {
+    // Sessão guarda só o id; papéis/ativo são relidos do banco a cada checagem.
+    jwt: ({ token, user }) => {
+      if (user?.id) token.id = user.id;
+      return token;
+    },
+    session: ({ session, token }) => {
+      if (typeof token.id === "string") session.user.id = token.id;
+      return session;
+    },
+  },
+});
+
+export async function exigirPermissao(acao: Acao): Promise<UsuarioPublico> {
+  const id = (await auth())?.user?.id;
+  const usuario = id ? await usuarioDaSessao(db, id) : null;
+  if (!usuario) redirect("/login");
+  if (!pode(usuario.papeis, acao)) throw new Error("Sem permissão");
+  return usuario;
+}
