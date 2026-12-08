@@ -3,9 +3,12 @@
 import { redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
+import { logarErro } from "@/lib/erros-db";
+import { valoresDe } from "@/lib/form";
 import { criarUsuario, definirAtivo, editarUsuario } from "@/lib/usuarios";
 
-export type Estado = { erro?: string };
+// valores/k: o formulário reexibe o que foi digitado após erro (nunca a senha); k remonta o form a cada envio.
+export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
 
 const ler = (f: FormData) => ({
   nome: f.get("nome"),
@@ -31,7 +34,7 @@ const CONHECIDAS = new Set([
 
 const msg = (e: unknown) => {
   if (e instanceof Error && CONHECIDAS.has(e.message)) return e.message;
-  console.error("Erro em ação de usuários:", e);
+  logarErro("Erro inesperado em ação de usuários", e);
   return "Erro inesperado. Tente novamente.";
 };
 
@@ -40,7 +43,7 @@ export async function criarAction(_: Estado, f: FormData): Promise<Estado> {
   try {
     await criarUsuario(db, ler(f));
   } catch (e) {
-    return { erro: msg(e) };
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
   redirect("/usuarios");
 }
@@ -50,7 +53,7 @@ export async function editarAction(id: string, _: Estado, f: FormData): Promise<
   try {
     await editarUsuario(db, eu.id, id, ler(f));
   } catch (e) {
-    return { erro: msg(e) };
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
   redirect("/usuarios");
 }

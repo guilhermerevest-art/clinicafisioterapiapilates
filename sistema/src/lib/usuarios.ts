@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Db } from "@/db";
 import { usuarios } from "@/db/schema";
 import type { Papel } from "./permissoes";
+import { violacaoUnica } from "./erros-db";
 import { hashSenha, verificarSenha } from "./senha";
 import { normalizarEmail } from "./texto";
 
@@ -100,29 +101,41 @@ export async function criarUsuario(db: Db, dados: unknown): Promise<UsuarioPubli
   const d = validar(dados, true);
   const email = normalizarEmail(d.email);
   if (await emailEmUso(db, email)) throw new Error("E-mail já cadastrado");
-  const [u] = await db
-    .insert(usuarios)
-    .values({ nome: d.nome, email, senhaHash: await hashSenha(d.senha!), crefito: d.crefito || null, papeis: d.papeis })
-    .returning();
-  return publico(u);
+  try {
+    const [u] = await db
+      .insert(usuarios)
+      .values({ nome: d.nome, email, senhaHash: await hashSenha(d.senha!), crefito: d.crefito || null, papeis: d.papeis })
+      .returning();
+    return publico(u);
+  } catch (e) {
+    if (violacaoUnica(e)) throw new Error("E-mail já cadastrado");
+    throw e;
+  }
 }
 
-export async function editarUsuario(db: Db, quemEdita: string, id: string, dados: unknown): Promise<UsuarioPublico> {
+// _quemEdita faz parte da interface do plano e fica sem uso: a admin pode mudar os próprios papéis
+// desde que reste outra admin ativa (garantirOutroAdmin).
+export async function editarUsuario(db: Db, _quemEdita: string, id: string, dados: unknown): Promise<UsuarioPublico> {
   const d = validar(dados, false);
   const email = normalizarEmail(d.email);
   const senhaHash = d.senha ? await hashSenha(d.senha) : undefined;
-  return db.transaction(async (tx) => {
-    const atual = await buscarUsuario(tx, id);
-    if (!atual) throw new Error("Usuário não encontrado");
-    if (await emailEmUso(tx, email, id)) throw new Error("E-mail já cadastrado");
-    if (atual.ativo && atual.papeis.includes("admin") && !d.papeis.includes("admin")) await garantirOutroAdmin(tx, id);
-    const [u] = await tx
-      .update(usuarios)
-      .set({ nome: d.nome, email, crefito: d.crefito || null, papeis: d.papeis, ...(senhaHash ? { senhaHash } : {}) })
-      .where(eq(usuarios.id, id))
-      .returning();
-    return publico(u);
-  });
+  try {
+    return await db.transaction(async (tx) => {
+      const atual = await buscarUsuario(tx, id);
+      if (!atual) throw new Error("Usuário não encontrado");
+      if (await emailEmUso(tx, email, id)) throw new Error("E-mail já cadastrado");
+      if (atual.ativo && atual.papeis.includes("admin") && !d.papeis.includes("admin")) await garantirOutroAdmin(tx, id);
+      const [u] = await tx
+        .update(usuarios)
+        .set({ nome: d.nome, email, crefito: d.crefito || null, papeis: d.papeis, ...(senhaHash ? { senhaHash } : {}) })
+        .where(eq(usuarios.id, id))
+        .returning();
+      return publico(u);
+    });
+  } catch (e) {
+    if (violacaoUnica(e)) throw new Error("E-mail já cadastrado");
+    throw e;
+  }
 }
 
 export async function definirAtivo(db: Db, quemEdita: string, id: string, ativo: boolean): Promise<void> {

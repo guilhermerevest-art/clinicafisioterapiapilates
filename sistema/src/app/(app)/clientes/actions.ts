@@ -4,8 +4,11 @@ import { redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { criarCliente, definirClienteAtivo, editarCliente } from "@/lib/clientes";
+import { logarErro } from "@/lib/erros-db";
+import { valoresDe } from "@/lib/form";
 
-export type Estado = { erro?: string };
+// valores/k: o formulário reexibe o que foi digitado após erro (k muda a cada envio e remonta o form).
+export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -37,7 +40,7 @@ const CONHECIDAS = new Set([
 
 const msg = (e: unknown) => {
   if (e instanceof Error && CONHECIDAS.has(e.message)) return e.message;
-  console.error("Erro em ação de clientes:", e);
+  logarErro("Erro inesperado em ação de clientes", e);
   return "Erro inesperado. Tente novamente.";
 };
 
@@ -46,7 +49,7 @@ export async function criarAction(_: Estado, f: FormData): Promise<Estado> {
   try {
     await criarCliente(db, ler(f));
   } catch (e) {
-    return { erro: msg(e) };
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
   redirect("/clientes");
 }
@@ -56,7 +59,7 @@ export async function editarAction(id: string, _: Estado, f: FormData): Promise<
   try {
     await editarCliente(db, id, ler(f));
   } catch (e) {
-    return { erro: msg(e) };
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
   redirect("/clientes");
 }

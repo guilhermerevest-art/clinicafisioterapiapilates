@@ -8,13 +8,13 @@ Precisa de um Postgres (local ou de teste).
 
 ```bash
 cp .env.example .env     # preencha DATABASE_URL, AUTH_SECRET e SEED_ADMIN_*
+# Local sem TLS no Postgres: use ?sslmode=disable na DATABASE_URL (só em desenvolvimento).
 npm install
 npm run db:migrate
 npm run seed:admin       # cria a 1ª admin (também fisioterapeuta e professora); exige SEED_ADMIN_CREFITO
 npm run dev              # http://localhost:3000
 ```
 
-Localmente, use `?sslmode=disable` na `DATABASE_URL` se o Postgres não tiver TLS.
 `AUTH_SECRET`: `npx auth secret` (ou qualquer string aleatória longa).
 Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build`.
 
@@ -32,6 +32,11 @@ Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build
 - [ ] Usuário do app próprio, sem superusuário, com senha longa e aleatória.
 - [ ] Firewall (só portas necessárias), fail2ban no SSH, limite de taxa nas conexões.
 - [ ] PgBouncer em modo `transaction`, porta 6432; o app conecta só por ele.
+- [ ] TLS no PgBouncer: o `pg` 8.23 trata `sslmode=require` como `verify-full`, então o PgBouncer precisa
+      servir TLS ao cliente (`client_tls_sslmode`, `client_tls_cert_file`, `client_tls_key_file`) com
+      certificado assinado por CA (ex.: Let's Encrypt) para o hostname usado na `DATABASE_URL`.
+      Alternativa: `?uselibpqcompat=true&sslmode=require` (criptografa sem verificar o servidor; não recomendado
+      para dados de saúde).
 - [ ] Backup diário com `pg_dump` via `crontab`, enviado para fora da VPS.
 - [ ] Teste de restauração do backup (fazer ao menos uma vez e repetir periodicamente).
 

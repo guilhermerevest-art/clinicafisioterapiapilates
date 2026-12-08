@@ -21,7 +21,8 @@ test("cria com e-mail normalizado e recusa duplicado", async () => {
     .rejects.toThrow("E-mail já cadastrado");
 });
 test("recusa sem papel", async () => {
-  await expect(criarUsuario(db, { nome: "Bia", email: "b@x.com", senha: "12345678", papeis: [] })).rejects.toThrow();
+  await expect(criarUsuario(db, { nome: "Bia", email: "b@x.com", senha: "12345678", papeis: [] }))
+    .rejects.toThrow("Escolha ao menos um papel");
 });
 test("não desativa a si mesma", async () => {
   await expect(definirAtivo(db, adminId, adminId, false)).rejects.toThrow("Você não pode desativar a si mesma");
@@ -59,6 +60,13 @@ test("rebaixar admin com outro admin ativo funciona", async () => {
   const b = await criarUsuario(db, { nome: "Beto", email: "beto@x.com", senha: "12345678", papeis: ["admin"] });
   await editarUsuario(db, adminId, b.id, { nome: "Beto", email: "beto@x.com", papeis: ["professora"] });
   expect((await buscarUsuario(db, b.id))?.papeis).toEqual(["professora"]);
+});
+test("corrida no mesmo e-mail vira mensagem de domínio", async () => {
+  const novo = () => criarUsuario(db, { nome: "Zed", email: "zed@x.com", senha: "12345678", papeis: ["professora"] });
+  const r = await Promise.allSettled([novo(), novo()]);
+  const falhas = r.filter((x) => x.status === "rejected");
+  expect(falhas).toHaveLength(1);
+  expect((falhas[0] as PromiseRejectedResult).reason.message).toBe("E-mail já cadastrado");
 });
 test("desativado não autentica", async () => {
   await definirAtivo(db, adminId, anaId, false);

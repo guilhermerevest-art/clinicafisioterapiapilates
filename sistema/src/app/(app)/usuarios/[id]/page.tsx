@@ -6,11 +6,13 @@ import { buscarUsuario } from "@/lib/usuarios";
 import { ativoAction, editarAction } from "../actions";
 import { BotaoAtivo, FormUsuario } from "../formulario";
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   await exigirPermissao("usuarios:gerenciar");
   const { id } = await params;
-  // id inválido (não é uuid) faz o banco recusar; trata como não encontrado.
-  const u = await buscarUsuario(db, id).catch(() => null);
+  if (!UUID.test(id)) notFound();
+  const u = await buscarUsuario(db, id);
   if (!u) notFound();
   return (
     <>

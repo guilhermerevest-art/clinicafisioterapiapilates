@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Db } from "@/db";
 import { clientes } from "@/db/schema";
 import { cpfValido, normalizarTelefone, semAcento } from "./texto";
+import { violacaoUnica } from "./erros-db";
 
 export const TERMO_VERSAO = "2026-12";
 
@@ -64,12 +65,6 @@ async function cpfEmUso(db: Db, cpf: string | null, exceto?: string) {
   const [c] = await db.select({ id: clientes.id }).from(clientes).where(eq(clientes.cpf, cpf));
   return !!c && c.id !== exceto;
 }
-
-// Corrida entre dois cadastros com o mesmo CPF: o índice único barra e vira a mesma mensagem.
-const violacaoUnica = (e: unknown): boolean => {
-  const c = e as { code?: string; cause?: unknown } | null;
-  return c?.code === "23505" || (!!c?.cause && violacaoUnica(c.cause));
-};
 
 export async function criarCliente(db: Db, dados: unknown): Promise<Cliente> {
   const d = validar(dados, true);

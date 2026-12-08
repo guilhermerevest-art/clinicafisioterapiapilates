@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db";
 import { pode, type Acao } from "@/lib/permissoes";
@@ -41,6 +41,6 @@ const usuarioAtual = cache(async (): Promise<UsuarioPublico | null> => {
 export async function exigirPermissao(acao: Acao): Promise<UsuarioPublico> {
   const usuario = await usuarioAtual();
   if (!usuario) redirect("/login");
-  if (!pode(usuario.papeis, acao)) throw new Error("Sem permissão");
+  if (!pode(usuario.papeis, acao)) forbidden(); // renderiza app/forbidden.tsx (HTTP 403)
   return usuario;
 }

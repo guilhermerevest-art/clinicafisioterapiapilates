@@ -19,8 +19,11 @@ export function FormUsuario({
   inicial?: { nome: string; email: string; crefito: string | null; papeis: string[] };
 }) {
   const [estado, formAction, pendente] = useActionState(action, {});
+  const v = estado.valores; // após erro, reexibe o digitado (nunca a senha)
+  const t = (k: string, d: string) => (v ? (v[k]?.[0] ?? "") : d);
+  const p = (k: string, d: boolean) => (v ? (v.papeis ?? []).includes(k) : d);
   return (
-    <form action={formAction} className="mt-6 flex max-w-md flex-col gap-4">
+    <form key={estado.k ?? 0} action={formAction} className="mt-6 flex max-w-md flex-col gap-4">
       {estado.erro && (
         <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
           {estado.erro}
@@ -28,25 +31,25 @@ export function FormUsuario({
       )}
       <label className="flex flex-col gap-1 text-sm">
         Nome
-        <input name="nome" required defaultValue={inicial?.nome} className={campo} />
+        <input name="nome" required defaultValue={t("nome", inicial?.nome ?? "")} className={campo} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         E-mail
-        <input name="email" type="email" required defaultValue={inicial?.email} className={campo} />
+        <input name="email" type="email" required defaultValue={t("email", inicial?.email ?? "")} className={campo} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
         {inicial ? "Nova senha (deixe em branco para manter)" : "Senha (mínimo 8 caracteres)"}
         <input name="senha" type="password" required={!inicial} minLength={8} autoComplete="new-password" className={campo} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        CREFITO (opcional)
-        <input name="crefito" defaultValue={inicial?.crefito ?? ""} className={campo} />
+        CREFITO (obrigatório para fisioterapeuta)
+        <input name="crefito" defaultValue={t("crefito", inicial?.crefito ?? "")} className={campo} />
       </label>
       <fieldset className="flex flex-col gap-2 text-sm">
         <legend className="mb-1">Papéis</legend>
         {PAPEIS.map(([valor, rotulo]) => (
           <label key={valor} className="flex items-center gap-2">
-            <input type="checkbox" name="papeis" value={valor} defaultChecked={inicial?.papeis.includes(valor)} />
+            <input type="checkbox" name="papeis" value={valor} defaultChecked={p(valor, inicial?.papeis.includes(valor) ?? false)} />
             {rotulo}
           </label>
         ))}
