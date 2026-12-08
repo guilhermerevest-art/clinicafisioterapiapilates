@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
@@ -34,6 +35,9 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         <Avatar clienteId={c.id} nome={c.nome} temFoto={c.temFoto} fotoEm={c.fotoEm} tamanho={96} />
         <h1 className="min-w-0 break-words font-marca text-3xl">{c.nome}</h1>
       </div>
+      <Link href={`/clientes/${id}/horarios`} className="mt-4 inline-flex min-h-11 items-center text-sm underline">
+        Cartão de horários
+      </Link>
       {pode(eu.papeis, "clientes:editar") ? (
         <>
           <FormCliente

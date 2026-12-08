@@ -1,8 +1,8 @@
 import { beforeEach, expect, test } from "vitest";
 import type { Db } from "@/db";
 import { criarCliente, definirClienteAtivo } from "@/lib/clientes";
-import { alterarFormaPagamento, encerrarMatricula, matricular, matriculasDaTurma } from "@/lib/matriculas";
-import { criarTurma, definirTurmaAtiva } from "@/lib/turmas";
+import { alterarFormaPagamento, encerrarMatricula, horariosDaAluna, matricular, matriculasDaTurma } from "@/lib/matriculas";
+import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
 import { criarDbTeste } from "./helpers/db";
 
@@ -94,4 +94,24 @@ test("matriculasDaTurma lista só as ativas na data com a forma", async () => {
   expect(l.map((x) => [x.nome, x.formaPagamento])).toEqual([["Ana", "totalpass"], ["Bia", "mensalidade"]]);
   await encerrarMatricula(db, ma.id, "2027-01-31");
   expect((await matriculasDaTurma(db, t.id, "2027-02-01")).map((x) => x.nome)).toEqual(["Bia"]);
+});
+
+test("horariosDaAluna: matrículas ativas na data, por dia e início", async () => {
+  const [t1, t4, t2] = [await turma(5), await turma(5), await turma(5)];
+  const h = (t: string, diaSemana: number, inicio: string, fim: string) => adicionarHorario(db, t, { diaSemana, inicio, fim });
+  await h(t1.id, 3, "07:00", "08:00");
+  await h(t1.id, 1, "07:00", "08:00");
+  await h(t4.id, 5, "09:00", "10:00");
+  await h(t2.id, 2, "18:00", "19:00");
+  const a = await cliente("Ana");
+  await matricular(db, dados(a.id, t1.id));
+  await matricular(db, dados(a.id, t4.id, { formaPagamento: "gympass" }));
+  const m2 = await matricular(db, dados(a.id, t2.id));
+  await encerrarMatricula(db, m2.id, "2027-01-31");
+  const l = await horariosDaAluna(db, a.id, "2027-02-01");
+  expect(l.map((x) => [x.diaSemana, x.inicio, x.professoraNome, x.formaPagamento])).toEqual([
+    [1, "07:00", "Paula", "mensalidade"],
+    [3, "07:00", "Paula", "mensalidade"],
+    [5, "09:00", "Paula", "gympass"],
+  ]);
 });

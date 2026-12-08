@@ -14,7 +14,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
   const link = "rounded px-3 py-2 hover:bg-white/10";
   return (
     <div className="flex flex-1 flex-col md:flex-row">
-      <aside className="flex flex-col gap-3 bg-escuro p-4 text-fundo md:w-56 md:gap-6">
+      <aside className="flex flex-col gap-3 bg-escuro p-4 text-fundo md:w-56 md:gap-6 print:hidden">
         <div className="flex items-center gap-3">
           <Image src="/logo-rtb-marca.svg" alt="" width={32} height={32} />
           <div>

@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gte, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { clientes, listaEspera, matriculas, turmas } from "@/db/schema";
+import { clientes, listaEspera, matriculas, turmaHorarios, turmas, usuarios } from "@/db/schema";
 import { dataISO } from "./datas";
 
 export const FORMAS = ["mensalidade", "gympass", "totalpass"] as const;
@@ -74,6 +74,34 @@ export async function alterarFormaPagamento(db: Db, id: string, novaForma: unkno
   const f = validar(forma, novaForma);
   const r = await db.update(matriculas).set({ formaPagamento: f }).where(eq(matriculas.id, id)).returning({ id: matriculas.id });
   if (!r.length) throw new Error("Matrícula não encontrada");
+}
+
+export type HorarioDaAluna = {
+  turmaNome: string;
+  professoraNome: string;
+  diaSemana: number;
+  inicio: string;
+  fim: string;
+  formaPagamento: FormaPagamento;
+};
+
+export async function horariosDaAluna(db: Db, clienteId: string, data: string): Promise<HorarioDaAluna[]> {
+  const r = await db
+    .select({
+      turmaNome: turmas.nome,
+      professoraNome: usuarios.nome,
+      diaSemana: turmaHorarios.diaSemana,
+      inicio: turmaHorarios.inicio,
+      fim: turmaHorarios.fim,
+      formaPagamento: matriculas.formaPagamento,
+    })
+    .from(matriculas)
+    .innerJoin(turmas, eq(turmas.id, matriculas.turmaId))
+    .innerJoin(usuarios, eq(usuarios.id, turmas.professoraId))
+    .innerJoin(turmaHorarios, eq(turmaHorarios.turmaId, turmas.id))
+    .where(and(eq(matriculas.clienteId, clienteId), ativaEm(data)))
+    .orderBy(asc(turmaHorarios.diaSemana), asc(turmaHorarios.inicio));
+  return r as HorarioDaAluna[];
 }
 
 export async function matriculasDaTurma(
