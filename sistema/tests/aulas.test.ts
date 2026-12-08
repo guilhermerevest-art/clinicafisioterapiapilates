@@ -5,6 +5,7 @@ import { reposicoes } from "@/db/schema";
 import { alunasDaAula, gradeDaSemana, marcarPresenca, vagasNaData } from "@/lib/aulas";
 import { criarCliente, definirFoto } from "@/lib/clientes";
 import { definirValidadeReposicao } from "@/lib/configuracoes";
+import { adicionarDiaSemAula } from "@/lib/feriados";
 import { matricular } from "@/lib/matriculas";
 import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
@@ -129,6 +130,19 @@ test("reposição encaixada ocupa vaga e não gera nova reposição; crédito us
   await marcarPresenca(db, { ...p(), horarioId: qua.id, data: "2026-12-09", clienteId: deFora.id, status: "presente" });
   await db.update(reposicoes).set({ aulaId: aulaQuarta }).where(eq(reposicoes.id, cred.id)); // crédito de a1 usado
   await expect(marcarPresenca(db, { ...p(), status: "falta" })).rejects.toThrow("Reposição já usada; desfaça o encaixe antes");
+});
+
+test("dia sem aula: presença recusada e grade mostra o motivo; bloqueio de outra turma não afeta", async () => {
+  const outra = await criarTurma(db, { nome: "Turma 2", professoraId: prof.id, capacidade: 2 });
+  await adicionarDiaSemAula(db, { data: "2026-12-07", turmaId: outra.id, motivo: "Reforma" });
+  await marcarPresenca(db, p());
+  await adicionarDiaSemAula(db, { data: "2026-12-07", motivo: "Recesso" });
+  await expect(marcarPresenca(db, { ...p(), status: "falta" })).rejects.toThrow("Não há aula nesta data");
+  const g = await gradeDaSemana(db, "2026-12-07", {});
+  expect(g.map((c) => [c.data, c.semAula])).toEqual([
+    ["2026-12-07", "Recesso"],
+    ["2026-12-09", null],
+  ]);
 });
 
 test("gradeDaSemana: células com ocupação e cheia; filtra por professora; ignora turma inativa", async () => {

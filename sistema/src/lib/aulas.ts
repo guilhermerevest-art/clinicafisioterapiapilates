@@ -3,6 +3,7 @@ import type { Db } from "@/db";
 import { aulas, clientes, matriculas, presencas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { validadeReposicaoDias } from "./configuracoes";
 import { dataReal, diaDaSemana, hojeISO, somarDias } from "./datas";
+import { semAula } from "./feriados";
 import { ativaEm, type FormaPagamento } from "./matriculas";
 import { buscarHorario } from "./turmas";
 
@@ -103,7 +104,8 @@ export async function marcarPresenca(db: Db, p: Marcacao): Promise<void> {
   await db.transaction(async (tx) => {
     // Serializa marcações da mesma turma (vaga e crédito).
     await tx.select({ id: turmas.id }).from(turmas).where(eq(turmas.id, h.turmaId)).for("update");
-    const aluna = (await alunasDaAula(tx, p.horarioId, data)).find((a) => a.clienteId === clienteId);
+    if (await semAula(tx, h.turmaId, data)) throw new Error("Não há aula nesta data");
+    const aluna =(await alunasDaAula(tx, p.horarioId, data)).find((a) => a.clienteId === clienteId);
     if (!aluna) throw new Error("Aluna não está nesta aula");
     if (status !== "falta_justificada" && data > hojeISO()) throw new Error("Não dá para marcar presença em aula futura");
     if (aluna.tipo === "reposicao" && status === "falta_justificada") throw new Error("Reposição não gera nova reposição");
@@ -144,6 +146,7 @@ export type CelulaGrade = {
   capacidade: number;
   ocupadas: number;
   cheia: boolean;
+  semAula: string | null;
 };
 
 export async function gradeDaSemana(db: Db, segunda: string, opts: { professoraId?: string }): Promise<CelulaGrade[]> {
@@ -156,7 +159,7 @@ export async function gradeDaSemana(db: Db, segunda: string, opts: { professoraI
   return Promise.all(
     rs.map(async ({ h, t }) => {
       const data = somarDias(segunda, h.diaSemana - 1);
-      const { ocupadas } = await vagasNaData(db, h.id, data);
+      const [{ ocupadas }, bloqueio] = await Promise.all([vagasNaData(db, h.id, data), semAula(db, t.id, data)]);
       return {
         horarioId: h.id,
         turmaId: t.id,
@@ -168,6 +171,7 @@ export async function gradeDaSemana(db: Db, segunda: string, opts: { professoraI
         capacidade: t.capacidade,
         ocupadas,
         cheia: ocupadas >= t.capacidade,
+        semAula: bloqueio,
       };
     }),
   );

@@ -121,6 +121,18 @@ export const reposicoes = pgTable(
   (t) => [unique("reposicoes_origem_cliente_unique").on(t.origemAulaId, t.clienteId)],
 );
 
+// turmaId null = clínica toda. NULLS NOT DISTINCT: um só bloqueio geral por data.
+export const diasSemAula = pgTable(
+  "dias_sem_aula",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    data: date("data").notNull(),
+    turmaId: uuid("turma_id").references(() => turmas.id),
+    motivo: text("motivo").notNull(),
+  },
+  (t) => [unique("dias_sem_aula_data_turma_unique").on(t.data, t.turmaId).nullsNotDistinct()],
+);
+
 export const configuracoes = pgTable("configuracoes", {
   chave: text("chave").primaryKey(),
   valor: text("valor").notNull(),

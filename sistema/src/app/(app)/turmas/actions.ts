@@ -6,6 +6,7 @@ import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { marcarPresenca } from "@/lib/aulas";
 import { definirValidadeReposicao } from "@/lib/configuracoes";
+import { adicionarDiaSemAula, carregarFeriadosNacionais, removerDiaSemAula } from "@/lib/feriados";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 import { alterarFormaPagamento, encerrarMatricula, matricular } from "@/lib/matriculas";
@@ -61,6 +62,11 @@ const CONHECIDAS = new Set([
   "Sem vaga nesta aula",
   "Reposição já tem presença marcada",
   "Validade inválida",
+  // feriados.ts
+  "Não há aula nesta data",
+  "Data inválida",
+  "Informe o motivo",
+  "Dia já bloqueado",
 ]);
 
 const msg = (e: unknown) => {
@@ -174,4 +180,25 @@ export async function desfazerEncaixeAction(reposicaoId: string, horarioId: stri
 export async function validadeAction(_: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
   return rodar("/turmas/reposicoes", f, () => definirValidadeReposicao(db, txt(f, "dias")));
+}
+
+const caminhoFeriados = "/turmas/feriados";
+
+export async function adicionarDiaSemAulaAction(_: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  return rodar(caminhoFeriados, f, () =>
+    adicionarDiaSemAula(db, { data: txt(f, "data"), turmaId: txt(f, "turmaId"), motivo: txt(f, "motivo") }),
+  );
+}
+
+export async function removerDiaSemAulaAction(id: string): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  if (!UUID.test(id)) return {};
+  return rodar(caminhoFeriados, null, () => removerDiaSemAula(db, id));
+}
+
+export async function carregarFeriadosAction(ano: number): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  if (!Number.isInteger(ano) || ano < 2000 || ano > 2100) return { erro: "Data inválida" };
+  return rodar(caminhoFeriados, null, () => carregarFeriadosNacionais(db, ano));
 }

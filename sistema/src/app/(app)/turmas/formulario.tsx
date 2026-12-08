@@ -207,3 +207,38 @@ export function FormValidade({ action, dias }: { action: Acao; dias: number }) {
     </form>
   );
 }
+
+export function FormDiaSemAula({
+  action,
+  turmas,
+  ano,
+}: {
+  action: Acao;
+  turmas: { id: string; nome: string }[];
+  ano: number;
+}) {
+  const { estado, formAction, pendente, t } = useForm(action);
+  return (
+    <form key={estado.k ?? 0} action={formAction} className="mt-4 flex max-w-md flex-col gap-3">
+      <Erro erro={estado.erro} />
+      <label className="flex flex-col gap-1 text-sm">
+        Data
+        <input name="data" type="date" required min={`${ano}-01-01`} max={`${ano}-12-31`} defaultValue={t("data", "")} className={campo} />
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Turma
+        <select name="turmaId" defaultValue={t("turmaId", "")} className={campo}>
+          <option value="">Clínica toda</option>
+          {turmas.map((x) => (
+            <option key={x.id} value={x.id}>{x.nome}</option>
+          ))}
+        </select>
+      </label>
+      <label className="flex flex-col gap-1 text-sm">
+        Motivo
+        <input name="motivo" required maxLength={100} defaultValue={t("motivo", "")} className={campo} />
+      </label>
+      <button type="submit" disabled={pendente} className={botao}>Bloquear dia</button>
+    </form>
+  );
+}

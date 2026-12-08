@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import { reposicoes } from "@/db/schema";
 import { alunasDaAula, marcarPresenca, vagasNaData } from "@/lib/aulas";
 import { criarCliente } from "@/lib/clientes";
+import { adicionarDiaSemAula } from "@/lib/feriados";
 import { matricular } from "@/lib/matriculas";
 import { creditosEmAberto, desfazerEncaixe, encaixarReposicao } from "@/lib/reposicoes";
 import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
@@ -105,6 +106,15 @@ test("corrigir falta justificada com crédito usado é recusado", async () => {
   await expect(
     marcarPresenca(db, { horarioId: seg.id, data: "2026-12-07", clienteId: a1.id, status: "presente", registradoPor: prof.id }),
   ).rejects.toThrow("Reposição já usada; desfaça o encaixe antes");
+});
+
+test("dia sem aula na turma de destino recusa o encaixe", async () => {
+  await falta();
+  const { id } = await credito();
+  await adicionarDiaSemAula(db, { data: "2026-12-10", turmaId: turma2Id, motivo: "Reforma" });
+  await expect(encaixarReposicao(db, { reposicaoId: id, horarioId: qui.id, data: "2026-12-10" })).rejects.toThrow(
+    "Não há aula nesta data",
+  );
 });
 
 test("créditos vencidos não aparecem em aberto", async () => {

@@ -3,6 +3,7 @@ import type { Db } from "@/db";
 import { aulas, clientes, presencas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { alunasDaAula, vagasNaData } from "./aulas";
 import { dataReal, diaDaSemana, hojeISO } from "./datas";
+import { semAula } from "./feriados";
 import { buscarHorario } from "./turmas";
 
 export type Credito = {
@@ -51,6 +52,7 @@ export async function encaixarReposicao(
     if (!cred) throw new Error("Crédito não encontrado");
     if (cred.aulaId) throw new Error("Crédito já usado");
     if (!dataReal(data) || diaDaSemana(data) !== h.diaSemana) throw new Error("Data não corresponde ao horário");
+    if (await semAula(tx, h.turmaId, data)) throw new Error("Não há aula nesta data");
     if (data < hojeISO()) throw new Error("Escolha uma data a partir de hoje");
     if (data > cred.validaAte) throw new Error("Crédito vencido nessa data");
     if (!h.turma.ativa) throw new Error("Turma inativa");

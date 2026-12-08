@@ -22,6 +22,15 @@ function Ocupacao({ c }: { c: CelulaGrade }) {
   );
 }
 
+function SemAula({ c, className }: { c: CelulaGrade; className: string }) {
+  return (
+    <div className={`flex min-h-11 flex-col justify-center rounded border border-tinta/10 bg-tinta/5 text-tinta/60 ${className}`}>
+      <span className="text-sm">{c.turmaNome}</span>
+      <span className="text-xs">sem aula — {c.semAula}</span>
+    </div>
+  );
+}
+
 async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
   const eu = await exigirPermissao("turmas:ver");
   const { semana: s, dia: d } = await searchParams;
@@ -72,6 +81,9 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
             <ul className="mt-4 flex flex-col gap-2">
               {celulas.filter((c) => c.data === dia).map((c) => (
                 <li key={c.horarioId}>
+                  {c.semAula ? (
+                    <SemAula c={c} className="px-4 py-3" />
+                  ) : (
                   <Link
                     href={linkAula(c)}
                     className={`flex min-h-11 items-center justify-between gap-3 rounded border px-4 py-3 ${
@@ -84,6 +96,7 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
                     </span>
                     <Ocupacao c={c} />
                   </Link>
+                  )}
                 </li>
               ))}
               {!celulas.some((c) => c.data === dia) && <li className="text-sm text-tinta/70">Nenhuma aula neste dia.</li>}
@@ -111,7 +124,10 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
                       <td key={n} className="p-1 align-top">
                         {celulas
                           .filter((c) => c.diaSemana === n && faixa(c) === f)
-                          .map((c) => (
+                          .map((c) =>
+                            c.semAula ? (
+                              <SemAula key={c.horarioId} c={c} className="mb-1 px-2 py-1" />
+                            ) : (
                             <Link
                               key={c.horarioId}
                               href={linkAula(c)}
@@ -122,7 +138,8 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
                               <span>{c.turmaNome}</span>
                               <Ocupacao c={c} />
                             </Link>
-                          ))}
+                            ),
+                          )}
                       </td>
                     ))}
                   </tr>
@@ -143,6 +160,7 @@ async function LinksAdmin() {
     <div className="flex flex-wrap gap-2">
       <Link href="/turmas/lista" className={botaoSec}>Gerenciar turmas</Link>
       <Link href="/turmas/reposicoes" className={botaoSec}>Reposições</Link>
+      <Link href="/turmas/feriados" className={botaoSec}>Feriados</Link>
     </div>
   );
 }

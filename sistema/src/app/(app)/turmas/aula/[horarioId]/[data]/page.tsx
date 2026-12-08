@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { alunasDaAula, vagasNaData } from "@/lib/aulas";
+import { semAula } from "@/lib/feriados";
 import { dataBR, dataPorExtenso, dataReal, diaDaSemana, hojeISO, segundaDaSemana } from "@/lib/datas";
 import { ROTULO_FORMA } from "@/lib/matriculas";
 import { pode } from "@/lib/permissoes";
@@ -27,11 +28,12 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
   const hoje = hojeISO();
   const admin = pode(eu.papeis, "turmas:gerenciar");
   const verFicha = pode(eu.papeis, "clientes:editar");
-  const [alunas, { capacidade, ocupadas, vagas }] = await Promise.all([
+  const [alunas, { capacidade, ocupadas, vagas }, bloqueio] = await Promise.all([
     alunasDaAula(db, horarioId, data),
     vagasNaData(db, horarioId, data),
+    semAula(db, h.turmaId, data),
   ]);
-  const podeEncaixar = admin && h.turma.ativa && vagas > 0 && data >= hoje;
+  const podeEncaixar = !bloqueio && admin && h.turma.ativa && vagas > 0 && data >= hoje;
   const creditos = podeEncaixar
     ? (await creditosEmAberto(db, { data })).filter(
         (c) => c.turmaOrigemId !== h.turmaId && !alunas.some((a) => a.clienteId === c.clienteId),
@@ -50,7 +52,12 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
       <p className="mt-1 text-sm">
         {ocupadas}/{capacidade} {vagas <= 0 ? <strong>(cheia)</strong> : `(${vagas} ${vagas === 1 ? "vaga" : "vagas"})`}
       </p>
-      {data > hoje && <p className="mt-3 text-sm text-tinta/70">Aula futura: só dá para registrar falta justificada.</p>}
+      {bloqueio && (
+        <p role="status" className="mt-3 rounded border border-tinta/20 bg-tinta/5 px-3 py-2 text-sm">
+          Sem aula nesta data — {bloqueio}.
+        </p>
+      )}
+      {!bloqueio && data > hoje && <p className="mt-3 text-sm text-tinta/70">Aula futura: só dá para registrar falta justificada.</p>}
 
       {alunas.length === 0 ? (
         <p className="mt-6 text-sm text-tinta/70">Nenhuma aluna nesta aula.</p>
@@ -79,6 +86,7 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
                   <span className="rounded bg-dourado/20 px-2 py-0.5 text-xs font-medium">Reposição</span>
                 )}
               </div>
+              {!bloqueio && (
               <Presenca
                 acoes={{
                   presente: presencaAction.bind(null, horarioId, data, a.clienteId, "presente"),
@@ -88,7 +96,8 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
                 status={a.status}
                 futura={data > hoje}
               />
-              {admin && a.reposicaoId && !a.status && (
+              )}
+              {admin && !bloqueio && a.reposicaoId && !a.status && (
                 <BotaoAcao action={desfazerEncaixeAction.bind(null, a.reposicaoId, horarioId, data)} rotulo="Desfazer encaixe" />
               )}
             </li>
