@@ -172,21 +172,83 @@ e fisio.
 - Anamnese simples para alunas de Pilates (restrições, dores, liberação médica)
   fica no cadastro do cliente, visível para a professora.
 
-### 7.7 Financeiro (só admin)
+### 7.7 Financeiro (só admin) — **requisito do usuário: módulo completo**
 
-- **Planos/preços** cadastráveis: mensalidade do Pilates (por frequência, ex. 2x/semana),
-  consulta, sessão avulsa, pacotes de fisio.
-- **Cobranças** geradas: mensalidade todo mês para a aluna com plano `mensalidade`;
-  pacote e avulso ao contratar/agendar.
-- **Plano da aluna** (decisão do Claude): a aluna tem **um** plano de Pilates
-  (ex. "2x/semana — R$ X") e **um** dia de vencimento, não importa em quantas turmas
-  esteja. Gera **uma** mensalidade por mês. A forma (`mensalidade`, `gympass`,
-  `totalpass`) fica no plano da aluna, não em cada matrícula.
+O usuário pediu explicitamente (2026-12-07): financeiro completo — planos, planos de
+cliente, geração de cobranças e tudo relacionado ao financeiro. Módulo a fazer na
+etapa 5 (seção 8).
+
+**1. Catálogo de planos (cadastro de planos)**
+- Plano: nome, tipo (`mensalidade_pilates`, `pacote_fisio`, `avulso`), valor,
+  ativo/inativo.
+  - Mensalidade Pilates: frequência semanal (1x, 2x, 3x…) e valor mensal.
+  - Pacote fisio: nº de sessões, valor total, validade opcional (dias).
+  - Avulso: consulta, sessão avulsa, aula avulsa de Pilates (valor unitário).
+- Mudar o preço de um plano **não** altera planos de cliente já contratados
+  (o valor fica gravado no plano do cliente).
+
+**2. Plano do cliente (contratação)**
+- Liga cliente ↔ plano do catálogo: data de início, data de fim (opcional),
+  **valor contratado** (pode ser diferente do catálogo — desconto/condição especial,
+  com campo de motivo), **dia de vencimento**, forma prevista de pagamento,
+  status (`ativo`, `pausado`, `cancelado`).
+- Forma do Pilates: `mensalidade`, `gympass` ou `totalpass` (Gympass/TotalPass
+  não geram cobrança; só ficam marcadas).
+- **Plano da aluna** (decisão do Claude): **um** plano de Pilates ativo por aluna e
+  **um** dia de vencimento, não importa em quantas turmas esteja. Gera **uma**
+  mensalidade por mês.
+- Pausa (ex. férias, atestado): período sem gerar mensalidade.
+- Troca de plano (ex. 2x → 3x): encerra o antigo e abre o novo a partir da data
+  escolhida; não apaga histórico.
+- Cancelamento: para de gerar cobranças futuras; cobranças em aberto continuam.
+
+**3. Geração de cobranças**
+- **Automática** (cron da VPS, seção 7.8): mensalidade gerada 7 dias antes do
+  vencimento para cada plano `mensalidade` ativo e não pausado. Idempotente:
+  nunca duas cobranças do mesmo plano para o mesmo mês.
+- **Ao contratar**: pacote de fisio gera a cobrança na contratação (à vista ou
+  em parcelas, nº de parcelas escolhido pela admin).
+- **Ao agendar/realizar**: consulta e sessão avulsa geram cobrança.
+- **Manual**: a admin pode criar cobrança avulsa (ex. taxa, material) e editar
+  valor/vencimento de uma cobrança em aberto.
 - **Primeiro mês** (decisão do Claude): sistema sugere valor proporcional aos dias
   restantes; a admin pode editar antes de salvar.
-- **Pagamento** lançado à mão: valor, data, forma (dinheiro, Pix, cartão, transferência).
-- Telas: em aberto / em atraso, recebido no mês, por forma de pagamento.
-- Alunas `gympass`/`totalpass` não geram cobrança; só ficam marcadas.
+- Cobrança: cliente, descrição, referência (plano/mês ou pacote ou atendimento),
+  valor, vencimento, status (`em_aberto`, `pago`, `parcial`, `cancelada`),
+  desconto, observação. "Em atraso" é calculado (vencida e não paga).
+- Cancelar cobrança exige motivo; nada é apagado.
+- Multa/juros por atraso: configurável, **padrão desligado**.
+
+**4. Recebimentos (pagamentos)**
+- Lançado à mão: valor, data, forma (dinheiro, Pix, cartão de débito, cartão de
+  crédito, transferência), observação.
+- Pagamento parcial permitido (cobrança fica `parcial` até quitar).
+- Um pagamento pode quitar mais de uma cobrança do mesmo cliente.
+- Estorno: registra um lançamento de estorno com motivo; não apaga o pagamento.
+- Recibo simples (tela para imprimir/PDF) com dados da clínica, nome e CREFITO da
+  responsável.
+
+**5. Despesas (saídas) e caixa**
+- Lançamento de despesas: descrição, categoria (aluguel, equipamentos, materiais,
+  impostos, marketing, outros — categorias editáveis), valor, data, forma, pago/a pagar.
+- Fluxo de caixa do mês: entradas (recebimentos) − saídas (despesas pagas).
+
+**6. Relatórios e telas**
+- Painel financeiro do mês: recebido, a receber, em atraso, despesas, saldo.
+- Lista de cobranças com filtros (status, período, cliente, plano, forma).
+- Inadimplentes: clientes com cobrança em atraso, há quantos dias, total devido.
+- Recebido por forma de pagamento e por plano/serviço (Pilates × fisio).
+- Alunas por forma (mensalidade × Gympass × TotalPass) — base para conferir repasses.
+- Ficha financeira do cliente: planos, cobranças, pagamentos, saldo devedor.
+- Exportar lista em CSV (para contador).
+
+**7. Ligações com outros módulos**
+- Aviso de vencimento e de atraso por WhatsApp (seção 7.8).
+- Pacote de fisio: saldo de sessões (seção 7.5) e cobrança do pacote ficam ligados.
+- Painel inicial (7.9) mostra mensalidades vencidas.
+
+**Fora do escopo do financeiro agora** (seção 9): cobrança automática Pix/cartão/
+boleto, NFS-e, conciliação bancária, repasse Gympass/TotalPass automático.
 
 ### 7.8 WhatsApp (Evolution API)
 
