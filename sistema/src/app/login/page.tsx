@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { AuthError } from "next-auth";
+import { AuthError, CredentialsSignin } from "next-auth";
 import { signIn } from "@/auth";
 import { Marca } from "@/app/marca";
 
@@ -14,6 +14,7 @@ async function entrar(formData: FormData) {
     });
   } catch (e) {
     if (e instanceof AuthError) {
+      if (e instanceof CredentialsSignin && e.code === "bloqueado") redirect("/login?erro=3");
       if (e.type === "CredentialsSignin") redirect("/login?erro=1");
       console.error("Falha de autenticação:", e.type);
       redirect("/login?erro=2");
@@ -28,7 +29,11 @@ async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: str
     <form action={entrar} className="mt-10 flex w-full max-w-sm flex-col gap-4">
       {erro && (
         <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
-          {erro === "1" ? "E-mail ou senha incorretos." : "Não foi possível entrar. Tente novamente."}
+          {erro === "1"
+            ? "E-mail ou senha incorretos."
+            : erro === "3"
+              ? "Muitas tentativas. Tente de novo em 15 minutos."
+              : "Não foi possível entrar. Tente novamente."}
         </p>
       )}
       <label className="flex flex-col gap-1 text-sm">

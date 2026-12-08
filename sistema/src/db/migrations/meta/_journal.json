@@ -36,6 +36,13 @@
       "when": 1796747426561,
       "tag": "0004_steep_smasher",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796763862258,
+      "tag": "0005_brave_enchantress",
+      "breakpoints": true
     }
   ]
 }

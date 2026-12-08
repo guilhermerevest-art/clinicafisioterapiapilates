@@ -44,7 +44,7 @@ Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build
 Os crons futuros (etapa 6, WhatsApp) também rodam no `crontab` da VPS, chamando as rotas na Vercel com
 `Authorization: Bearer $CRON_SECRET`.
 
-## Pendência conhecida
+## Limite de login
 
-Ainda não há limite de tentativas (brute-force) no login. Implementar antes de ir para produção
-com dados reais de pacientes.
+5 falhas por e-mail ou 20 por IP em 15 minutos bloqueiam novas tentativas até a janela passar
+(tabela `tentativas_login`). O IP vem do `x-forwarded-for`, preenchido pela Vercel.
