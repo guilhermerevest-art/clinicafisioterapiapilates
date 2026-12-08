@@ -48,3 +48,10 @@ Os crons futuros (etapa 6, WhatsApp) também rodam no `crontab` da VPS, chamando
 
 5 falhas por e-mail ou 20 por IP em 15 minutos bloqueiam novas tentativas até a janela passar
 (tabela `tentativas_login`). O IP vem do `x-forwarded-for`, preenchido pela Vercel.
+
+Quem souber o e-mail de alguém da equipe pode mantê-lo bloqueado errando a senha de propósito.
+Para liberar na hora, rode no banco da VPS (troque o e-mail, em minúsculas):
+
+```sql
+DELETE FROM tentativas_login WHERE chave = 'email:fulana@exemplo.com';
+```

@@ -25,7 +25,8 @@ export async function autenticarComLimite(
   const corte = new Date(agora.getTime() - JANELA_MINUTOS * 60_000);
 
   // Conta e registra a tentativa antes do bcrypt, sob lock por chave (ordenadas, sem deadlock):
-  // rajadas em paralelo não furam o limite. Colisão de hashtext só serializa duas chaves, sem erro.
+  // rajadas em paralelo não furam o limite. Uma colisão de hashtext (raríssima) pode gerar deadlock;
+  // o Postgres aborta uma das transações e esse login falha com erro genérico.
   const idIp = await db.transaction(async (tx) => {
     for (const chave of [chaveEmail, chaveIp].sort()) {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${chave}))`);
