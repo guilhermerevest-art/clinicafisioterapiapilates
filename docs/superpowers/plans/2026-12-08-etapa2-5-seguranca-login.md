@@ -31,7 +31,7 @@
 
 ---
 
-### Tarefa 1: Limite de tentativas de login
+### Task 1: Limite de tentativas de login
 
 **Files:**
 - Modify: `src/db/schema.ts` (tabela `tentativasLogin`)
@@ -175,7 +175,7 @@ git add src/db/schema.ts src/db/migrations src/lib/tentativas-login.ts src/auth.
 git commit -F <arquivo com: "feat(sistema): limite de tentativas de login" + corpo + Co-Authored-By>
 ```
 
-### Tarefa 2: Regra única de acesso à ficha e à foto (`podeVerCliente`)
+### Task 2: Regra única de acesso à ficha e à foto (`podeVerCliente`)
 
 **Files:**
 - Modify: `src/lib/clientes.ts` (nova `podeVerCliente`)
