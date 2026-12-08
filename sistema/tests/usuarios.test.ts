@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "vitest";
 import type { Db } from "@/db";
-import { autenticar, criarUsuario, definirAtivo, editarUsuario } from "@/lib/usuarios";
+import { autenticar, buscarUsuario, criarUsuario, definirAtivo, editarUsuario } from "@/lib/usuarios";
 import { criarDbTeste } from "./helpers/db";
 
 let db: Db;
@@ -30,12 +30,35 @@ test("não desativa o último admin", async () => {
   await expect(definirAtivo(db, outroId, adminId, false)).rejects.toThrow("Não é possível remover o último admin ativo");
 });
 test("não remove papel do último admin", async () => {
-  await expect(editarUsuario(db, outroId, adminId, { nome: "Rute", email: "rute@clinica.com", papeis: ["fisioterapeuta"] }))
+  await expect(editarUsuario(db, outroId, adminId, { nome: "Rute", email: "rute@clinica.com", crefito: "CREFITO-4 1", papeis: ["fisioterapeuta"] }))
     .rejects.toThrow("Não é possível remover o último admin ativo");
 });
 test("editar sem senha mantém a senha", async () => {
   await editarUsuario(db, adminId, anaId, { nome: "Ana", email: "ana@x.com", senha: "", papeis: ["professora"] });
   expect(await autenticar(db, "ana@x.com", "12345678")).not.toBeNull();
+});
+test("fisioterapeuta exige CREFITO", async () => {
+  await expect(criarUsuario(db, { nome: "Fi", email: "fi@x.com", senha: "12345678", papeis: ["fisioterapeuta"] }))
+    .rejects.toThrow("CREFITO é obrigatório para fisioterapeuta");
+  await expect(
+    criarUsuario(db, { nome: "Fi", email: "fi@x.com", senha: "12345678", crefito: "CREFITO-4 1234-F", papeis: ["fisioterapeuta"] }),
+  ).resolves.toMatchObject({ crefito: "CREFITO-4 1234-F" });
+});
+test("e-mail duplicado na edição é recusado", async () => {
+  await expect(editarUsuario(db, adminId, anaId, { nome: "Ana", email: "OUTRO@x.com", papeis: ["professora"] }))
+    .rejects.toThrow("E-mail já cadastrado");
+});
+test("e-mail é gravado normalizado", async () => {
+  const u = await criarUsuario(db, { nome: "Dani", email: "  Dani@X.COM ", senha: "12345678", papeis: ["professora"] });
+  expect((await buscarUsuario(db, u.id))?.email).toBe("dani@x.com");
+});
+test("definirAtivo em id inexistente", async () => {
+  await expect(definirAtivo(db, adminId, "00000000-0000-0000-0000-000000000000", false)).rejects.toThrow("Usuário não encontrado");
+});
+test("rebaixar admin com outro admin ativo funciona", async () => {
+  const b = await criarUsuario(db, { nome: "Beto", email: "beto@x.com", senha: "12345678", papeis: ["admin"] });
+  await editarUsuario(db, adminId, b.id, { nome: "Beto", email: "beto@x.com", papeis: ["professora"] });
+  expect((await buscarUsuario(db, b.id))?.papeis).toEqual(["professora"]);
 });
 test("desativado não autentica", async () => {
   await definirAtivo(db, adminId, anaId, false);

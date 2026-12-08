@@ -45,10 +45,20 @@ export async function usuarioDaSessao(db: Db, id: string): Promise<UsuarioPublic
 
 export const usuarioSchema = z.object({
   nome: z.string().trim().min(2, "Informe o nome"),
-  email: z.string().trim().email("E-mail inválido"),
-  senha: z.string().min(8, "A senha precisa ter ao menos 8 caracteres").optional(),
+  email: z.string().trim().pipe(z.email("E-mail inválido")),
+  senha: z
+    .string()
+    .min(8, "A senha precisa ter ao menos 8 caracteres")
+    .max(72, "A senha pode ter no máximo 72 caracteres") // limite do bcrypt
+    .optional(),
   crefito: z.string().trim().optional(),
-  papeis: z.array(z.enum(["admin", "fisioterapeuta", "professora"])).min(1, "Escolha ao menos um papel"),
+  papeis: z
+    .array(z.enum(["admin", "fisioterapeuta", "professora"]))
+    .min(1, "Escolha ao menos um papel")
+    .transform((p) => [...new Set(p)]),
+}).refine((d) => !d.papeis.includes("fisioterapeuta") || !!d.crefito, {
+  message: "CREFITO é obrigatório para fisioterapeuta",
+  path: ["crefito"],
 });
 
 function validar(dados: unknown, exigirSenha: boolean) {
@@ -61,12 +71,14 @@ function validar(dados: unknown, exigirSenha: boolean) {
 }
 
 // Lança se, sem este usuário, não sobrar nenhum admin ativo.
+// FOR UPDATE trava os outros admins: duas remoções simultâneas não passam juntas.
 async function garantirOutroAdmin(db: Db, id: string) {
-  const [{ n }] = await db
-    .select({ n: sql<number>`count(*)::int` })
+  const outros = await db
+    .select({ id: usuarios.id })
     .from(usuarios)
-    .where(and(eq(usuarios.ativo, true), sql`'admin' = ANY(${usuarios.papeis})`, ne(usuarios.id, id)));
-  if (n === 0) throw new Error("Não é possível remover o último admin ativo");
+    .where(and(eq(usuarios.ativo, true), sql`'admin' = ANY(${usuarios.papeis})`, ne(usuarios.id, id)))
+    .for("update");
+  if (outros.length === 0) throw new Error("Não é possível remover o último admin ativo");
 }
 
 export async function listarUsuarios(db: Db): Promise<(UsuarioPublico & { ativo: boolean })[]> {
@@ -97,30 +109,28 @@ export async function criarUsuario(db: Db, dados: unknown): Promise<UsuarioPubli
 
 export async function editarUsuario(db: Db, quemEdita: string, id: string, dados: unknown): Promise<UsuarioPublico> {
   const d = validar(dados, false);
-  const atual = await buscarUsuario(db, id);
-  if (!atual) throw new Error("Usuário não encontrado");
   const email = normalizarEmail(d.email);
-  if (await emailEmUso(db, email, id)) throw new Error("E-mail já cadastrado");
-  if (atual.ativo && atual.papeis.includes("admin") && !d.papeis.includes("admin")) await garantirOutroAdmin(db, id);
-  const [u] = await db
-    .update(usuarios)
-    .set({
-      nome: d.nome,
-      email,
-      crefito: d.crefito || null,
-      papeis: d.papeis,
-      ...(d.senha ? { senhaHash: await hashSenha(d.senha) } : {}),
-    })
-    .where(eq(usuarios.id, id))
-    .returning();
-  return publico(u);
+  const senhaHash = d.senha ? await hashSenha(d.senha) : undefined;
+  return db.transaction(async (tx) => {
+    const atual = await buscarUsuario(tx, id);
+    if (!atual) throw new Error("Usuário não encontrado");
+    if (await emailEmUso(tx, email, id)) throw new Error("E-mail já cadastrado");
+    if (atual.ativo && atual.papeis.includes("admin") && !d.papeis.includes("admin")) await garantirOutroAdmin(tx, id);
+    const [u] = await tx
+      .update(usuarios)
+      .set({ nome: d.nome, email, crefito: d.crefito || null, papeis: d.papeis, ...(senhaHash ? { senhaHash } : {}) })
+      .where(eq(usuarios.id, id))
+      .returning();
+    return publico(u);
+  });
 }
 
 export async function definirAtivo(db: Db, quemEdita: string, id: string, ativo: boolean): Promise<void> {
   if (!ativo && quemEdita === id) throw new Error("Você não pode desativar a si mesma");
-  if (!ativo) {
-    const atual = await buscarUsuario(db, id);
-    if (atual?.ativo && atual.papeis.includes("admin")) await garantirOutroAdmin(db, id);
-  }
-  await db.update(usuarios).set({ ativo }).where(eq(usuarios.id, id));
+  await db.transaction(async (tx) => {
+    const atual = await buscarUsuario(tx, id);
+    if (!atual) throw new Error("Usuário não encontrado");
+    if (!ativo && atual.ativo && atual.papeis.includes("admin")) await garantirOutroAdmin(tx, id);
+    await tx.update(usuarios).set({ ativo }).where(eq(usuarios.id, id));
+  });
 }

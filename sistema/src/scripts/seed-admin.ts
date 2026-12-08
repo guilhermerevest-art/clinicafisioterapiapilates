@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { usuarios } from "@/db/schema";
 import { criarUsuario } from "@/lib/usuarios";
@@ -7,9 +7,9 @@ async function main() {
   const [{ n }] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(usuarios)
-    .where(sql`'admin' = ANY(${usuarios.papeis})`);
+    .where(and(eq(usuarios.ativo, true), sql`'admin' = ANY(${usuarios.papeis})`));
   if (n > 0) {
-    console.log("Já existe admin; nada a fazer.");
+    console.log("Já existe admin ativa; nada a fazer.");
     return;
   }
   const { SEED_ADMIN_NOME, SEED_ADMIN_EMAIL, SEED_ADMIN_SENHA } = process.env;

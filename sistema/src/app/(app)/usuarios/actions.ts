@@ -15,7 +15,25 @@ const ler = (f: FormData) => ({
   papeis: f.getAll("papeis"),
 });
 
-const msg = (e: unknown) => (e instanceof Error ? e.message : "Erro inesperado");
+// Só mensagens de domínio (lançadas por usuarios.ts, incluindo as do zod) chegam à tela.
+const CONHECIDAS = new Set([
+  "E-mail já cadastrado",
+  "Usuário não encontrado",
+  "Não é possível remover o último admin ativo",
+  "Você não pode desativar a si mesma",
+  "Informe o nome",
+  "E-mail inválido",
+  "A senha precisa ter ao menos 8 caracteres",
+  "A senha pode ter no máximo 72 caracteres",
+  "Escolha ao menos um papel",
+  "CREFITO é obrigatório para fisioterapeuta",
+]);
+
+const msg = (e: unknown) => {
+  if (e instanceof Error && CONHECIDAS.has(e.message)) return e.message;
+  console.error("Erro em ação de usuários:", e);
+  return "Erro inesperado. Tente novamente.";
+};
 
 export async function criarAction(_: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("usuarios:gerenciar");
