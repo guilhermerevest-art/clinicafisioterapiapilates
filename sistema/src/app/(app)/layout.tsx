@@ -25,6 +25,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
         <nav className="flex flex-wrap gap-1 text-sm md:flex-col">
           <Link href="/" className={link}>Início</Link>
           <Link href="/clientes" className={link}>Clientes</Link>
+          {pode(usuario.papeis, "turmas:ver") && <Link href="/turmas" className={link}>Pilates</Link>}
           {pode(usuario.papeis, "usuarios:gerenciar") && <Link href="/usuarios" className={link}>Usuários</Link>}
           <form action={sair}>
             <button type="submit" className={`${link} w-full text-left`}>Sair</button>
