@@ -1,8 +1,9 @@
-import { and, asc, count, eq, gt, gte, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { aulas, matriculas, turmaHorarios, turmas, usuarios } from "@/db/schema";
 import { hojeISO } from "./datas";
+import { ativaEm } from "./matriculas";
 import { pode, type Papel } from "./permissoes";
 
 export type Turma = typeof turmas.$inferSelect;
@@ -37,9 +38,6 @@ function validar<T>(schema: z.ZodType<T>, dados: unknown): T {
   if (!r.success) throw new Error(r.error.issues[0].message);
   return r.data;
 }
-
-const ativasHoje = (hoje: string) =>
-  and(lte(matriculas.inicio, hoje), or(isNull(matriculas.fim), gte(matriculas.fim, hoje)));
 
 async function exigirProfessora(tx: Tx | Db, id: string) {
   const [p] = await tx.select({ id: usuarios.id }).from(usuarios).where(and(eq(usuarios.id, id), eq(usuarios.ativo, true), ehProfessora));
@@ -105,7 +103,7 @@ export async function editarTurma(db: Db, id: string, dados: unknown): Promise<T
     const [{ n }] = await tx
       .select({ n: count() })
       .from(matriculas)
-      .where(and(eq(matriculas.turmaId, id), ativasHoje(hojeISO())));
+      .where(and(eq(matriculas.turmaId, id), ativaEm(hojeISO())));
     if (d.capacidade < n) throw new Error("Capacidade menor que o número de alunas matriculadas");
     const [t] = await tx.update(turmas).set(d).where(eq(turmas.id, id)).returning();
     return t;
@@ -154,7 +152,7 @@ async function detalhar(db: Db, ts: { turma: Turma; professoraNome: string }[]):
   const cs = await db
     .select({ turmaId: matriculas.turmaId, n: count() })
     .from(matriculas)
-    .where(ativasHoje(hoje))
+    .where(ativaEm(hoje))
     .groupBy(matriculas.turmaId);
   return ts.map(({ turma, professoraNome }) => ({
     ...turma,
