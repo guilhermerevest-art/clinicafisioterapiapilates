@@ -1,8 +1,8 @@
-import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
+import { Marca } from "@/app/marca";
 
 async function entrar(formData: FormData) {
   "use server";
@@ -25,7 +25,7 @@ async function entrar(formData: FormData) {
 async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
   return (
-    <form action={entrar} className="mt-8 flex flex-col gap-4">
+    <form action={entrar} className="mt-10 flex w-full max-w-sm flex-col gap-4">
       {erro && (
         <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
           {erro === "1" ? "E-mail ou senha incorretos." : "Não foi possível entrar. Tente novamente."}
@@ -63,10 +63,8 @@ async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: str
 
 export default function Login({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-6 py-16">
-      <Image src="/logo-rtb-marca.svg" alt="" width={64} height={64} className="mx-auto" priority />
-      <h1 className="mt-4 text-center font-marca text-3xl">Rute Barcelos</h1>
-      <p className="text-center text-sm text-tinta/70">Fisioterapia &amp; Pilates</p>
+    <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+      <Marca />
       <Suspense>
         <Formulario searchParams={searchParams} />
       </Suspense>

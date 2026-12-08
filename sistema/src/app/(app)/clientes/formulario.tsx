@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import type { Estado } from "./actions";
+import { CampoFoto } from "./campo-foto";
 
 const campo = "rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado";
 
@@ -21,9 +22,11 @@ type Inicial = {
 export function FormCliente({
   action,
   inicial,
+  fotoAtual = null,
 }: {
   action: (e: Estado, f: FormData) => Promise<Estado>;
   inicial?: Inicial;
+  fotoAtual?: string | null; // URL da foto gravada
 }) {
   const [estado, formAction, pendente] = useActionState(action, {});
   const v = estado.valores; // após erro, reexibe o digitado (o React zera o form depois da ação)
@@ -48,6 +51,7 @@ export function FormCliente({
         <input type="checkbox" name="aceitaWhatsapp" defaultChecked={c("aceitaWhatsapp", inicial?.aceitaWhatsapp ?? true)} />
         Aceita receber mensagens por WhatsApp
       </label>
+      <CampoFoto atual={fotoAtual} />
       <label className="flex flex-col gap-1 text-sm">
         CPF (opcional)
         <input name="cpf" inputMode="numeric" defaultValue={t("cpf", inicial?.cpf ?? "")} className={campo} />

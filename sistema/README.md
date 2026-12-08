@@ -28,6 +28,7 @@ Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build
 
 ## Checklist da VPS (Postgres)
 
+- [ ] Postgres 15 ou superior (migration 0003 usa UNIQUE NULLS NOT DISTINCT) — conferir com SELECT version();
 - [ ] Postgres com TLS e autenticação `scram-sha-256` (`pg_hba.conf`).
 - [ ] Usuário do app próprio, sem superusuário, com senha longa e aleatória.
 - [ ] Firewall (só portas necessárias), fail2ban no SSH, limite de taxa nas conexões.

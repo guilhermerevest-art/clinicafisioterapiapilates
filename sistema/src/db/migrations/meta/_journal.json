@@ -8,6 +8,34 @@
       "when": 1796693765450,
       "tag": "0000_spotty_thunderball",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796740505367,
+      "tag": "0001_lazy_slipstream",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796746076348,
+      "tag": "0002_striped_umar",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796746873443,
+      "tag": "0003_lame_lord_hawal",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796747426561,
+      "tag": "0004_steep_smasher",
+      "breakpoints": true
     }
   ]
 }

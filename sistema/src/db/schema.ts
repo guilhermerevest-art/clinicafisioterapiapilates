@@ -1,4 +1,7 @@
-import { boolean, date, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { boolean, check, customType, date, integer, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 export const usuarios = pgTable("usuarios", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -28,4 +31,125 @@ export const clientes = pgTable("clientes", {
   consentimentoVersao: text("consentimento_versao").notNull(),
   ativo: boolean("ativo").notNull().default(true),
   criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  // Foto para reconhecimento na recepção; listas nunca selecionam esta coluna (ver lib/clientes.ts).
+  foto: bytea("foto"),
+  fotoEm: timestamp("foto_em", { withTimezone: true }),
 });
+
+export const turmas = pgTable(
+  "turmas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nome: text("nome").notNull(),
+    professoraId: uuid("professora_id").notNull().references(() => usuarios.id),
+    capacidade: integer("capacidade").notNull(),
+    ativa: boolean("ativa").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("turmas_capacidade_check", sql`${t.capacidade} > 0`)],
+);
+
+// diaSemana: 1 = segunda … 6 = sábado; inicio/fim "HH:MM".
+export const turmaHorarios = pgTable(
+  "turma_horarios",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    turmaId: uuid("turma_id").notNull().references(() => turmas.id, { onDelete: "cascade" }),
+    diaSemana: smallint("dia_semana").notNull(),
+    inicio: text("inicio").notNull(),
+    fim: text("fim").notNull(),
+  },
+  (t) => [
+    check("turma_horarios_dia_check", sql`${t.diaSemana} BETWEEN 1 AND 6`),
+    check("turma_horarios_fim_check", sql`${t.fim} > ${t.inicio}`),
+  ],
+);
+
+export const matriculas = pgTable(
+  "matriculas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    turmaId: uuid("turma_id").notNull().references(() => turmas.id),
+    inicio: date("inicio").notNull(),
+    fim: date("fim"),
+    formaPagamento: text("forma_pagamento").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("matriculas_forma_check", sql`${t.formaPagamento} IN ('mensalidade','gympass','totalpass')`),
+    check("matriculas_fim_check", sql`${t.fim} IS NULL OR ${t.fim} >= ${t.inicio}`),
+  ],
+);
+
+export const aulas = pgTable(
+  "aulas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    horarioId: uuid("horario_id").notNull().references(() => turmaHorarios.id),
+    data: date("data").notNull(),
+  },
+  (t) => [unique("aulas_horario_data_unique").on(t.horarioId, t.data)],
+);
+
+export const presencas = pgTable(
+  "presencas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    aulaId: uuid("aula_id").notNull().references(() => aulas.id),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    status: text("status").notNull(),
+    registradoPor: uuid("registrado_por").notNull().references(() => usuarios.id),
+    registradoEm: timestamp("registrado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("presencas_status_check", sql`${t.status} IN ('presente','falta','falta_justificada')`),
+    unique("presencas_aula_cliente_unique").on(t.aulaId, t.clienteId),
+  ],
+);
+
+export const reposicoes = pgTable(
+  "reposicoes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    origemAulaId: uuid("origem_aula_id").notNull().references(() => aulas.id),
+    validaAte: date("valida_ate").notNull(),
+    aulaId: uuid("aula_id").references(() => aulas.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("reposicoes_origem_cliente_unique").on(t.origemAulaId, t.clienteId)],
+);
+
+// turmaId null = clínica toda. NULLS NOT DISTINCT: um só bloqueio geral por data.
+export const diasSemAula = pgTable(
+  "dias_sem_aula",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    data: date("data").notNull(),
+    turmaId: uuid("turma_id").references(() => turmas.id),
+    motivo: text("motivo").notNull(),
+  },
+  (t) => [unique("dias_sem_aula_data_turma_unique").on(t.data, t.turmaId).nullsNotDistinct()],
+);
+
+export const configuracoes = pgTable("configuracoes", {
+  chave: text("chave").primaryKey(),
+  valor: text("valor").notNull(),
+});
+
+export const listaEspera = pgTable(
+  "lista_espera",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    turmaId: uuid("turma_id").notNull().references(() => turmas.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    saiuEm: timestamp("saiu_em", { withTimezone: true }),
+    motivoSaida: text("motivo_saida"),
+  },
+  (t) => [
+    uniqueIndex("lista_espera_ativa_unique").on(t.clienteId, t.turmaId).where(sql`saiu_em IS NULL`),
+    check("lista_espera_motivo_check", sql`${t.motivoSaida} IS NULL OR ${t.motivoSaida} IN ('matriculada','desistiu')`),
+  ],
+);

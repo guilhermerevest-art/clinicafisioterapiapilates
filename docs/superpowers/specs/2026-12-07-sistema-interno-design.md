@@ -115,6 +115,11 @@ e-mail, endereço, contato de emergência, observações, consentimento LGPD
 (data + versão do termo aceito), ativo/inativo. A mesma pessoa pode fazer Pilates
 e fisio.
 
+**Foto do cliente** (pedido do usuário, 2026-12-08): opcional, tirada pela câmera do
+celular no cadastro, para reconhecer a aluna no check-in (aparece na lista da aula).
+Guardada no Postgres da VPS, reduzida no navegador, servida só a usuários logados
+com acesso àquele cliente. Uso interno; nunca publicada.
+
 ### 7.4 Pilates — turmas de horário fixo
 
 - **Turma**: nome, professora, capacidade (vagas), ativa.
@@ -145,6 +150,20 @@ e fisio.
 - Uma aluna pode estar em mais de uma turma (ex.: Turma 1 seg/qua + Turma 4 sex).
 - **Conflito de horário** (decisão do Claude): um profissional não pode ter, no mesmo
   horário, aula de turma e atendimento de fisio. Sem controle de sala/aparelho.
+- **Lista de espera por turma** (pedido do usuário, 2026-12-08, ideia da pesquisa
+  ZenFisio): cliente entra na fila de uma turma cheia; ordem de chegada. Quando abre
+  vaga (matrícula encerrada ou capacidade aumentada), a turma mostra "vaga aberta —
+  1ª da fila: Fulana" e a admin matricula com um toque (sai da fila). Aviso por
+  WhatsApp à 1ª da fila entra na etapa 6.
+- **Cartão de horários da aluna** (pedido do usuário, 2026-12-08): tela da aluna com
+  turmas, dias e horários, professora e forma de pagamento, pronta para imprimir ou
+  salvar em PDF (CSS de impressão) e para mandar pelo WhatsApp (envio pelo sistema
+  na etapa 6).
+- **Feriados e dias sem aula** (pedido do usuário, 2026-12-08): cadastro de datas
+  bloqueadas (feriado nacional/local, recesso), para a clínica inteira ou só uma
+  turma, com motivo. Nesses dias a grade mostra "sem aula", não se marca presença,
+  não se encaixa reposição e não há lembrete. Feriados nacionais do ano podem ser
+  carregados com um botão (lista fixa no código; os móveis calculados pela Páscoa).
 
 ### 7.5 Fisioterapia — atendimento individual
 
@@ -160,6 +179,15 @@ e fisio.
 - Status `confirmado` é marcado à mão (decisão do Claude). Confirmação pela resposta
   no WhatsApp fica para depois (seção 9). Falta sem
   aviso desconta ou não — **configurável**, padrão: não desconta.
+- **Buscador de horários vagos** (pedido do usuário, 2026-12-08): escolhe
+  fisioterapeuta, duração e período; o sistema lista os horários livres (sem
+  atendimento, sem aula de turma da mesma profissional, sem feriado), e um toque
+  abre o agendamento já preenchido.
+- **Confirmação de presença por link** (pedido do usuário, 2026-12-08): o lembrete
+  do WhatsApp (etapa 6) leva um link único e com prazo (token aleatório, sem dado do
+  paciente na URL); ao abrir, a pessoa toca "Confirmo" ou "Preciso remarcar". Atendimento
+  vira `confirmado`; na aula de Pilates, "Preciso remarcar" registra falta justificada
+  (gera reposição). Entra junto com a etapa 6.
 
 ### 7.6 Prontuário (só fisioterapeuta/admin)
 
@@ -242,6 +270,20 @@ etapa 5 (seção 8).
 - Ficha financeira do cliente: planos, cobranças, pagamentos, saldo devedor.
 - Exportar lista em CSV (para contador).
 
+**6b. Acrescentados pelo usuário em 2026-12-08 (ideias da pesquisa ZenFisio)**
+- **Comissão por profissional**: regra por profissional (percentual ou valor fixo,
+  por aula dada, por atendimento realizado ou por pacote/plano). Relatório mensal de
+  comissão por profissional com base nas aulas dadas e atendimentos `realizado`;
+  vira despesa "comissão" ao ser paga.
+- **Receita a partir da presença/atendimento**: aula avulsa de Pilates com presença
+  e atendimento avulso `realizado` geram a cobrança sozinhos (sem passo extra).
+  **Recibo** ao registrar o pagamento, com opção de enviar pelo WhatsApp (etapa 6).
+- **Contas a pagar**: despesas recorrentes (ex. aluguel todo dia 5) e parceladas
+  (ex. aparelho em 10x), geradas como "a pagar" com vencimento; marcar como paga.
+  **Centro de custo** (Pilates, Fisio, Geral) em receitas e despesas.
+- **Resultado do mês (DRE simples)**: receitas por serviço − despesas por categoria
+  − comissões = resultado; comparação com o mês anterior.
+
 **7. Ligações com outros módulos**
 - Aviso de vencimento e de atraso por WhatsApp (seção 7.8).
 - Pacote de fisio: saldo de sessões (seção 7.5) e cobrança do pacote ficam ligados.
@@ -282,8 +324,9 @@ vencidas, pacotes acabando (≤ 2 sessões), créditos de reposição vencendo.
 ## 8. Ordem de entrega sugerida
 
 1. Base: projeto, banco, login, usuários e papéis, cadastro de clientes.
-2. Pilates: turmas, horários, matrículas, grade de vagas, presença, reposição.
-3. Fisio: agenda, consulta/sessão, pacotes.
+2. Pilates: turmas, horários, matrículas, grade de vagas, presença, reposição,
+   foto do cliente no check-in, lista de espera, cartão de horários, feriados.
+3. Fisio: agenda, consulta/sessão, pacotes, buscador de horários vagos.
 4. Prontuário + log de acesso.
 5. Financeiro.
 6. WhatsApp + cron.
@@ -300,6 +343,13 @@ vencidas, pacotes acabando (≤ 2 sessões), créditos de reposição vencendo.
   Quando integrar, acrescentar ID externo do aluno na plataforma e tabela de
   check-ins recebidos.
 - Webhooks dessas plataformas entram por rota de API na Vercel.
+
+### Ideias da pesquisa ZenFisio para depois (pedido do usuário, 2026-12-08)
+- **Prontuário**: modelos de avaliação e evolução personalizáveis pela fisioterapeuta;
+  mapa de dor numa silhueta do corpo; assinatura eletrônica de documentos.
+- **Recepção**: painel de sala de espera na TV (próximas aulas/atendimentos, só
+  primeiro nome); mensagem automática de aniversário pelo WhatsApp.
+- Fonte: `docs/pesquisa/2026-12-08-sou-fisio.md`.
 
 ### Outras
 - Cobrança automática (Pix via PSP, link de pagamento).
