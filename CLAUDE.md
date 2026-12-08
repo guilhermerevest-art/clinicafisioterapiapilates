@@ -29,8 +29,8 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
 - **Logo:** `public/logo-rtb-marca.svg` (símbolo, usado no menu, rodapé e favicon)
   e `public/logo-rtb.svg` (logo completa com nome). Troque os arquivos mantendo o nome.
 - **Nome por extenso:** procure por `Rute Barcelos` no `index.html`.
-- **Pendências marcadas com `TROCAR` ou `[ ]`:** foto da Rute, nº do CREFITO,
-  endereço, telefone, e-mail e dados estruturados (JSON-LD no <head>).
+- **Pendências marcadas com `TROCAR` ou `[ ]`:** fotos do espaço da clínica (as da Rute ficam em public/fotos/),
+  endereço, e-mail e dados estruturados (JSON-LD no <head>).
 
 ## Diretrizes pro Claude Code
 
