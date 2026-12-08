@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "@/db";
-import { reposicoes } from "@/db/schema";
+import { reposicoes, turmas } from "@/db/schema";
 import { alunasDaAula, marcarPresenca, vagasNaData } from "@/lib/aulas";
 import { criarCliente } from "@/lib/clientes";
 import { adicionarDiaSemAula } from "@/lib/feriados";
 import { matricular } from "@/lib/matriculas";
 import { creditosEmAberto, desfazerEncaixe, encaixarReposicao } from "@/lib/reposicoes";
-import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
+import { adicionarHorario, criarTurma } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
 import { criarDbTeste } from "./helpers/db";
 
@@ -65,9 +65,9 @@ test("recusas", async () => {
   await expect(enc(qui.id, "2026-12-11")).rejects.toThrow("Data não corresponde ao horário");
   await expect(enc(qui.id, "lixo")).rejects.toThrow("Data não corresponde ao horário");
   await expect(enc(qui.id, "2026-12-10", "00000000-0000-0000-0000-000000000000")).rejects.toThrow("Crédito não encontrado");
-  await definirTurmaAtiva(db, turma2Id, false);
+  await db.update(turmas).set({ ativa: false }).where(eq(turmas.id, turma2Id)); // tem matricula: direto no banco
   await expect(enc(qui.id, "2026-12-10")).rejects.toThrow("Turma inativa");
-  await definirTurmaAtiva(db, turma2Id, true);
+  await db.update(turmas).set({ ativa: true }).where(eq(turmas.id, turma2Id));
   await matricular(db, { clienteId: a2.id, turmaId: turma2Id, inicio: "2026-12-01", formaPagamento: "gympass" });
   await expect(enc(qui.id, "2026-12-10")).rejects.toThrow("Sem vaga nesta aula");
 });
@@ -97,6 +97,49 @@ test("desfazer encaixe devolve o crédito; com presença marcada recusa", async 
   vi.setSystemTime(new Date("2026-12-10T15:00:00Z"));
   await marcarPresenca(db, { horarioId: qui.id, data: "2026-12-10", clienteId: a1.id, status: "falta", registradoPor: prof.id });
   await expect(desfazerEncaixe(db, id)).rejects.toThrow("Reposição já tem presença marcada");
+});
+
+test("desfazer: crédito sem encaixe é no-op; inexistente recusa; dois ao mesmo tempo devolvem uma vez", async () => {
+  await falta();
+  const { id } = await credito();
+  await desfazerEncaixe(db, id); // sem encaixe: nada muda
+  expect(await creditosEmAberto(db)).toHaveLength(1);
+  await expect(desfazerEncaixe(db, "00000000-0000-0000-0000-000000000000")).rejects.toThrow("Crédito não encontrado");
+  await encaixarReposicao(db, { reposicaoId: id, horarioId: qui.id, data: "2026-12-10" });
+  // Os dois leem o encaixe antes do lock; o segundo revalida aulaId depois do lock e não faz nada.
+  const r = await Promise.allSettled([desfazerEncaixe(db, id), desfazerEncaixe(db, id)]);
+  expect(r.map((x) => x.status)).toEqual(["fulfilled", "fulfilled"]);
+  expect(await creditosEmAberto(db)).toHaveLength(1);
+});
+
+test("desfazer encaixe e marcar presença na mesma aula ao mesmo tempo: só um vale", async () => {
+  await falta();
+  const { id } = await credito();
+  await encaixarReposicao(db, { reposicaoId: id, horarioId: qui.id, data: "2026-12-10" });
+  vi.setSystemTime(new Date("2026-12-10T15:00:00Z"));
+  const r = await Promise.allSettled([
+    desfazerEncaixe(db, id),
+    marcarPresenca(db, { horarioId: qui.id, data: "2026-12-10", clienteId: a1.id, status: "presente", registradoPor: prof.id }),
+  ]);
+  expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+  const [cred] = await db.select().from(reposicoes).where(eq(reposicoes.id, id));
+  const naAula = (await alunasDaAula(db, qui.id, "2026-12-10")).find((x) => x.clienteId === a1.id);
+  // Ou foi desfeito (crédito livre, fora da aula) ou ficou com presença (crédito usado).
+  expect(naAula?.status ?? null).toBe(cred.aulaId === null ? null : "presente");
+  if (cred.aulaId === null) expect(naAula).toBeUndefined();
+});
+
+test("corrigir falta justificada e encaixar o mesmo crédito ao mesmo tempo: só um vale", async () => {
+  await falta();
+  const { id } = await credito();
+  const r = await Promise.allSettled([
+    encaixarReposicao(db, { reposicaoId: id, horarioId: qui.id, data: "2026-12-10" }),
+    marcarPresenca(db, { horarioId: seg.id, data: "2026-12-07", clienteId: a1.id, status: "presente", registradoPor: prof.id }),
+  ]);
+  expect(r.filter((x) => x.status === "fulfilled")).toHaveLength(1);
+  const creds = await db.select().from(reposicoes);
+  // Ou o crédito foi usado (e a correção recusada) ou apagado (e o encaixe recusado).
+  expect(creds.length === 0 || creds[0].aulaId !== null).toBe(true);
 });
 
 test("corrigir falta justificada com crédito usado é recusado", async () => {

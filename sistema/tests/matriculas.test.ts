@@ -1,7 +1,11 @@
+import { eq } from "drizzle-orm";
 import { beforeEach, expect, test } from "vitest";
 import type { Db } from "@/db";
+import { turmas } from "@/db/schema";
 import { criarCliente, definirClienteAtivo } from "@/lib/clientes";
-import { alterarFormaPagamento, encerrarMatricula, horariosDaAluna, matricular, matriculasDaTurma } from "@/lib/matriculas";
+import {
+  alterarFormaPagamento, encerrarMatricula, horariosDaAluna, matricular, matriculasDaTurma, matriculasVigentes,
+} from "@/lib/matriculas";
 import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
 import { criarDbTeste } from "./helpers/db";
@@ -94,6 +98,27 @@ test("matriculasDaTurma lista só as ativas na data com a forma", async () => {
   expect(l.map((x) => [x.nome, x.formaPagamento])).toEqual([["Ana", "totalpass"], ["Bia", "mensalidade"]]);
   await encerrarMatricula(db, ma.id, "2027-01-31");
   expect((await matriculasDaTurma(db, t.id, "2027-02-01")).map((x) => x.nome)).toEqual(["Bia"]);
+});
+
+test("matriculasVigentes inclui as que começam depois e exclui as encerradas", async () => {
+  const t = await turma(5);
+  const [b, a, c] = [await cliente("Bia"), await cliente("Ana"), await cliente("Cris")];
+  await matricular(db, dados(b.id, t.id));
+  const ma = await matricular(db, dados(a.id, t.id));
+  await matricular(db, dados(c.id, t.id, { inicio: "2027-06-01" }));
+  await encerrarMatricula(db, ma.id, "2027-01-31");
+  const l = await matriculasVigentes(db, t.id, "2027-02-01");
+  expect(l.map((x) => [x.nome, x.inicio])).toEqual([["Bia", "2027-01-10"], ["Cris", "2027-06-01"]]);
+});
+
+test("horariosDaAluna ignora turma inativa", async () => {
+  const t = await turma(5);
+  await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  const a = await cliente("Ana");
+  await matricular(db, dados(a.id, t.id));
+  expect(await horariosDaAluna(db, a.id, "2027-02-01")).toHaveLength(1);
+  await db.update(turmas).set({ ativa: false }).where(eq(turmas.id, t.id)); // estado legado: inativa com matrícula
+  expect(await horariosDaAluna(db, a.id, "2027-02-01")).toHaveLength(0);
 });
 
 test("horariosDaAluna: matrículas ativas na data, por dia e início", async () => {

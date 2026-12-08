@@ -103,6 +103,12 @@ describe("professora vê só suas alunas", () => {
     expect(await clienteDaProfessora(db, a1.id, prof.id)).toBe(true);
     expect(await clienteDaProfessora(db, a2.id, prof.id)).toBe(false);
   });
+  test("professoraId vazio não vira 'sem filtro'", async () => {
+    const { t1, a1 } = await cenario();
+    await mat(a1.id, t1.id);
+    // "" não é uuid: o banco recusa a consulta (falha fechada) em vez de listar todo mundo.
+    await expect(buscarClientes(db, { professoraId: "" })).rejects.toThrow();
+  });
   test("matrícula encerrada no passado tira o acesso", async () => {
     const { prof, t1, a1 } = await cenario();
     const m = await mat(a1.id, t1.id);

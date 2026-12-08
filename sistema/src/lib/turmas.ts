@@ -1,9 +1,9 @@
-import { and, asc, count, eq, gt, lt, ne, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, gte, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { aulas, matriculas, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { aulas, matriculas, reposicoes, turmaHorarios, turmas, usuarios } from "@/db/schema";
 import { hojeISO } from "./datas";
-import { ativaEm } from "./matriculas";
+import { naoEncerradaEm } from "./matriculas";
 import { pode, type Papel } from "./permissoes";
 
 export type Turma = typeof turmas.$inferSelect;
@@ -103,7 +103,7 @@ export async function editarTurma(db: Db, id: string, dados: unknown): Promise<T
     const [{ n }] = await tx
       .select({ n: count() })
       .from(matriculas)
-      .where(and(eq(matriculas.turmaId, id), ativaEm(hojeISO())));
+      .where(and(eq(matriculas.turmaId, id), naoEncerradaEm(hojeISO())));
     if (d.capacidade < n) throw new Error("Capacidade menor que o número de alunas matriculadas");
     const [t] = await tx.update(turmas).set(d).where(eq(turmas.id, id)).returning();
     return t;
@@ -118,6 +118,22 @@ export async function definirTurmaAtiva(db: Db, id: string, ativa: boolean): Pro
       await travarProfessoras(tx, [t.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
       await conflita(tx, t.professoraId, id, hs);
+    }
+    if (!ativa && t.ativa) {
+      const hoje = hojeISO();
+      const [m] = await tx
+        .select({ id: matriculas.id })
+        .from(matriculas)
+        .where(and(eq(matriculas.turmaId, id), naoEncerradaEm(hoje)))
+        .limit(1);
+      const [r] = await tx
+        .select({ id: reposicoes.id })
+        .from(reposicoes)
+        .innerJoin(aulas, eq(aulas.id, reposicoes.aulaId))
+        .innerJoin(turmaHorarios, eq(turmaHorarios.id, aulas.horarioId))
+        .where(and(eq(turmaHorarios.turmaId, id), gte(aulas.data, hoje)))
+        .limit(1);
+      if (m || r) throw new Error("Encerre as matrículas e desfaça os encaixes antes");
     }
     await tx.update(turmas).set({ ativa }).where(eq(turmas.id, id));
   });
@@ -152,7 +168,7 @@ async function detalhar(db: Db, ts: { turma: Turma; professoraNome: string }[]):
   const cs = await db
     .select({ turmaId: matriculas.turmaId, n: count() })
     .from(matriculas)
-    .where(ativaEm(hoje))
+    .where(naoEncerradaEm(hoje))
     .groupBy(matriculas.turmaId);
   return ts.map(({ turma, professoraNome }) => ({
     ...turma,

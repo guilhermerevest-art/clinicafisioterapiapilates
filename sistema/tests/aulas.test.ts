@@ -1,13 +1,13 @@
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Db } from "@/db";
-import { reposicoes } from "@/db/schema";
+import { reposicoes, turmas } from "@/db/schema";
 import { alunasDaAula, gradeDaSemana, marcarPresenca, vagasNaData } from "@/lib/aulas";
 import { criarCliente, definirFoto } from "@/lib/clientes";
 import { definirValidadeReposicao } from "@/lib/configuracoes";
 import { adicionarDiaSemAula } from "@/lib/feriados";
 import { matricular } from "@/lib/matriculas";
-import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
+import { adicionarHorario, criarTurma } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
 import { criarDbTeste } from "./helpers/db";
 
@@ -158,6 +158,6 @@ test("gradeDaSemana: células com ocupação e cheia; filtra por professora; ign
     ["Turma 1", "2026-12-09", "07:00", 3, false],
   ]);
   expect(await gradeDaSemana(db, "2026-12-07", { professoraId: prof.id })).toHaveLength(2);
-  await definirTurmaAtiva(db, turmaId, false);
+  await db.update(turmas).set({ ativa: false }).where(eq(turmas.id, turmaId)); // tem matriculas: direto no banco
   expect((await gradeDaSemana(db, "2026-12-07", {})).map((c) => c.turmaNome)).toEqual(["Turma 2"]);
 });

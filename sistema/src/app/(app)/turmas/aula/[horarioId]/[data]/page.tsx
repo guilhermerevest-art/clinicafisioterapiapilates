@@ -95,9 +95,11 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
                 }}
                 status={a.status}
                 futura={data > hoje}
+                tipo={a.tipo}
               />
               )}
-              {admin && !bloqueio && a.reposicaoId && !a.status && (
+              {/* Sem checar bloqueio: reposição presa num feriado novo precisa poder ser desfeita. */}
+              {admin && a.reposicaoId && !a.status && (
                 <BotaoAcao action={desfazerEncaixeAction.bind(null, a.reposicaoId, horarioId, data)} rotulo="Desfazer encaixe" />
               )}
             </li>

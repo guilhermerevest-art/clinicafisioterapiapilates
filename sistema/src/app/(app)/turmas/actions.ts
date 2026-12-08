@@ -38,6 +38,7 @@ const CONHECIDAS = new Set([
   "Horário inválido",
   "Horário não encontrado",
   "Horário já tem aulas registradas",
+  "Encerre as matrículas e desfaça os encaixes antes",
   "Forma de pagamento inválida",
   "Cliente não encontrado",
   "Cliente inativo",

@@ -21,7 +21,7 @@ export async function GET(_req: Request, ctx: RouteContext<"/api/clientes/[id]/f
   return new Response(f.bytes, {
     headers: {
       "Content-Type": f.tipo,
-      "Cache-Control": "private, max-age=86400",
+      "Cache-Control": "private, max-age=300",
       "X-Content-Type-Options": "nosniff",
     },
   });

@@ -4,10 +4,10 @@ import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { buscarClientes } from "@/lib/clientes";
-import { hojeISO } from "@/lib/datas";
+import { dataBR, hojeISO } from "@/lib/datas";
 import { ROTULO_DIA } from "@/lib/dias";
 import { filaDaTurma } from "@/lib/espera";
-import { matriculasDaTurma } from "@/lib/matriculas";
+import { matriculasVigentes } from "@/lib/matriculas";
 import { buscarTurma, listarProfessoras } from "@/lib/turmas";
 import {
   adicionarHorarioAction,
@@ -42,11 +42,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const hoje = hojeISO();
   const [professoras, matriculas, clientes, fila] = await Promise.all([
     listarProfessoras(db),
-    matriculasDaTurma(db, id, hoje),
+    matriculasVigentes(db, id, hoje),
     buscarClientes(db, {}),
     filaDaTurma(db, id),
   ]);
-  // Quem já está matriculada hoje ou na fila não aparece nos selects.
+  // Quem já está matriculada (hoje ou a partir de data futura) ou na fila não aparece nos selects.
   const ocupadas = new Set([...matriculas.map((m) => m.clienteId), ...fila.map((f) => f.clienteId)]);
   const livres = clientes.filter((c) => !ocupadas.has(c.id)).map((c) => ({ id: c.id, nome: c.nome }));
   // Professora atual pode ter sido desativada: mantém no select para não trocar sem querer.
@@ -85,14 +85,17 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         Alunas ({t.matriculadas}/{t.capacidade})
       </h2>
       {matriculas.length === 0 ? (
-        <p className="mt-3 text-sm text-tinta/70">Nenhuma aluna matriculada hoje.</p>
+        <p className="mt-3 text-sm text-tinta/70">Nenhuma aluna matriculada.</p>
       ) : (
         <ul className="mt-3 flex max-w-md flex-col divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
           {matriculas.map((m) => (
             <li key={m.id} className="flex flex-col gap-3 px-4 py-3">
-              <Link href={`/clientes/${m.clienteId}`} className="flex min-h-11 items-center font-medium underline">
-                {m.nome}
-              </Link>
+              <div className="flex flex-wrap items-center gap-x-2">
+                <Link href={`/clientes/${m.clienteId}`} className="flex min-h-11 items-center font-medium underline">
+                  {m.nome}
+                </Link>
+                {m.inicio > hoje && <span className="text-sm text-tinta/70">a partir de {dataBR(m.inicio).slice(0, 5)}</span>}
+              </div>
               <FormaSelect action={formaAction.bind(null, m.id, id)} forma={m.formaPagamento} />
               <FormEncerrar action={encerrarMatriculaAction.bind(null, m.id, id)} hoje={hoje} />
             </li>

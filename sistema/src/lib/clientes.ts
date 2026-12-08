@@ -174,7 +174,8 @@ export async function buscarClientes(
   const digitos = termo.replace(/\D/g, "");
   const filtros = [];
   if (!opts.incluirInativos) filtros.push(eq(clientes.ativo, true));
-  if (opts.professoraId) filtros.push(daProfessora(opts.professoraId));
+  // !== undefined: professoraId "" não pode virar "sem filtro" (falha fechada).
+  if (opts.professoraId !== undefined) filtros.push(daProfessora(opts.professoraId));
   if (termo) {
     const porNome = ilike(clientes.nomeBusca, `%${escapar(termo)}%`);
     // Telefone só entra com 3+ dígitos, para "55" não casar com o prefixo do país.

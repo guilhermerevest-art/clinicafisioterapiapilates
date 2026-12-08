@@ -16,7 +16,10 @@ export type Matricula = typeof matriculas.$inferSelect;
 
 /** Matrícula ativa na data: começou e ainda não terminou. */
 export const ativaEm = (data: string) =>
-  and(lte(matriculas.inicio, data), or(isNull(matriculas.fim), gte(matriculas.fim, data)));
+  and(lte(matriculas.inicio, data), naoEncerradaEm(data));
+
+/** Matrícula ainda não terminada na data (inclui as que começam depois): é o que ocupa vaga na turma. */
+export const naoEncerradaEm = (data: string) => or(isNull(matriculas.fim), gte(matriculas.fim, data));
 
 const forma = z.enum(FORMAS, { error: "Forma de pagamento inválida" });
 
@@ -44,7 +47,7 @@ export async function matricular(db: Db, dados: unknown): Promise<Matricula> {
     if (!t) throw new Error("Turma não encontrada");
     if (!t.ativa) throw new Error("Turma inativa");
     // Ainda não terminada antes do novo início (inclui as que começam no futuro).
-    const abertas = and(eq(matriculas.turmaId, d.turmaId), or(isNull(matriculas.fim), gte(matriculas.fim, d.inicio)));
+    const abertas = and(eq(matriculas.turmaId, d.turmaId), naoEncerradaEm(d.inicio));
     const [dup] = await tx
       .select({ id: matriculas.id })
       .from(matriculas)
@@ -99,7 +102,7 @@ export async function horariosDaAluna(db: Db, clienteId: string, data: string): 
     .innerJoin(turmas, eq(turmas.id, matriculas.turmaId))
     .innerJoin(usuarios, eq(usuarios.id, turmas.professoraId))
     .innerJoin(turmaHorarios, eq(turmaHorarios.turmaId, turmas.id))
-    .where(and(eq(matriculas.clienteId, clienteId), ativaEm(data)))
+    .where(and(eq(matriculas.clienteId, clienteId), eq(turmas.ativa, true), ativaEm(data)))
     .orderBy(asc(turmaHorarios.diaSemana), asc(turmaHorarios.inicio));
   return r as HorarioDaAluna[];
 }
@@ -114,6 +117,21 @@ export async function matriculasDaTurma(
     .from(matriculas)
     .innerJoin(clientes, eq(clientes.id, matriculas.clienteId))
     .where(and(eq(matriculas.turmaId, turmaId), ativaEm(data)))
+    .orderBy(asc(clientes.nome));
+  return r as { id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string }[];
+}
+
+/** Matrículas não encerradas na data (inclui as que começam depois): a lista da página da turma. */
+export async function matriculasVigentes(
+  db: Db,
+  turmaId: string,
+  data: string,
+): Promise<{ id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string }[]> {
+  const r = await db
+    .select({ id: matriculas.id, clienteId: matriculas.clienteId, nome: clientes.nome, formaPagamento: matriculas.formaPagamento, inicio: matriculas.inicio })
+    .from(matriculas)
+    .innerJoin(clientes, eq(clientes.id, matriculas.clienteId))
+    .where(and(eq(matriculas.turmaId, turmaId), naoEncerradaEm(data)))
     .orderBy(asc(clientes.nome));
   return r as { id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string }[];
 }

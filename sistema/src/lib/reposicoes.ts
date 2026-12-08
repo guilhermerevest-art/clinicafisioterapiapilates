@@ -80,14 +80,26 @@ export async function encaixarReposicao(
 }
 
 export async function desfazerEncaixe(db: Db, reposicaoId: string): Promise<void> {
+  // Leitura sem lock só para achar a turma de destino; o lock segue a ordem do encaixe (turma → reposição).
+  const [visto] = await db
+    .select({ aulaId: reposicoes.aulaId, turmaId: turmaHorarios.turmaId })
+    .from(reposicoes)
+    .leftJoin(aulas, eq(aulas.id, reposicoes.aulaId))
+    .leftJoin(turmaHorarios, eq(turmaHorarios.id, aulas.horarioId))
+    .where(eq(reposicoes.id, reposicaoId));
+  if (!visto) throw new Error("Crédito não encontrado");
+  if (!visto.aulaId || !visto.turmaId) return;
+  const [aulaId, turmaId] = [visto.aulaId, visto.turmaId];
   await db.transaction(async (tx) => {
+    await tx.select({ id: turmas.id }).from(turmas).where(eq(turmas.id, turmaId)).for("update");
     const [cred] = await tx.select().from(reposicoes).where(eq(reposicoes.id, reposicaoId)).for("update");
     if (!cred) throw new Error("Crédito não encontrado");
-    if (!cred.aulaId) return;
+    // Mudou entre a leitura e o lock (desfeito ou reencaixado): o encaixe visto já não existe.
+    if (cred.aulaId !== aulaId) return;
     const [pr] = await tx
       .select({ id: presencas.id })
       .from(presencas)
-      .where(and(eq(presencas.aulaId, cred.aulaId), eq(presencas.clienteId, cred.clienteId)));
+      .where(and(eq(presencas.aulaId, aulaId), eq(presencas.clienteId, cred.clienteId)));
     if (pr) throw new Error("Reposição já tem presença marcada");
     await tx.update(reposicoes).set({ aulaId: null }).where(eq(reposicoes.id, cred.id));
   });

@@ -1,7 +1,7 @@
 import { beforeEach, expect, test } from "vitest";
 import type { Db } from "@/db";
 import { eq } from "drizzle-orm";
-import { aulas, matriculas, usuarios } from "@/db/schema";
+import { aulas, matriculas, reposicoes, usuarios } from "@/db/schema";
 import { criarCliente } from "@/lib/clientes";
 import { criarUsuario } from "@/lib/usuarios";
 import {
@@ -104,6 +104,43 @@ test("renomear turma de professora desativada funciona", async () => {
   const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
   await db.update(usuarios).set({ ativo: false }).where(eq(usuarios.id, prof.id));
   expect((await editarTurma(db, t.id, { nome: "A2", professoraId: prof.id, capacidade: 4 })).nome).toBe("A2");
+});
+test("desativar turma exige matrículas encerradas e sem encaixes futuros", async () => {
+  const erro = "Encerre as matrículas e desfaça os encaixes antes";
+  const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  const c = await criarCliente(db, { nome: "Ana", telefone: "11999990000", aceitaWhatsapp: false, consentimento: true });
+  const [m] = await db
+    .insert(matriculas)
+    .values({ clienteId: c.id, turmaId: t.id, inicio: "2999-01-01", formaPagamento: "mensalidade" })
+    .returning();
+  await expect(definirTurmaAtiva(db, t.id, false)).rejects.toThrow(erro); // começa no futuro: conta
+  await db.update(matriculas).set({ inicio: "2020-01-01", fim: "2020-02-01" }).where(eq(matriculas.id, m.id));
+
+  const outra = await criarTurma(db, { nome: "B", professoraId: prof.id, capacidade: 4 });
+  const hOrig = await adicionarHorario(db, outra.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" });
+  const h = await adicionarHorario(db, t.id, { diaSemana: 2, inicio: "08:00", fim: "09:00" });
+  const [orig, passada, futura] = await db
+    .insert(aulas)
+    .values([{ horarioId: hOrig.id, data: "2020-01-06" }, { horarioId: h.id, data: "2020-01-07" }, { horarioId: h.id, data: "2999-01-07" }])
+    .returning();
+  const [r] = await db
+    .insert(reposicoes)
+    .values({ clienteId: c.id, origemAulaId: orig.id, validaAte: "2999-02-01", aulaId: futura.id })
+    .returning();
+  await expect(definirTurmaAtiva(db, t.id, false)).rejects.toThrow(erro);
+  await db.update(reposicoes).set({ aulaId: passada.id }).where(eq(reposicoes.id, r.id));
+  await definirTurmaAtiva(db, t.id, false);
+  expect((await buscarTurma(db, t.id))!.ativa).toBe(false);
+});
+test("matrícula que começa no futuro conta em matriculadas e no piso da capacidade", async () => {
+  const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  await matricular(t.id, 1);
+  const c = await criarCliente(db, { nome: "Futura", telefone: "11999990000", aceitaWhatsapp: false, consentimento: true });
+  await db.insert(matriculas).values({ clienteId: c.id, turmaId: t.id, inicio: "2999-01-01", formaPagamento: "mensalidade" });
+  expect((await buscarTurma(db, t.id))!.matriculadas).toBe(2);
+  await expect(editarTurma(db, t.id, { nome: "A", professoraId: prof.id, capacidade: 1 })).rejects.toThrow(
+    "Capacidade menor que o número de alunas matriculadas",
+  );
 });
 test("podeAcessarTurma", () => {
   expect(podeAcessarTurma({ id: "x", papeis: ["professora"] }, { professoraId: "x" })).toBe(true);

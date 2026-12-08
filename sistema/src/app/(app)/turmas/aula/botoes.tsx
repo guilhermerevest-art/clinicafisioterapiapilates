@@ -16,10 +16,12 @@ export function Presenca({
   acoes,
   status,
   futura,
+  tipo,
 }: {
   acoes: Record<StatusPresenca, (e: Estado) => Promise<Estado>>;
   status: StatusPresenca | null;
   futura: boolean;
+  tipo: "matricula" | "reposicao";
 }) {
   const [marcado, marcar] = useOptimistic(status);
   const [estado, despachar, pendente] = useActionState(async (e: Estado, s: StatusPresenca) => {
@@ -33,7 +35,12 @@ export function Presenca({
           <button
             key={s}
             formAction={() => despachar(s)}
-            disabled={pendente || (futura && s !== "falta_justificada")}
+            disabled={
+              pendente ||
+              (futura && s !== "falta_justificada") ||
+              // Reposição não gera nova reposição.
+              (tipo === "reposicao" && s === "falta_justificada")
+            }
             aria-pressed={marcado === s}
             className={`min-h-11 rounded border px-2 text-sm font-medium disabled:opacity-40 ${
               marcado === s ? "border-dourado bg-dourado text-white" : "border-tinta/30 bg-white hover:bg-tinta/5"

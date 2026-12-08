@@ -117,7 +117,9 @@ export async function marcarPresenca(db: Db, p: Marcacao): Promise<void> {
       const [cred] = await tx
         .select()
         .from(reposicoes)
-        .where(and(eq(reposicoes.origemAulaId, aula.id), eq(reposicoes.clienteId, clienteId)));
+        .where(and(eq(reposicoes.origemAulaId, aula.id), eq(reposicoes.clienteId, clienteId)))
+        // Trava o crédito (ordem turma → reposição, como no encaixe): aulaId lido aqui já é o pós-lock.
+        .for("update");
       if (cred?.aulaId) throw new Error("Reposição já usada; desfaça o encaixe antes");
       if (cred) await tx.delete(reposicoes).where(eq(reposicoes.id, cred.id));
     }
