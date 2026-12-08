@@ -26,7 +26,8 @@ a identidade ao editar; mude cores e fontes só se o usuário pedir.
 
 - **Nome, WhatsApp e mensagem padrão:** bloco `window.SITE` no `<head>` do `index.html`.
   Todos os botões com `data-whatsapp` e o formulário de contato usam esse número.
-- **Logo:** `public/logo-rtb-marca.svg` (símbolo, usado no menu, rodapé e favicon)
+- **Logo:** `public/logo-rtb-monograma.png` (monograma RTB dourado, usado no menu, rodapé e em destaque no topo;
+  `public/favicon-rtb.png` é o favicon). Os SVGs `logo-rtb-marca*.svg` são a versão antiga de traço fino
   e `public/logo-rtb.svg` (logo completa com nome). Troque os arquivos mantendo o nome.
 - **Nome por extenso:** procure por `Rute Barcelos` no `index.html`.
 - **Pendências marcadas com `TROCAR` ou `[ ]`:** fotos do espaço da clínica (as da Rute ficam em public/fotos/),
