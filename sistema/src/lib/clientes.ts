@@ -4,15 +4,11 @@ import type { Db } from "@/db";
 import { clientes } from "@/db/schema";
 import { cpfValido, normalizarTelefone, semAcento } from "./texto";
 import { violacaoUnica } from "./erros-db";
+import { dataReal, hojeISO } from "./datas";
 
 export const TERMO_VERSAO = "2026-12";
 
 export type Cliente = typeof clientes.$inferSelect;
-
-const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
-
-// Round-trip rejeita datas impossíveis como 2023-02-30.
-const dataReal = (s: string) => new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
 const opcional = z.string().trim().optional();
 
