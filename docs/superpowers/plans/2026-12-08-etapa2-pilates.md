@@ -420,9 +420,128 @@ test("reposição encaixada na turma dela dá acesso", async () => {});
 
 ---
 
+### Task 9: Foto do cliente (reconhecimento no check-in)
+
+Pedido do usuário (2026-12-08): "no cadastro do cliente, temos que colocar a foto do cliente, para reconhecimento fácil depois no checkin".
+
+**Decisão:** foto guardada no próprio Postgres da VPS (coluna `bytea`), reduzida no navegador antes do envio. Sem serviço de terceiros: dado pessoal fica no mesmo banco, coberto pelo mesmo backup e pelo mesmo controle de acesso. Foto é uso interno de identificação — nunca publicada (COFFITO), nunca em URL pública.
+
+**Files:**
+- Modify: `sistema/src/db/schema.ts` (+ migration gerada `0002_*.sql`), `sistema/src/lib/clientes.ts`, `sistema/src/app/(app)/clientes/formulario.tsx`, `clientes/actions.ts`, `clientes/[id]/page.tsx`, `clientes/page.tsx`, `turmas/aula/[horarioId]/[data]/page.tsx`
+- Create: `sistema/src/app/api/clientes/[id]/foto/route.ts`, `sistema/src/app/(app)/clientes/campo-foto.tsx` (client), `sistema/src/app/(app)/clientes/avatar.tsx`
+- Test: `sistema/tests/clientes.test.ts` (acrescentar)
+
+**Interfaces:**
+- Consumes: `clienteDaProfessora`, `buscarClientes` (Task 6); `podeAcessarTurma` (Task 2); padrão de actions de clientes.
+- Produces:
+  - Colunas em `clientes`: `foto` bytea null, `fotoEm` (`foto_em`) timestamptz null. Drizzle: `customType` bytea → `Uint8Array`/`Buffer`.
+  - `FOTO_MAX_BYTES = 200 * 1024`.
+  - `definirFoto(db, clienteId: string, bytes: Uint8Array): Promise<void>` — aceita só JPEG (começa com `FF D8 FF`) ou PNG (`89 50 4E 47`), senão `"Foto inválida"`; acima de `FOTO_MAX_BYTES` → `"Foto muito grande"`; cliente inexistente → `"Cliente não encontrado"`; grava `fotoEm = now()`.
+  - `removerFoto(db, clienteId: string): Promise<void>`
+  - `fotoDoCliente(db, clienteId: string): Promise<{ bytes: Uint8Array; tipo: "image/jpeg" | "image/png"; em: Date } | null>`
+  - `buscarCliente`/`buscarClientes` **não** devolvem os bytes (selecionar colunas sem `foto`); devolvem `temFoto: boolean` e `fotoEm`.
+  - Rota `GET /api/clientes/[id]/foto`: sessão obrigatória (401 sem login); `clientes:ver`; professora sem `clientes:editar` só se `clienteDaProfessora` (senão 404); sem foto → 404; resposta com `Content-Type` certo, `Cache-Control: private, max-age=86400`, `X-Content-Type-Options: nosniff`. A URL usada nas telas leva `?v=<fotoEm epoch>` para trocar o cache quando a foto muda.
+  - `Avatar({ clienteId, nome, temFoto, fotoEm, tamanho })`: foto redonda; sem foto, iniciais do nome sobre fundo dourado claro.
+- Formulário: campo "Foto" com `<input type="file" accept="image/*" capture="user">` (abre a câmera frontal no celular) e também galeria; o componente cliente reduz para no máximo 480 px no lado maior, JPEG qualidade 0,8 via `<canvas>`, mostra prévia e envia no mesmo `FormData` do formulário (campo `foto`). Botão "Remover foto". Erro de foto reaparece como os demais (`CONHECIDAS` ganha "Foto inválida" e "Foto muito grande").
+- Onde aparece: ficha do cliente (grande), lista de clientes (pequena), **lista de alunas da aula** (48 px, ao lado do nome — é o check-in).
+- LGPD: texto ao lado do campo: "Usada só para identificação na recepção." Sem mudança de `TERMO_VERSAO` nesta task.
+
+- [ ] **Step 1: Testes**
+
+```ts
+test("foto: grava JPEG, recusa outro formato e tamanho acima do limite", async () => {
+  const c = await criarCliente(db, base);
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  await definirFoto(db, c.id, jpeg);
+  expect((await fotoDoCliente(db, c.id))!.tipo).toBe("image/jpeg");
+  expect((await buscarCliente(db, c.id))!.temFoto).toBe(true);
+  await expect(definirFoto(db, c.id, new Uint8Array([0x47, 0x49, 0x46]))).rejects.toThrow("Foto inválida");
+  const grande = new Uint8Array(FOTO_MAX_BYTES + 1); grande.set([0xff, 0xd8, 0xff]);
+  await expect(definirFoto(db, c.id, grande)).rejects.toThrow("Foto muito grande");
+});
+test("buscarClientes não carrega os bytes da foto", async () => {
+  // resultado não tem a chave "foto"; tem temFoto
+});
+test("removerFoto", async () => {});
+```
+
+- [ ] **Step 2–4:** falhar, implementar, passar.
+- [ ] **Step 5: Verificar** — `npx eslint . && npx tsc --noEmit && AUTH_SECRET=teste npm run build` e `npm test`.
+- [ ] **Step 6: Commit** — `feat(sistema): foto do cliente para reconhecimento no check-in`.
+
+---
+
+### Task 10: Feriados e dias sem aula
+
+Spec 7.4 ("Feriados e dias sem aula").
+
+**Files:**
+- Modify: `sistema/src/db/schema.ts` (+ migration), `sistema/src/lib/aulas.ts`, `sistema/src/lib/reposicoes.ts`, `turmas/page.tsx`, `turmas/aula/[horarioId]/[data]/page.tsx`, `turmas/actions.ts`
+- Create: `sistema/src/lib/feriados.ts`, `sistema/src/app/(app)/turmas/feriados/page.tsx`
+- Test: `sistema/tests/feriados.test.ts`, acréscimos em `tests/aulas.test.ts` e `tests/reposicoes.test.ts`
+
+**Interfaces:**
+- Produces:
+  - Tabela `dias_sem_aula`: `id`, `data` date not null, `turmaId` → `turmas.id` null (null = clínica toda), `motivo` text not null, `UNIQUE (data, turma_id)` (com `NULLS NOT DISTINCT`).
+  - `feriadosNacionais(ano: number): { data: string; motivo: string }[]` — fixos (01-01 Confraternização, 04-21 Tiradentes, 05-01 Trabalho, 09-07 Independência, 10-12 Aparecida, 11-02 Finados, 11-15 Proclamação, 11-20 Consciência Negra, 12-25 Natal) + móveis pela Páscoa (Carnaval seg e ter = Páscoa −48/−47, Sexta-feira Santa −2, Corpus Christi +60).
+  - `adicionarDiaSemAula(db, dados: unknown): Promise<void>` (`{ data, turmaId?, motivo }`; mensagens `"Data inválida"`, `"Informe o motivo"`, `"Dia já bloqueado"`), `removerDiaSemAula(db, id)`, `carregarFeriadosNacionais(db, ano: number): Promise<number>` (insere os que faltam, devolve quantos), `listarDiasSemAula(db, de: string, ate: string)`.
+  - `semAula(db, turmaId: string, data: string): Promise<string | null>` — motivo se bloqueado (clínica toda ou a turma), senão null.
+- Efeitos: `CelulaGrade` ganha `semAula: string | null` (célula mostra "sem aula — motivo", sem link); `marcarPresenca` e `encaixarReposicao` recusam com `"Não há aula nesta data"`; página da aula mostra o aviso e esconde os botões. Tela `/turmas/feriados` (`turmas:gerenciar`): lista do ano, adicionar (data, turma opcional, motivo), remover, botão "Carregar feriados nacionais de <ano>".
+
+- [ ] **Step 1: Testes** — `feriadosNacionais(2027)` contém `{ data: "2027-03-26", motivo: "Sexta-feira Santa" }`, `"2027-02-08"` e `"2027-02-09"` (Carnaval), `"2027-05-27"` (Corpus Christi); `carregarFeriadosNacionais` duas vezes insere só na primeira; dia bloqueado só para a Turma 1 não afeta a Turma 2; presença e encaixe em dia bloqueado recusam com a mensagem.
+- [ ] **Step 2–4:** falhar, implementar, passar.
+- [ ] **Step 5: Verificar** lint, tipos, build, `npm test`.
+- [ ] **Step 6: Commit** — `feat(sistema): feriados e dias sem aula`.
+
+---
+
+### Task 11: Lista de espera por turma
+
+Spec 7.4 ("Lista de espera por turma").
+
+**Files:**
+- Modify: `sistema/src/db/schema.ts` (+ migration), `sistema/src/lib/matriculas.ts`, `turmas/[id]/page.tsx`, `turmas/actions.ts`
+- Create: `sistema/src/lib/espera.ts`
+- Test: `sistema/tests/espera.test.ts`
+
+**Interfaces:**
+- Produces:
+  - Tabela `lista_espera`: `id`, `clienteId` → `clientes.id`, `turmaId` → `turmas.id`, `criadoEm`, `saiuEm` timestamptz null, `motivoSaida` text null (`"matriculada"` | `"desistiu"`); índice único parcial `(cliente_id, turma_id) WHERE saiu_em IS NULL`.
+  - `entrarNaEspera(db, clienteId, turmaId): Promise<void>` — `"Aluna já está na lista de espera"`, `"Aluna já matriculada nesta turma"`, `"Turma não encontrada"`.
+  - `sairDaEspera(db, id: string, motivo: "matriculada" | "desistiu"): Promise<void>`
+  - `filaDaTurma(db, turmaId): Promise<{ id: string; clienteId: string; nome: string; desde: Date; posicao: number }[]>` — por `criadoEm`.
+  - `matricular` (Task 3): ao matricular cliente que está na fila dessa turma, marca `saiuEm`/`"matriculada"` na mesma transação.
+- Tela `/turmas/[id]`: seção "Lista de espera" (posição, nome, desde, "Matricular" e "Remover"); form para incluir cliente; com vaga livre e fila não vazia, aviso destacado "Vaga aberta — 1ª da fila: <nome>". Admin apenas.
+
+- [ ] **Step 1: Testes** — ordem por chegada; duplicada recusada; matricular tira da fila; desistência tira da fila e libera reentrada.
+- [ ] **Step 2–4:** falhar, implementar, passar.
+- [ ] **Step 5: Verificar** lint, tipos, build, `npm test`.
+- [ ] **Step 6: Commit** — `feat(sistema): lista de espera por turma`.
+
+---
+
+### Task 12: Cartão de horários da aluna
+
+Spec 7.4 ("Cartão de horários da aluna").
+
+**Files:**
+- Modify: `sistema/src/lib/matriculas.ts`, `clientes/[id]/page.tsx` (link "Cartão de horários")
+- Create: `sistema/src/app/(app)/clientes/[id]/horarios/page.tsx`
+- Test: `sistema/tests/matriculas.test.ts` (acrescentar)
+
+**Interfaces:**
+- Produces: `horariosDaAluna(db, clienteId: string, data: string): Promise<{ turmaNome: string; professoraNome: string; diaSemana: number; inicio: string; fim: string; formaPagamento: FormaPagamento }[]>` — matrículas ativas na data, ordenado por dia e início.
+- Tela: permissão igual à ficha do cliente (inclui regra da professora, Task 6). Cartão com logo e nome da clínica, nome da aluna, linhas "Segunda · 07:00–08:00 · Turma 1 · Prof. Rute", forma, data de emissão; botão "Imprimir / salvar PDF" (`window.print()`); `@media print` esconde menu e botões. Cabe numa tela de celular sem rolagem horizontal.
+
+- [ ] **Step 1: Teste** — aluna em Turma 1 (seg/qua) e Turma 4 (sex) recebe 3 linhas na ordem seg, qua, sex; matrícula encerrada não aparece.
+- [ ] **Step 2–4:** falhar, implementar, passar.
+- [ ] **Step 5: Verificar** lint, tipos, build, `npm test`.
+- [ ] **Step 6: Commit** — `feat(sistema): cartão de horários da aluna`.
+
+---
+
 ## Fora desta etapa (registrado)
 
 - Conflito professora × atendimento de fisio: a agenda de fisio (etapa 3) checa contra `turma_horarios`.
-- Lista de espera por turma (ideia da pesquisa ZenFisio/Sou Fisio, `docs/pesquisa/2026-12-08-sou-fisio.md`).
 - `shortcut`: matrícula nova não confere reposições já encaixadas em datas futuras; a aula pode mostrar 5/4 nesse caso raro. Corrigir se acontecer na prática.
 - Forma de pagamento migra para o plano do cliente na etapa Financeiro (spec 7.7); a coluna da matrícula fica como está até lá.
