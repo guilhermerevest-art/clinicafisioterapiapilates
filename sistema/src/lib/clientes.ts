@@ -8,18 +8,21 @@ export const TERMO_VERSAO = "2026-12";
 
 export type Cliente = typeof clientes.$inferSelect;
 
-const hojeISO = () => new Date().toISOString().slice(0, 10);
+const hojeISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+
+// Round-trip rejeita datas impossíveis como 2023-02-30.
+const dataReal = (s: string) => new Date(`${s}T00:00:00Z`).toISOString().slice(0, 10) === s;
 
 const opcional = z.string().trim().optional();
 
 export const clienteSchema = z.object({
-  nome: z.string().trim().min(2, "Informe o nome"),
-  telefone: z.string().trim().min(1, "Informe o telefone"),
+  nome: z.string({ error: "Informe o nome" }).trim().min(2, "Informe o nome"),
+  telefone: z.string({ error: "Telefone inválido" }).trim().min(1, "Telefone inválido"),
   cpf: opcional,
   nascimento: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Data de nascimento inválida")
-    .refine((s) => s <= hojeISO() && !Number.isNaN(Date.parse(s)), "Data de nascimento inválida")
+    .refine((s) => !Number.isNaN(Date.parse(s)) && dataReal(s) && s <= hojeISO(), "Data de nascimento inválida")
     .optional(),
   email: z.string().trim().pipe(z.email("E-mail inválido")).optional(),
   endereco: opcional,

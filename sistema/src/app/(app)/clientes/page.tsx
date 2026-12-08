@@ -7,10 +7,9 @@ import { pode } from "@/lib/permissoes";
 import { formatarTelefone } from "@/lib/texto";
 
 async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; inativos?: string }> }) {
-  const eu = await exigirPermissao("clientes:ver");
+  await exigirPermissao("clientes:ver");
   const { q = "", inativos } = await searchParams;
   const lista = await buscarClientes(db, { busca: q, incluirInativos: inativos === "1" });
-  const editavel = pode(eu.papeis, "clientes:editar");
   return (
     <>
       <form className="mt-6 flex flex-wrap items-center gap-3">
@@ -45,13 +44,9 @@ async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; ina
             );
             return (
               <li key={c.id}>
-                {editavel ? (
-                  <Link href={`/clientes/${c.id}`} className="flex flex-col px-4 py-3 hover:bg-fundo">
-                    {conteudo}
-                  </Link>
-                ) : (
-                  <div className="flex flex-col px-4 py-3">{conteudo}</div>
-                )}
+                <Link href={`/clientes/${c.id}`} className="flex flex-col px-4 py-3 hover:bg-fundo">
+                  {conteudo}
+                </Link>
               </li>
             );
           })}

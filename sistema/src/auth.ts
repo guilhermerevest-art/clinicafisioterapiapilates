@@ -1,6 +1,7 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 import { db } from "@/db";
 import { pode, type Acao } from "@/lib/permissoes";
 import { autenticar, usuarioDaSessao, type UsuarioPublico } from "@/lib/usuarios";
@@ -31,9 +32,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   },
 });
 
-export async function exigirPermissao(acao: Acao): Promise<UsuarioPublico> {
+// cache(): várias checagens no mesmo request leem sessão/banco uma vez só.
+const usuarioAtual = cache(async (): Promise<UsuarioPublico | null> => {
   const id = (await auth())?.user?.id;
-  const usuario = id ? await usuarioDaSessao(db, id) : null;
+  return id ? usuarioDaSessao(db, id) : null;
+});
+
+export async function exigirPermissao(acao: Acao): Promise<UsuarioPublico> {
+  const usuario = await usuarioAtual();
   if (!usuario) redirect("/login");
   if (!pode(usuario.papeis, acao)) throw new Error("Sem permissão");
   return usuario;

@@ -53,6 +53,11 @@ test("CPF inválido e nascimento futuro", async () => {
   await expect(criarCliente(db, { ...base, cpf: "111.111.111-11" })).rejects.toThrow("CPF inválido");
   await expect(criarCliente(db, { ...base, nascimento: "2999-01-01" })).rejects.toThrow("Data de nascimento inválida");
 });
+test("data impossível e campos vazios têm mensagem própria", async () => {
+  await expect(criarCliente(db, { ...base, nascimento: "2023-02-30" })).rejects.toThrow("Data de nascimento inválida");
+  await expect(criarCliente(db, { ...base, nome: "" })).rejects.toThrow("Informe o nome");
+  await expect(criarCliente(db, { ...base, telefone: "" })).rejects.toThrow("Telefone inválido");
+});
 test("edita sem mexer no consentimento e permite manter o próprio CPF", async () => {
   const c = await criarCliente(db, { ...base, cpf: "529.982.247-25" });
   const e = await editarCliente(db, c.id, { ...base, consentimento: undefined, nome: "Maria Silva", cpf: "52998224725", nascimento: "1980-05-10" });

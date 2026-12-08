@@ -31,7 +31,6 @@ const CONHECIDAS = new Set([
   "É preciso o consentimento do cliente",
   "Telefone inválido",
   "Informe o nome",
-  "Informe o telefone",
   "Data de nascimento inválida",
   "E-mail inválido",
 ]);
