@@ -29,5 +29,11 @@ const fmtDiaMes = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-d
 export const dataPorExtenso = (data: string) =>
   `${fmtSemana.format(utc(data)).replace("-feira", "")}, ${fmtDiaMes.format(utc(data))}`;
 
+/** "07:30" → 450 */
+export const minutos = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** 450 → "07:30" */
+export const paraHHMM = (min: number) => `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
+
 /** "09/12/2026" */
 export const dataBR = (data: string) => data.split("-").reverse().join("/");

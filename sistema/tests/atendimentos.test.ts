@@ -1,0 +1,144 @@
+import { beforeEach, expect, test } from "vitest";
+import { eq } from "drizzle-orm";
+import type { Db } from "@/db";
+import { atendimentos, clientes, diasSemAula, turmas } from "@/db/schema";
+import { criarCliente } from "@/lib/clientes";
+import { criarUsuario } from "@/lib/usuarios";
+import { adicionarHorario, criarTurma } from "@/lib/turmas";
+import { adicionarDiaSemAula } from "@/lib/feriados";
+import {
+  criarAtendimento, listarAgenda, podeAcessarAtendimento, reagendarAtendimento,
+} from "@/lib/atendimentos";
+import { criarDbTeste } from "./helpers/db";
+
+const SEG = "2026-12-14";
+const TER = "2026-12-15";
+
+let db: Db;
+let fisio: { id: string };
+let rute: { id: string };
+let cliente: { id: string };
+let turmaId: string;
+
+beforeEach(async () => {
+  db = await criarDbTeste();
+  fisio = await criarUsuario(db, { nome: "Fabi", email: "fabi@x.com", senha: "12345678", crefito: "1-1", papeis: ["fisioterapeuta"] });
+  rute = await criarUsuario(db, { nome: "Rute", email: "rute@x.com", senha: "12345678", crefito: "2-2", papeis: ["fisioterapeuta", "professora"] });
+  cliente = await criarCliente(db, { nome: "Ana", telefone: "11999990000", aceitaWhatsapp: false, consentimento: true });
+  const t = await criarTurma(db, { nome: "Turma Rute", professoraId: rute.id, capacidade: 4 });
+  turmaId = t.id;
+  await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" });
+}, 60000);
+
+const novo = (o: Record<string, unknown> = {}) => ({
+  clienteId: cliente.id, profissionalId: fisio.id, data: SEG, inicio: "10:00", duracaoMin: 60, tipo: "sessao", ...o,
+});
+
+test("cria atendimento e lista na agenda do dia", async () => {
+  const a = await criarAtendimento(db, novo());
+  expect(a.fim).toBe("11:00");
+  expect(a.status).toBe("agendado");
+  const l = await listarAgenda(db, { de: SEG, ate: SEG });
+  expect(l).toHaveLength(1);
+  expect(l[0]).toMatchObject({ id: a.id, clienteNome: "Ana", profissionalNome: "Fabi" });
+});
+
+test("recusa sobreposição com outro atendimento da mesma profissional", async () => {
+  await criarAtendimento(db, novo());
+  await expect(criarAtendimento(db, novo({ inicio: "10:30", duracaoMin: 30 }))).rejects.toThrow("Profissional já tem atendimento nesse horário");
+});
+
+test("encostar não é sobrepor", async () => {
+  await criarAtendimento(db, novo());
+  await criarAtendimento(db, novo({ inicio: "11:00" }));
+  expect(await listarAgenda(db, { de: SEG, ate: SEG })).toHaveLength(2);
+});
+
+test("outra profissional no mesmo horário pode", async () => {
+  await criarAtendimento(db, novo());
+  await criarAtendimento(db, novo({ profissionalId: rute.id }));
+});
+
+test("atendimento cancelado não ocupa o horário", async () => {
+  const a = await criarAtendimento(db, novo());
+  await db.update(atendimentos).set({ status: "cancelado" }).where(eq(atendimentos.id, a.id));
+  await criarAtendimento(db, novo());
+});
+
+test("recusa horário da aula de Pilates da própria profissional", async () => {
+  await expect(criarAtendimento(db, novo({ profissionalId: rute.id, inicio: "08:30", duracaoMin: 30 }))).rejects.toThrow(
+    "Profissional tem aula de Pilates nesse horário",
+  );
+  await criarAtendimento(db, novo({ profissionalId: rute.id, data: TER, inicio: "08:30", duracaoMin: 30 }));
+});
+
+test("aula de turma inativa ou em dia sem aula não bloqueia", async () => {
+  await adicionarDiaSemAula(db, { data: SEG, turmaId, motivo: "Reforma" });
+  await criarAtendimento(db, novo({ profissionalId: rute.id, inicio: "08:30", duracaoMin: 30 }));
+  await db.delete(diasSemAula);
+  await db.update(turmas).set({ ativa: false }).where(eq(turmas.id, turmaId));
+  await criarAtendimento(db, novo({ profissionalId: rute.id, inicio: "08:00", duracaoMin: 30 }));
+});
+
+test("cliente inativa e profissional sem papel de fisio são recusadas", async () => {
+  await db.update(clientes).set({ ativo: false }).where(eq(clientes.id, cliente.id));
+  await expect(criarAtendimento(db, novo())).rejects.toThrow("Cliente inativo");
+  await db.update(clientes).set({ ativo: true }).where(eq(clientes.id, cliente.id));
+  const prof = await criarUsuario(db, { nome: "Paula", email: "paula@x.com", senha: "12345678", papeis: ["professora"] });
+  await expect(criarAtendimento(db, novo({ profissionalId: prof.id }))).rejects.toThrow("Profissional inválida");
+});
+
+test("cliente inexistente ou id malformado", async () => {
+  await expect(criarAtendimento(db, novo({ clienteId: "00000000-0000-4000-8000-000000000000" }))).rejects.toThrow("Cliente não encontrado");
+  await expect(criarAtendimento(db, novo({ clienteId: "x" }))).rejects.toThrow("Cliente não encontrado");
+});
+
+test("duração fora da lista e horário que passa da meia-noite são recusados", async () => {
+  await expect(criarAtendimento(db, novo({ duracaoMin: 40 }))).rejects.toThrow("Duração inválida");
+  await expect(criarAtendimento(db, novo({ inicio: "23:30", duracaoMin: 60 }))).rejects.toThrow("Horário inválido");
+  await expect(criarAtendimento(db, novo({ data: "2026-02-30" }))).rejects.toThrow("Data inválida");
+  await expect(criarAtendimento(db, novo({ tipo: "x" }))).rejects.toThrow("Tipo inválido");
+});
+
+test("reagendar ignora o próprio horário e volta para agendado", async () => {
+  const a = await criarAtendimento(db, novo());
+  await db.update(atendimentos).set({ status: "confirmado" }).where(eq(atendimentos.id, a.id));
+  await reagendarAtendimento(db, a.id, { data: SEG, inicio: "10:30", duracaoMin: 60 });
+  const [r] = await db.select().from(atendimentos).where(eq(atendimentos.id, a.id));
+  expect(r).toMatchObject({ status: "agendado", inicio: "10:30", fim: "11:30" });
+});
+
+test("reagendar só agendado ou confirmado", async () => {
+  const a = await criarAtendimento(db, novo());
+  await db.update(atendimentos).set({ status: "realizado" }).where(eq(atendimentos.id, a.id));
+  await expect(reagendarAtendimento(db, a.id, { data: SEG, inicio: "12:00", duracaoMin: 60 })).rejects.toThrow(
+    "Só dá para reagendar atendimento agendado ou confirmado",
+  );
+  await expect(reagendarAtendimento(db, "00000000-0000-4000-8000-000000000000", { data: SEG, inicio: "12:00", duracaoMin: 60 })).rejects.toThrow(
+    "Atendimento não encontrado",
+  );
+});
+
+test("reagendar recusa conflito com outro atendimento", async () => {
+  await criarAtendimento(db, novo());
+  const b = await criarAtendimento(db, novo({ inicio: "14:00" }));
+  await expect(reagendarAtendimento(db, b.id, { data: SEG, inicio: "10:30", duracaoMin: 30 })).rejects.toThrow(
+    "Profissional já tem atendimento nesse horário",
+  );
+});
+
+test("listarAgenda filtra por profissional e ordena por data e início", async () => {
+  await criarAtendimento(db, novo({ data: TER, inicio: "09:00" }));
+  await criarAtendimento(db, novo({ inicio: "15:00" }));
+  await criarAtendimento(db, novo({ inicio: "07:00" }));
+  await criarAtendimento(db, novo({ profissionalId: rute.id, inicio: "16:00" }));
+  const f = await listarAgenda(db, { de: SEG, ate: TER, profissionalId: fisio.id });
+  expect(f.map((x) => `${x.data} ${x.inicio}`)).toEqual([`${SEG} 07:00`, `${SEG} 15:00`, `${TER} 09:00`]);
+  expect(await listarAgenda(db, { de: SEG, ate: TER })).toHaveLength(4);
+});
+
+test("podeAcessarAtendimento", () => {
+  expect(podeAcessarAtendimento({ id: "a", papeis: ["admin"] }, { profissionalId: "b" })).toBe(true);
+  expect(podeAcessarAtendimento({ id: "a", papeis: ["fisioterapeuta"] }, { profissionalId: "a" })).toBe(true);
+  expect(podeAcessarAtendimento({ id: "a", papeis: ["fisioterapeuta"] }, { profissionalId: "b" })).toBe(false);
+});

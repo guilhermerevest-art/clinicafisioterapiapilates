@@ -20,3 +20,12 @@ test("negativos e admin gerencia usuários", () => {
   expect(pode(["admin"], "usuarios:gerenciar")).toBe(true);
 });
 test("admin pode tudo", () => expect(pode(["admin"], "financeiro:ver")).toBe(true));
+test("agenda e pacotes", () => {
+  for (const a of ["agenda:ver", "agenda:todas", "pacotes:gerenciar"] as const) {
+    expect(pode(["admin"], a)).toBe(true);
+    expect(pode(["professora"], a)).toBe(false);
+  }
+  expect(pode(["fisioterapeuta"], "agenda:ver")).toBe(true);
+  expect(pode(["fisioterapeuta"], "agenda:todas")).toBe(false);
+  expect(pode(["fisioterapeuta"], "pacotes:gerenciar")).toBe(false);
+});

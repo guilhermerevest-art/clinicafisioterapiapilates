@@ -1,0 +1,174 @@
+import { and, asc, eq, gt, gte, lt, lte, ne, sql } from "drizzle-orm";
+import { z } from "zod";
+import type { Db } from "@/db";
+import { atendimentos, clientes, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { dataISO, diaDaSemana, minutos, paraHHMM } from "./datas";
+import { semAula } from "./feriados";
+import { pode, type Papel } from "./permissoes";
+import { travarUsuarios, type Tx } from "./travas";
+
+export const STATUS_ATENDIMENTO = ["agendado", "confirmado", "realizado", "faltou", "cancelado"] as const;
+export type StatusAtendimento = (typeof STATUS_ATENDIMENTO)[number];
+export const ROTULO_STATUS: Record<StatusAtendimento, string> = {
+  agendado: "Agendado",
+  confirmado: "Confirmado",
+  realizado: "Realizado",
+  faltou: "Faltou",
+  cancelado: "Cancelado",
+};
+export const ROTULO_TIPO = { consulta: "Consulta (avaliação)", sessao: "Sessão" } as const;
+export const DURACOES = [30, 45, 60, 90];
+
+export type Atendimento = typeof atendimentos.$inferSelect;
+export type AtendimentoLinha = Atendimento & { clienteNome: string; profissionalNome: string };
+
+const ehFisio = sql`${usuarios.papeis} @> ARRAY['fisioterapeuta']::text[]`;
+
+const hhmm = z.string({ error: "Horário inválido" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido");
+const horarioSchema = z.object({
+  data: dataISO("Data inválida"),
+  inicio: hhmm,
+  duracaoMin: z.coerce
+    .number({ error: "Duração inválida" })
+    .refine((n) => DURACOES.includes(n), "Duração inválida"),
+});
+const novoSchema = horarioSchema.extend({
+  clienteId: z.string({ error: "Cliente não encontrado" }).pipe(z.uuid("Cliente não encontrado")),
+  profissionalId: z.string({ error: "Profissional inválida" }).pipe(z.uuid("Profissional inválida")),
+  tipo: z.enum(["consulta", "sessao"], { error: "Tipo inválido" }),
+  observacao: z.string().trim().optional(),
+});
+
+function validar<T>(schema: z.ZodType<T>, dados: unknown): T {
+  const r = schema.safeParse(dados);
+  if (!r.success) throw new Error(r.error.issues[0].message);
+  return r.data;
+}
+
+function calcularFim(inicio: string, duracaoMin: number): string {
+  const fim = minutos(inicio) + duracaoMin;
+  if (fim > 1439) throw new Error("Horário inválido");
+  return paraHHMM(fim);
+}
+
+/** Atendimento não cancelado ou aula de turma ativa (em dia com aula) da profissional se sobrepõe ao intervalo? */
+async function conflita(tx: Tx, profissionalId: string, data: string, inicio: string, fim: string, ignorarId?: string) {
+  const [x] = await tx
+    .select({ id: atendimentos.id })
+    .from(atendimentos)
+    .where(
+      and(
+        eq(atendimentos.profissionalId, profissionalId),
+        eq(atendimentos.data, data),
+        ne(atendimentos.status, "cancelado"),
+        lt(atendimentos.inicio, fim),
+        gt(atendimentos.fim, inicio),
+        ignorarId ? ne(atendimentos.id, ignorarId) : undefined,
+      ),
+    )
+    .limit(1);
+  if (x) throw new Error("Profissional já tem atendimento nesse horário");
+  const aulas = await tx
+    .select({ turmaId: turmas.id })
+    .from(turmaHorarios)
+    .innerJoin(turmas, eq(turmas.id, turmaHorarios.turmaId))
+    .where(
+      and(
+        eq(turmas.professoraId, profissionalId),
+        eq(turmas.ativa, true),
+        eq(turmaHorarios.diaSemana, diaDaSemana(data)),
+        lt(turmaHorarios.inicio, fim),
+        gt(turmaHorarios.fim, inicio),
+      ),
+    );
+  for (const a of aulas) {
+    if (!(await semAula(tx, a.turmaId, data))) throw new Error("Profissional tem aula de Pilates nesse horário");
+  }
+}
+
+export async function listarFisioterapeutas(db: Db): Promise<{ id: string; nome: string }[]> {
+  return db
+    .select({ id: usuarios.id, nome: usuarios.nome })
+    .from(usuarios)
+    .where(and(eq(usuarios.ativo, true), ehFisio))
+    .orderBy(asc(usuarios.nome));
+}
+
+export async function criarAtendimento(db: Db, dados: unknown): Promise<Atendimento> {
+  const d = validar(novoSchema, dados);
+  const fim = calcularFim(d.inicio, d.duracaoMin);
+  return db.transaction(async (tx) => {
+    const [c] = await tx.select({ ativo: clientes.ativo }).from(clientes).where(eq(clientes.id, d.clienteId));
+    if (!c) throw new Error("Cliente não encontrado");
+    if (!c.ativo) throw new Error("Cliente inativo");
+    const [p] = await tx
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(and(eq(usuarios.id, d.profissionalId), eq(usuarios.ativo, true), ehFisio));
+    if (!p) throw new Error("Profissional inválida");
+    await travarUsuarios(tx, [d.profissionalId]);
+    await conflita(tx, d.profissionalId, d.data, d.inicio, fim);
+    const [a] = await tx
+      .insert(atendimentos)
+      .values({
+        clienteId: d.clienteId,
+        profissionalId: d.profissionalId,
+        data: d.data,
+        inicio: d.inicio,
+        fim,
+        tipo: d.tipo,
+        observacao: d.observacao || null,
+      })
+      .returning();
+    return a;
+  });
+}
+
+export async function reagendarAtendimento(db: Db, id: string, dados: unknown): Promise<void> {
+  const d = validar(horarioSchema, dados);
+  const fim = calcularFim(d.inicio, d.duracaoMin);
+  await db.transaction(async (tx) => {
+    const [a] = await tx.select().from(atendimentos).where(eq(atendimentos.id, id)).for("update");
+    if (!a) throw new Error("Atendimento não encontrado");
+    if (a.status !== "agendado" && a.status !== "confirmado") {
+      throw new Error("Só dá para reagendar atendimento agendado ou confirmado");
+    }
+    await travarUsuarios(tx, [a.profissionalId]);
+    await conflita(tx, a.profissionalId, d.data, d.inicio, fim, id);
+    await tx.update(atendimentos).set({ data: d.data, inicio: d.inicio, fim, status: "agendado" }).where(eq(atendimentos.id, id));
+  });
+}
+
+function linhas(db: Db) {
+  return db
+    .select({ a: atendimentos, clienteNome: clientes.nome, profissionalNome: usuarios.nome })
+    .from(atendimentos)
+    .innerJoin(clientes, eq(clientes.id, atendimentos.clienteId))
+    .innerJoin(usuarios, eq(usuarios.id, atendimentos.profissionalId));
+}
+
+export async function listarAgenda(
+  db: Db,
+  opts: { de: string; ate: string; profissionalId?: string },
+): Promise<AtendimentoLinha[]> {
+  const rs = await linhas(db)
+    .where(
+      and(
+        gte(atendimentos.data, opts.de),
+        lte(atendimentos.data, opts.ate),
+        opts.profissionalId !== undefined ? eq(atendimentos.profissionalId, opts.profissionalId) : undefined,
+      ),
+    )
+    .orderBy(asc(atendimentos.data), asc(atendimentos.inicio));
+  return rs.map((r) => ({ ...r.a, clienteNome: r.clienteNome, profissionalNome: r.profissionalNome }));
+}
+
+export async function buscarAtendimento(db: Db, id: string): Promise<AtendimentoLinha | null> {
+  if (!z.uuid().safeParse(id).success) return null;
+  const [r] = await linhas(db).where(eq(atendimentos.id, id));
+  return r ? { ...r.a, clienteNome: r.clienteNome, profissionalNome: r.profissionalNome } : null;
+}
+
+export function podeAcessarAtendimento(u: { id: string; papeis: Papel[] }, a: { profissionalId: string }): boolean {
+  return pode(u.papeis, "agenda:todas") || a.profissionalId === u.id;
+}

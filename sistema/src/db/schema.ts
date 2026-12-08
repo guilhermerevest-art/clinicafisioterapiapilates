@@ -163,3 +163,47 @@ export const tentativasLogin = pgTable(
   },
   (t) => [index("tentativas_login_chave_idx").on(t.chave, t.criadaEm)],
 );
+
+export const pacotes = pgTable(
+  "pacotes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    sessoes: integer("sessoes").notNull(),
+    valorCentavos: integer("valor_centavos").notNull(),
+    inicio: date("inicio").notNull(),
+    validoAte: date("valido_ate"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("pacotes_sessoes_check", sql`${t.sessoes} > 0`),
+    check("pacotes_valor_check", sql`${t.valorCentavos} >= 0`),
+    check("pacotes_validade_check", sql`${t.validoAte} IS NULL OR ${t.validoAte} >= ${t.inicio}`),
+  ],
+);
+
+// inicio/fim "HH:MM". Só atendimento realizado ou faltou fica ligado a pacote.
+export const atendimentos = pgTable(
+  "atendimentos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    data: date("data").notNull(),
+    inicio: text("inicio").notNull(),
+    fim: text("fim").notNull(),
+    tipo: text("tipo").notNull(),
+    status: text("status").notNull().default("agendado"),
+    pacoteId: uuid("pacote_id").references(() => pacotes.id),
+    observacao: text("observacao"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("atendimentos_tipo_check", sql`${t.tipo} IN ('consulta','sessao')`),
+    check("atendimentos_status_check", sql`${t.status} IN ('agendado','confirmado','realizado','faltou','cancelado')`),
+    check("atendimentos_fim_check", sql`${t.fim} > ${t.inicio}`),
+    check("atendimentos_pacote_check", sql`${t.pacoteId} IS NULL OR ${t.status} IN ('realizado','faltou')`),
+    index("atendimentos_profissional_data_idx").on(t.profissionalId, t.data),
+    index("atendimentos_pacote_idx").on(t.pacoteId),
+  ],
+);

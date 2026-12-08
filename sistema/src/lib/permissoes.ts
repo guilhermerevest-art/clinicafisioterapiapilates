@@ -6,11 +6,14 @@ export type Acao =
   | "prontuario:ver"
   | "financeiro:ver"
   | "turmas:ver"
-  | "turmas:gerenciar";
+  | "turmas:gerenciar"
+  | "agenda:ver"
+  | "agenda:todas"
+  | "pacotes:gerenciar";
 
 const MATRIZ: Record<Papel, "todas" | Acao[]> = {
   admin: "todas",
-  fisioterapeuta: ["clientes:ver", "clientes:editar", "prontuario:ver"],
+  fisioterapeuta: ["clientes:ver", "clientes:editar", "prontuario:ver", "agenda:ver"],
   professora: ["clientes:ver", "turmas:ver"],
 };
 
