@@ -1,6 +1,164 @@
-import { redirect } from "next/navigation";
+import Link from "next/link";
+import { Suspense } from "react";
+import { exigirPermissao } from "@/auth";
+import { db } from "@/db";
+import { gradeDaSemana, type CelulaGrade } from "@/lib/aulas";
+import { dataBR, dataReal, hojeISO, segundaDaSemana, somarDias } from "@/lib/datas";
+import { ROTULO_DIA } from "@/lib/dias";
+import { pode } from "@/lib/permissoes";
 
-// Provisório: a grade semanal (Task 8) substitui esta página.
-export default function Turmas() {
-  redirect("/turmas/lista");
+type Busca = { semana?: string; dia?: string };
+
+const hm = (t: string) => t.slice(0, 5);
+const linkAula = (c: CelulaGrade) => `/turmas/aula/${c.horarioId}/${c.data}`;
+const botaoSec = "inline-flex min-h-11 items-center rounded border border-tinta/30 px-4 py-2 text-sm hover:bg-tinta/5";
+
+function Ocupacao({ c }: { c: CelulaGrade }) {
+  return (
+    <span className="whitespace-nowrap">
+      {c.ocupadas}/{c.capacidade}
+      {c.cheia && <strong className="ml-1 text-xs uppercase">cheia</strong>}
+    </span>
+  );
+}
+
+async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
+  const eu = await exigirPermissao("turmas:ver");
+  const { semana: s, dia: d } = await searchParams;
+  const hoje = hojeISO();
+  const semana = segundaDaSemana(s && dataReal(s) ? s : hoje);
+  // Professora "pura" vê só as turmas dela; nunca passar id vazio (o filtro abriria).
+  const celulas = await gradeDaSemana(db, semana, pode(eu.papeis, "turmas:gerenciar") ? {} : { professoraId: eu.id });
+
+  const dias = [1, 2, 3, 4, 5, ...(celulas.some((c) => c.diaSemana === 6) ? [6] : [])];
+  const dataDo = (n: number) => somarDias(semana, n - 1);
+  const naSemana = (x: string) => dias.some((n) => dataDo(n) === x);
+  const dia = d && dataReal(d) && naSemana(d) ? d : naSemana(hoje) ? hoje : semana;
+  const faixas = [...new Set(celulas.map((c) => `${hm(c.inicio)}–${hm(c.fim)}`))];
+  const faixa = (c: CelulaGrade) => `${hm(c.inicio)}–${hm(c.fim)}`;
+
+  return (
+    <>
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Link href={`/turmas?semana=${somarDias(semana, -7)}`} aria-label="Semana anterior" className={botaoSec}>‹</Link>
+        <Link href="/turmas" className={botaoSec}>Hoje</Link>
+        <Link href={`/turmas?semana=${somarDias(semana, 7)}`} aria-label="Próxima semana" className={botaoSec}>›</Link>
+        <span className="text-sm text-tinta/70">
+          {dataBR(semana)} a {dataBR(dataDo(dias[dias.length - 1]))}
+        </span>
+      </div>
+
+      {celulas.length === 0 ? (
+        <p className="mt-6 text-sm text-tinta/70">Nenhuma aula nesta semana.</p>
+      ) : (
+        <>
+          {/* Celular: chips dos dias + cartões do dia escolhido. */}
+          <div className="md:hidden">
+            <nav aria-label="Dias da semana" className={`mt-4 grid gap-1 ${dias.length === 6 ? "grid-cols-6" : "grid-cols-5"}`}>
+              {dias.map((n) => (
+                <Link
+                  key={n}
+                  href={`/turmas?semana=${semana}&dia=${dataDo(n)}`}
+                  aria-current={dataDo(n) === dia ? "date" : undefined}
+                  className={`flex min-h-11 flex-col items-center justify-center rounded border text-xs ${
+                    dataDo(n) === dia ? "border-dourado bg-dourado text-white" : "border-tinta/20 bg-white"
+                  }`}
+                >
+                  <span className="font-medium">{ROTULO_DIA[n]}</span>
+                  <span>{dataDo(n).slice(8)}</span>
+                </Link>
+              ))}
+            </nav>
+            <ul className="mt-4 flex flex-col gap-2">
+              {celulas.filter((c) => c.data === dia).map((c) => (
+                <li key={c.horarioId}>
+                  <Link
+                    href={linkAula(c)}
+                    className={`flex min-h-11 items-center justify-between gap-3 rounded border px-4 py-3 ${
+                      c.cheia ? "border-escuro bg-escuro text-white" : "border-tinta/10 bg-white hover:bg-fundo"
+                    }`}
+                  >
+                    <span className="flex flex-col">
+                      <span className="font-medium">{faixa(c)}</span>
+                      <span className="text-sm">{c.turmaNome}</span>
+                    </span>
+                    <Ocupacao c={c} />
+                  </Link>
+                </li>
+              ))}
+              {!celulas.some((c) => c.data === dia) && <li className="text-sm text-tinta/70">Nenhuma aula neste dia.</li>}
+            </ul>
+          </div>
+
+          {/* md+: tabela faixa de horário × dia. */}
+          <div className="mt-6 hidden overflow-x-auto md:block">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr>
+                  <th className="p-2 text-left font-medium text-tinta/70">Horário</th>
+                  {dias.map((n) => (
+                    <th key={n} className={`p-2 text-left font-medium ${dataDo(n) === hoje ? "text-dourado" : ""}`}>
+                      {ROTULO_DIA[n]} {dataDo(n).slice(8)}/{dataDo(n).slice(5, 7)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {faixas.map((f) => (
+                  <tr key={f} className="border-t border-tinta/10">
+                    <th className="whitespace-nowrap p-2 text-left font-medium">{f}</th>
+                    {dias.map((n) => (
+                      <td key={n} className="p-1 align-top">
+                        {celulas
+                          .filter((c) => c.diaSemana === n && faixa(c) === f)
+                          .map((c) => (
+                            <Link
+                              key={c.horarioId}
+                              href={linkAula(c)}
+                              className={`mb-1 flex min-h-11 items-center justify-between gap-2 rounded border px-2 py-1 ${
+                                c.cheia ? "border-escuro bg-escuro text-white" : "border-tinta/10 bg-white hover:bg-fundo"
+                              }`}
+                            >
+                              <span>{c.turmaNome}</span>
+                              <Ocupacao c={c} />
+                            </Link>
+                          ))}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+async function LinksAdmin() {
+  const eu = await exigirPermissao("turmas:ver");
+  if (!pode(eu.papeis, "turmas:gerenciar")) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Link href="/turmas/lista" className={botaoSec}>Gerenciar turmas</Link>
+      <Link href="/turmas/reposicoes" className={botaoSec}>Reposições</Link>
+    </div>
+  );
+}
+
+export default function Turmas({ searchParams }: PageProps<"/turmas">) {
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-marca text-3xl">Pilates</h1>
+        <Suspense>
+          <LinksAdmin />
+        </Suspense>
+      </div>
+      <Suspense>
+        <Grade searchParams={searchParams as Promise<Busca>} />
+      </Suspense>
+    </>
+  );
 }

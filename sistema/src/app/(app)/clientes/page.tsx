@@ -7,9 +7,11 @@ import { pode } from "@/lib/permissoes";
 import { formatarTelefone } from "@/lib/texto";
 
 async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; inativos?: string }> }) {
-  await exigirPermissao("clientes:ver");
+  const eu = await exigirPermissao("clientes:ver");
   const { q = "", inativos } = await searchParams;
-  const lista = await buscarClientes(db, { busca: q, incluirInativos: inativos === "1" });
+  // Professora (sem clientes:editar) só vê as próprias alunas; nunca passar id vazio.
+  const professoraId = pode(eu.papeis, "clientes:editar") ? undefined : eu.id;
+  const lista = await buscarClientes(db, { busca: q, incluirInativos: inativos === "1", professoraId });
   return (
     <>
       <form className="mt-6 flex flex-wrap items-center gap-3">

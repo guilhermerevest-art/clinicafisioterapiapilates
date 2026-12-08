@@ -21,3 +21,13 @@ export function somarDias(data: string, n: number): string {
 export const segundaDaSemana = (data: string) => somarDias(data, 1 - diaDaSemana(data));
 
 export const dataISO = (msg: string) => z.string({ error: msg }).refine(dataReal, msg);
+
+const fmtSemana = new Intl.DateTimeFormat("pt-BR", { weekday: "long", timeZone: "UTC" });
+const fmtDiaMes = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+
+/** "quarta, 09/12" */
+export const dataPorExtenso = (data: string) =>
+  `${fmtSemana.format(utc(data)).replace("-feira", "")}, ${fmtDiaMes.format(utc(data))}`;
+
+/** "09/12/2026" */
+export const dataBR = (data: string) => data.split("-").reverse().join("/");

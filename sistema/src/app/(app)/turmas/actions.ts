@@ -1,13 +1,24 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
+import { marcarPresenca } from "@/lib/aulas";
+import { definirValidadeReposicao } from "@/lib/configuracoes";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 import { alterarFormaPagamento, encerrarMatricula, matricular } from "@/lib/matriculas";
-import { adicionarHorario, criarTurma, definirTurmaAtiva, editarTurma, removerHorario } from "@/lib/turmas";
+import { desfazerEncaixe, encaixarReposicao } from "@/lib/reposicoes";
+import {
+  adicionarHorario,
+  buscarHorario,
+  criarTurma,
+  definirTurmaAtiva,
+  editarTurma,
+  podeAcessarTurma,
+  removerHorario,
+} from "@/lib/turmas";
 
 export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
 
@@ -34,6 +45,22 @@ const CONHECIDAS = new Set([
   "Data de início inválida",
   "Data de fim inválida",
   "Matrícula não encontrada",
+  // aulas.ts, reposicoes.ts e configuracoes.ts
+  "Data não corresponde ao horário",
+  "Status inválido",
+  "Aluna não está nesta aula",
+  "Não dá para marcar presença em aula futura",
+  "Reposição não gera nova reposição",
+  "Reposição já usada; desfaça o encaixe antes",
+  "Crédito não encontrado",
+  "Crédito já usado",
+  "Escolha uma data a partir de hoje",
+  "Crédito vencido nessa data",
+  "Reposição deve ser em outra turma",
+  "Aluna já está nesta aula",
+  "Sem vaga nesta aula",
+  "Reposição já tem presença marcada",
+  "Validade inválida",
 ]);
 
 const msg = (e: unknown) => {
@@ -42,15 +69,16 @@ const msg = (e: unknown) => {
   return "Erro inesperado. Tente novamente.";
 };
 
-// Roda a operação, devolve erro como Estado e atualiza a ficha da turma.
-async function rodar(turmaId: string, f: FormData | null, op: () => Promise<unknown>): Promise<Estado> {
+// Roda a operação, devolve erro como Estado e atualiza a página dada, a lista e a grade.
+async function rodar(caminho: string, f: FormData | null, op: () => Promise<unknown>): Promise<Estado> {
   try {
     await op();
   } catch (e) {
     return { erro: msg(e), ...(f && { valores: valoresDe(f), k: Date.now() }) };
   }
-  revalidatePath(`/turmas/${turmaId}`);
+  revalidatePath(caminho);
   revalidatePath("/turmas/lista");
+  revalidatePath("/turmas");
   return {};
 }
 
@@ -73,39 +101,77 @@ export async function criarTurmaAction(_: Estado, f: FormData): Promise<Estado> 
 
 export async function editarTurmaAction(id: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(id, f, () => editarTurma(db, id, dadosTurma(f)));
+  return rodar(`/turmas/${id}`, f, () => editarTurma(db, id, dadosTurma(f)));
 }
 
 export async function turmaAtivaAction(id: string, ativa: boolean): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(id, null, () => definirTurmaAtiva(db, id, ativa));
+  return rodar(`/turmas/${id}`, null, () => definirTurmaAtiva(db, id, ativa));
 }
 
 export async function adicionarHorarioAction(turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(turmaId, f, () =>
+  return rodar(`/turmas/${turmaId}`, f, () =>
     adicionarHorario(db, turmaId, { diaSemana: txt(f, "diaSemana"), inicio: txt(f, "inicio"), fim: txt(f, "fim") }),
   );
 }
 
 export async function removerHorarioAction(horarioId: string, turmaId: string): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(turmaId, null, () => removerHorario(db, horarioId));
+  return rodar(`/turmas/${turmaId}`, null, () => removerHorario(db, horarioId));
 }
 
 export async function matricularAction(turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(turmaId, f, () =>
+  return rodar(`/turmas/${turmaId}`, f, () =>
     matricular(db, { clienteId: txt(f, "clienteId"), turmaId, inicio: txt(f, "inicio"), formaPagamento: txt(f, "formaPagamento") }),
   );
 }
 
 export async function encerrarMatriculaAction(id: string, turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(turmaId, f, () => encerrarMatricula(db, id, txt(f, "fim")));
+  return rodar(`/turmas/${turmaId}`, f, () => encerrarMatricula(db, id, txt(f, "fim")));
 }
 
 export async function formaAction(id: string, turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
-  return rodar(turmaId, f, () => alterarFormaPagamento(db, id, txt(f, "formaPagamento")));
+  return rodar(`/turmas/${turmaId}`, f, () => alterarFormaPagamento(db, id, txt(f, "formaPagamento")));
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const caminhoAula = (horarioId: string, data: string) => `/turmas/aula/${horarioId}/${data}`;
+
+// Estado vem por último: os quatro primeiros chegam pelo bind de cada botão.
+export async function presencaAction(horarioId: string, data: string, clienteId: string, status: string): Promise<Estado> {
+  const eu = await exigirPermissao("turmas:ver");
+  const h = UUID.test(horarioId) ? await buscarHorario(db, horarioId) : null;
+  if (!h) return { erro: "Horário não encontrado" };
+  if (!podeAcessarTurma(eu, h.turma)) forbidden();
+  if (!UUID.test(clienteId)) return { erro: "Aluna não está nesta aula" };
+  return rodar(caminhoAula(horarioId, data), null, () =>
+    marcarPresenca(db, { horarioId, data, clienteId, status, registradoPor: eu.id }),
+  );
+}
+
+export async function encaixarAction(horarioId: string, data: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  const reposicaoId = txt(f, "reposicaoId");
+  if (!UUID.test(horarioId)) return { erro: "Horário não encontrado" };
+  if (!UUID.test(reposicaoId)) return { erro: "Crédito não encontrado" };
+  const r = await rodar(caminhoAula(horarioId, data), f, () => encaixarReposicao(db, { reposicaoId, horarioId, data }));
+  revalidatePath("/turmas/reposicoes");
+  return r;
+}
+
+export async function desfazerEncaixeAction(reposicaoId: string, horarioId: string, data: string): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  if (!UUID.test(reposicaoId)) return { erro: "Crédito não encontrado" };
+  const r = await rodar(caminhoAula(horarioId, data), null, () => desfazerEncaixe(db, reposicaoId));
+  revalidatePath("/turmas/reposicoes");
+  return r;
+}
+
+export async function validadeAction(_: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  return rodar("/turmas/reposicoes", f, () => definirValidadeReposicao(db, txt(f, "dias")));
 }

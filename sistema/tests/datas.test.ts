@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { dataReal, diaDaSemana, segundaDaSemana, somarDias } from "@/lib/datas";
+import { dataBR, dataPorExtenso, dataReal, diaDaSemana, segundaDaSemana, somarDias } from "@/lib/datas";
 
 test("dia da semana", () => {
   expect(diaDaSemana("2026-12-07")).toBe(1); // segunda
@@ -18,4 +18,9 @@ test("dataReal", () => {
   expect(dataReal("2026-02-29")).toBe(false);
   expect(dataReal("2028-02-29")).toBe(true);
   expect(dataReal("2026-1-01")).toBe(false);
+});
+test("datas por extenso", () => {
+  expect(dataPorExtenso("2026-12-09")).toBe("quarta, 09/12");
+  expect(dataPorExtenso("2026-12-13")).toBe("domingo, 13/12");
+  expect(dataBR("2026-12-09")).toBe("09/12/2026");
 });

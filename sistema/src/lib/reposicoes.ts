@@ -10,6 +10,7 @@ export type Credito = {
   clienteId: string;
   nome: string;
   turmaOrigem: string;
+  turmaOrigemId: string;
   dataFalta: string;
   validaAte: string;
 };
@@ -21,6 +22,7 @@ export async function creditosEmAberto(db: Db, opts?: { data?: string }): Promis
       clienteId: reposicoes.clienteId,
       nome: clientes.nome,
       turmaOrigem: turmas.nome,
+      turmaOrigemId: turmas.id,
       dataFalta: aulas.data,
       validaAte: reposicoes.validaAte,
     })

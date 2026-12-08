@@ -174,3 +174,36 @@ export function BotaoAcao({ action, rotulo }: { action: (e: Estado) => Promise<E
     </form>
   );
 }
+
+export function FormEncaixe({ action, creditos }: { action: Acao; creditos: { id: string; rotulo: string }[] }) {
+  const { estado, formAction, pendente, t } = useForm(action);
+  return (
+    <form key={estado.k ?? 0} action={formAction} className="mt-4 flex max-w-md flex-col gap-3">
+      <Erro erro={estado.erro} />
+      <label className="flex flex-col gap-1 text-sm">
+        Aluna com reposição
+        <select name="reposicaoId" required defaultValue={t("reposicaoId", "")} className={campo}>
+          <option value="" disabled>Escolha…</option>
+          {creditos.map((c) => (
+            <option key={c.id} value={c.id}>{c.rotulo}</option>
+          ))}
+        </select>
+      </label>
+      <button type="submit" disabled={pendente} className={botao}>Encaixar</button>
+    </form>
+  );
+}
+
+export function FormValidade({ action, dias }: { action: Acao; dias: number }) {
+  const { estado, formAction, pendente, t } = useForm(action);
+  return (
+    <form key={estado.k ?? 0} action={formAction} className="mt-4 flex max-w-md flex-col gap-3">
+      <Erro erro={estado.erro} />
+      <label className="flex flex-col gap-1 text-sm">
+        Validade do crédito (dias após a falta)
+        <input name="dias" type="number" inputMode="numeric" min={1} max={365} required defaultValue={t("dias", String(dias))} className={campo} />
+      </label>
+      <button type="submit" disabled={pendente} className={botao}>Salvar</button>
+    </form>
+  );
+}
