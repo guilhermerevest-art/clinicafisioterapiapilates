@@ -3,11 +3,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
-import { buscarCliente, clienteDaProfessora } from "@/lib/clientes";
+import { buscarCliente, podeVerCliente } from "@/lib/clientes";
 import { dataBR, hojeISO } from "@/lib/datas";
 import { NOME_DIA } from "@/lib/dias";
 import { horariosDaAluna, ROTULO_FORMA } from "@/lib/matriculas";
-import { pode } from "@/lib/permissoes";
 import { Marca } from "@/app/marca";
 import { BotaoImprimir } from "./imprimir";
 
@@ -17,7 +16,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const eu = await exigirPermissao("clientes:ver");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  if (!pode(eu.papeis, "clientes:editar") && !(await clienteDaProfessora(db, id, eu.id))) notFound();
+  if (!(await podeVerCliente(db, eu, id))) notFound();
   const c = await buscarCliente(db, id);
   if (!c) notFound();
   const hoje = hojeISO();

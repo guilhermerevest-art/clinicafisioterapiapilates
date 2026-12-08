@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, integer, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -152,4 +152,14 @@ export const listaEspera = pgTable(
     uniqueIndex("lista_espera_ativa_unique").on(t.clienteId, t.turmaId).where(sql`saiu_em IS NULL`),
     check("lista_espera_motivo_check", sql`${t.motivoSaida} IS NULL OR ${t.motivoSaida} IN ('matriculada','desistiu')`),
   ],
+);
+
+export const tentativasLogin = pgTable(
+  "tentativas_login",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    chave: text("chave").notNull(),
+    criadaEm: timestamp("criada_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("tentativas_login_chave_idx").on(t.chave, t.criadaEm)],
 );

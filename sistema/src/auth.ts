@@ -1,10 +1,15 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { forbidden, redirect } from "next/navigation";
 import { cache } from "react";
 import { db } from "@/db";
 import { pode, type Acao } from "@/lib/permissoes";
-import { autenticar, usuarioDaSessao, type UsuarioPublico } from "@/lib/usuarios";
+import { autenticarComLimite, ipDaRequisicao } from "@/lib/tentativas-login";
+import { usuarioDaSessao, type UsuarioPublico } from "@/lib/usuarios";
+
+class LoginBloqueado extends CredentialsSignin {
+  code = "bloqueado";
+}
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
@@ -12,10 +17,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     Credentials({
       credentials: { email: {}, senha: {} },
-      async authorize(c) {
+      async authorize(c, req) {
         if (typeof c?.email !== "string" || typeof c?.senha !== "string") return null;
-        const u = await autenticar(db, c.email, c.senha);
-        return u ? { id: u.id } : null;
+        const r = await autenticarComLimite(db, c.email, c.senha, ipDaRequisicao(req.headers));
+        if (r === "bloqueado") throw new LoginBloqueado();
+        return r ? { id: r.id } : null;
       },
     }),
   ],

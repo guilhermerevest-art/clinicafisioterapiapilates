@@ -5,6 +5,7 @@ import { aulas, clientes, matriculas, reposicoes, turmaHorarios, turmas } from "
 import { cpfValido, normalizarTelefone, semAcento } from "./texto";
 import { violacaoUnica } from "./erros-db";
 import { dataReal, hojeISO } from "./datas";
+import { pode, type Papel } from "./permissoes";
 
 export const TERMO_VERSAO = "2026-12";
 
@@ -164,6 +165,13 @@ export async function clienteDaProfessora(db: Db, clienteId: string, professoraI
     .from(clientes)
     .where(and(eq(clientes.id, clienteId), daProfessora(professoraId)));
   return r.length > 0;
+}
+
+// Regra única de acesso à ficha e à foto: quem edita vê todos; professora só as próprias alunas.
+export async function podeVerCliente(db: Db, usuario: { id: string; papeis: Papel[] }, clienteId: string): Promise<boolean> {
+  if (!pode(usuario.papeis, "clientes:ver")) return false;
+  if (pode(usuario.papeis, "clientes:editar")) return true;
+  return clienteDaProfessora(db, clienteId, usuario.id);
 }
 
 export async function buscarClientes(
