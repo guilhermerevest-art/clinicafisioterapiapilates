@@ -63,6 +63,13 @@ test("20 falhas do mesmo IP bloqueiam qualquer e-mail desse IP", async () => {
   expect(await autenticarComLimite(db, "rute@clinica.com", "segredo123", "10.0.0.8", min(1))).toMatchObject({ email: "rute@clinica.com" });
 });
 
+test("login certo não apaga as falhas anteriores do IP", async () => {
+  for (let i = 0; i < 19; i++) await autenticarComLimite(db, `outro${i}@x.com`, "x", "10.0.0.10", t0);
+  expect(await autenticarComLimite(db, "rute@clinica.com", "segredo123", "10.0.0.10", min(1))).toMatchObject({ email: "rute@clinica.com" });
+  expect(await autenticarComLimite(db, "outro@x.com", "x", "10.0.0.10", min(2))).toBeNull();
+  expect(await autenticarComLimite(db, "rute@clinica.com", "segredo123", "10.0.0.10", min(3))).toBe("bloqueado");
+});
+
 test("falhas com mais de 15 minutos são apagadas", async () => {
   await autenticarComLimite(db, "a@x.com", "x", "10.0.0.9", t0);
   await autenticarComLimite(db, "b@x.com", "x", "10.0.0.9", min(16));
