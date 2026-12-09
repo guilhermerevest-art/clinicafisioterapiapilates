@@ -37,6 +37,20 @@ export function FormPacote({ action, hoje }: { action: (e: Estado, f: FormData) 
         Validade (opcional)
         <input name="validoAte" type="date" defaultValue={t("validoAte")} className="entrada" />
       </label>
+      <label className="campo">
+        Cobrança
+        <select name="parcelas" defaultValue={t("parcelas", "1")} className="entrada">
+          <option value="">Não gerar cobrança</option>
+          <option value="1">À vista</option>
+          {[2, 3, 4, 5, 6, 10, 12].map((n) => (
+            <option key={n} value={n}>{n} parcelas mensais</option>
+          ))}
+        </select>
+      </label>
+      <label className="campo">
+        1º vencimento
+        <input name="primeiroVencimento" type="date" defaultValue={t("primeiroVencimento", hoje)} className="entrada" />
+      </label>
       <button type="submit" disabled={pendente} className="btn-primario">
         Criar pacote
       </button>

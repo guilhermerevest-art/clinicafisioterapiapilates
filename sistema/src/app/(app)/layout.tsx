@@ -10,6 +10,7 @@ async function Shell({ children }: { children: React.ReactNode }) {
     { href: "/clientes", rotulo: "Clientes", icone: "clientes" as const },
     ...(pode(usuario.papeis, "turmas:ver") ? [{ href: "/turmas", rotulo: "Pilates", icone: "pilates" as const }] : []),
     ...(pode(usuario.papeis, "agenda:ver") ? [{ href: "/agenda", rotulo: "Agenda", icone: "agenda" as const }] : []),
+    ...(pode(usuario.papeis, "financeiro:ver") ? [{ href: "/financeiro", rotulo: "Financeiro", icone: "financeiro" as const }] : []),
     ...(pode(usuario.papeis, "usuarios:gerenciar")
       ? [{ href: "/usuarios", rotulo: "Usuários", icone: "usuarios" as const }]
       : []),

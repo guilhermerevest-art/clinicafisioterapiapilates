@@ -114,7 +114,7 @@ export async function criarPacoteAction(clienteId: string, _: Estado, f: FormDat
       valor: txt(f, "valor"),
       inicio: txt(f, "inicio"),
       validoAte: txt(f, "validoAte") || undefined,
-    });
+    }, txt(f, "parcelas") ? { parcelas: txt(f, "parcelas"), primeiroVencimento: txt(f, "primeiroVencimento") } : undefined);
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }

@@ -5,6 +5,7 @@ import { atendimentos, clientes, registrosProntuario, turmaHorarios, turmas, usu
 import { faltaSemAvisoDesconta } from "./configuracoes";
 import { dataISO, diaDaSemana, hojeISO, minutos, paraHHMM } from "./datas";
 import { pacoteParaDebito } from "./pacotes";
+import { sincronizarCobrancaDoAtendimento } from "./planos";
 import { semAula } from "./feriados";
 import { pode, type Papel } from "./permissoes";
 import { travarUsuarios, type Tx } from "./travas";
@@ -192,6 +193,7 @@ export async function mudarStatusAtendimento(db: Db, id: string, status: unknown
       await conflita(tx, a.profissionalId, a.data, a.inicio, a.fim, id);
     }
     await tx.update(atendimentos).set({ status: s, pacoteId }).where(eq(atendimentos.id, id));
+    await sincronizarCobrancaDoAtendimento(tx, id);
   });
 }
 

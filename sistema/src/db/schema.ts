@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, pgTable, primaryKey, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -34,6 +34,7 @@ export const clientes = pgTable("clientes", {
   // Foto para reconhecimento na recepção; listas nunca selecionam esta coluna (ver lib/clientes.ts).
   foto: bytea("foto"),
   fotoEm: timestamp("foto_em", { withTimezone: true }),
+  asaasClienteId: text("asaas_cliente_id").unique(),
 });
 
 export const turmas = pgTable(
@@ -274,3 +275,154 @@ export const acessosProntuario = pgTable(
   },
   (t) => [index("acessos_prontuario_em_idx").on(t.em), index("acessos_prontuario_cliente_idx").on(t.clienteId, t.em)],
 );
+
+// ---------- Financeiro (etapa 5a) ----------
+
+// Catálogo. Mudar o preço daqui não muda plano já contratado (o valor fica em planos_cliente).
+// avulso: servico = consulta | sessao (preço do atendimento avulso de fisio) | aula | outro.
+export const planos = pgTable(
+  "planos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nome: text("nome").notNull(),
+    tipo: text("tipo").notNull(),
+    valorCentavos: integer("valor_centavos").notNull(),
+    vezesSemana: smallint("vezes_semana"),
+    sessoes: integer("sessoes"),
+    validadeDias: integer("validade_dias"),
+    servico: text("servico"),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("planos_tipo_check", sql`${t.tipo} IN ('mensalidade_pilates','pacote_fisio','avulso')`),
+    check("planos_valor_check", sql`${t.valorCentavos} >= 0`),
+    check("planos_servico_check", sql`${t.servico} IS NULL OR ${t.servico} IN ('consulta','sessao','aula','outro')`),
+  ],
+);
+
+// Plano de mensalidade contratado. Um ativo/pausado por aluna (índice parcial).
+export const planosCliente = pgTable(
+  "planos_cliente",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    planoId: uuid("plano_id").notNull().references(() => planos.id),
+    inicio: date("inicio").notNull(),
+    fim: date("fim"),
+    valorCentavos: integer("valor_centavos").notNull(),
+    motivoValor: text("motivo_valor"),
+    diaVencimento: smallint("dia_vencimento").notNull(),
+    formaPilates: text("forma_pilates").notNull().default("mensalidade"),
+    formaPrevista: text("forma_prevista"),
+    maxCobrancas: integer("max_cobrancas"),
+    status: text("status").notNull().default("ativo"),
+    motivoCancelamento: text("motivo_cancelamento"),
+    asaasAssinaturaId: text("asaas_assinatura_id").unique(),
+    asaasTipo: text("asaas_tipo"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("planos_cliente_status_check", sql`${t.status} IN ('ativo','pausado','cancelado','encerrado')`),
+    check("planos_cliente_forma_check", sql`${t.formaPilates} IN ('mensalidade','gympass','totalpass')`),
+    check("planos_cliente_dia_check", sql`${t.diaVencimento} BETWEEN 1 AND 28`),
+    check("planos_cliente_valor_check", sql`${t.valorCentavos} >= 0`),
+    check("planos_cliente_fim_check", sql`${t.fim} IS NULL OR ${t.fim} >= ${t.inicio}`),
+    check("planos_cliente_asaas_check", sql`${t.asaasTipo} IS NULL OR ${t.asaasTipo} IN ('CREDIT_CARD','PIX','BOLETO','UNDEFINED')`),
+    uniqueIndex("planos_cliente_vigente_unique").on(t.clienteId).where(sql`status IN ('ativo','pausado')`),
+  ],
+);
+
+export const pausasPlano = pgTable(
+  "pausas_plano",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planoClienteId: uuid("plano_cliente_id").notNull().references(() => planosCliente.id),
+    inicio: date("inicio").notNull(),
+    fim: date("fim").notNull(),
+    motivo: text("motivo").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("pausas_plano_fim_check", sql`${t.fim} >= ${t.inicio}`)],
+);
+
+// Status (em aberto, parcial, pago) é calculado pelos pagamentos não estornados; só o cancelamento é guardado.
+export const cobrancas = pgTable(
+  "cobrancas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    descricao: text("descricao").notNull(),
+    origem: text("origem").notNull(),
+    centroCusto: text("centro_custo").notNull().default("geral"),
+    planoClienteId: uuid("plano_cliente_id").references(() => planosCliente.id),
+    competencia: date("competencia"),
+    pacoteId: uuid("pacote_id").references(() => pacotes.id),
+    parcela: smallint("parcela"),
+    atendimentoId: uuid("atendimento_id").references(() => atendimentos.id).unique(),
+    valorCentavos: integer("valor_centavos").notNull(),
+    descontoCentavos: integer("desconto_centavos").notNull().default(0),
+    vencimento: date("vencimento").notNull(),
+    observacao: text("observacao"),
+    canceladaEm: timestamp("cancelada_em", { withTimezone: true }),
+    motivoCancelamento: text("motivo_cancelamento"),
+    asaasPagamentoId: text("asaas_pagamento_id").unique(),
+    asaasLink: text("asaas_link"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("cobrancas_origem_check", sql`${t.origem} IN ('mensalidade','pacote','atendimento','manual')`),
+    check("cobrancas_centro_check", sql`${t.centroCusto} IN ('pilates','fisio','geral')`),
+    check("cobrancas_valor_check", sql`${t.valorCentavos} > 0 AND ${t.descontoCentavos} >= 0 AND ${t.descontoCentavos} < ${t.valorCentavos}`),
+    check("cobrancas_cancelada_check", sql`(${t.canceladaEm} IS NULL) = (${t.motivoCancelamento} IS NULL)`),
+    unique("cobrancas_plano_competencia_unique").on(t.planoClienteId, t.competencia),
+    unique("cobrancas_pacote_parcela_unique").on(t.pacoteId, t.parcela),
+    index("cobrancas_cliente_idx").on(t.clienteId),
+    index("cobrancas_vencimento_idx").on(t.vencimento),
+  ],
+);
+
+// Recebimento. Estorno marca o pagamento (nada é apagado); pagamento estornado deixa de quitar.
+export const pagamentos = pgTable(
+  "pagamentos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    valorCentavos: integer("valor_centavos").notNull(),
+    data: date("data").notNull(),
+    forma: text("forma").notNull(),
+    observacao: text("observacao"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    asaasPagamentoId: text("asaas_pagamento_id").unique(),
+    estornadoEm: timestamp("estornado_em", { withTimezone: true }),
+    motivoEstorno: text("motivo_estorno"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("pagamentos_valor_check", sql`${t.valorCentavos} > 0`),
+    check("pagamentos_forma_check", sql`${t.forma} IN ('dinheiro','pix','cartao_debito','cartao_credito','transferencia','boleto')`),
+    check("pagamentos_estorno_check", sql`(${t.estornadoEm} IS NULL) = (${t.motivoEstorno} IS NULL)`),
+    index("pagamentos_data_idx").on(t.data),
+  ],
+);
+
+export const pagamentoCobrancas = pgTable(
+  "pagamento_cobrancas",
+  {
+    pagamentoId: uuid("pagamento_id").notNull().references(() => pagamentos.id),
+    cobrancaId: uuid("cobranca_id").notNull().references(() => cobrancas.id),
+    valorCentavos: integer("valor_centavos").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pagamentoId, t.cobrancaId] }),
+    check("pagamento_cobrancas_valor_check", sql`${t.valorCentavos} > 0`),
+    index("pagamento_cobrancas_cobranca_idx").on(t.cobrancaId),
+  ],
+);
+
+// Webhook do Asaas: entrega pelo menos uma vez; o id do evento garante que cada um é tratado uma vez só.
+export const eventosAsaas = pgTable("eventos_asaas", {
+  id: text("id").primaryKey(),
+  evento: text("evento").notNull(),
+  recebidoEm: timestamp("recebido_em", { withTimezone: true }).notNull().defaultNow(),
+});

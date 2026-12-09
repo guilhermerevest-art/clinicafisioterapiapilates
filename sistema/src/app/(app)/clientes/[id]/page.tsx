@@ -53,6 +53,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
               Prontuário
             </Link>
           )}
+          {pode(eu.papeis, "financeiro:ver") && (
+            <Link href={`/clientes/${id}/financeiro`} className="link">
+              Financeiro
+            </Link>
+          )}
           <Link href={`/clientes/${id}/horarios`} className="link">
             Cartão de horários
           </Link>
