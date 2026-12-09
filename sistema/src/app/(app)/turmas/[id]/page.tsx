@@ -51,24 +51,26 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const livres = clientes.filter((c) => !ocupadas.has(c.id)).map((c) => ({ id: c.id, nome: c.nome }));
   // Professora atual pode ter sido desativada: mantém no select para não trocar sem querer.
   if (!professoras.some((p) => p.id === t.professoraId)) professoras.push({ id: t.professoraId, nome: t.professoraNome });
-  const h2 = "font-marca text-2xl";
+  const h2 = "subtitulo";
   return (
     <>
-      <h1 className="font-marca text-3xl">
+      <h1 className="titulo">
         {t.nome}
-        {!t.ativa && <span className="ml-2 text-base text-tinta/60">(inativa)</span>}
+        {!t.ativa && <span className="selo selo-neutro ml-2 align-middle">(inativa)</span>}
       </h1>
-      <FormTurma
-        action={editarTurmaAction.bind(null, id)}
-        professoras={professoras}
-        inicial={{ nome: t.nome, professoraId: t.professoraId, capacidade: t.capacidade }}
-      />
+      <div className="cartao mt-6 max-w-md p-4 sm:p-6">
+        <FormTurma
+          action={editarTurmaAction.bind(null, id)}
+          professoras={professoras}
+          inicial={{ nome: t.nome, professoraId: t.professoraId, capacidade: t.capacidade }}
+        />
+      </div>
 
       <h2 className={`${h2} mt-10`}>Horários</h2>
       {t.horarios.length === 0 ? (
-        <p className="mt-3 text-sm text-tinta/70">Nenhum horário.</p>
+        <p className="vazio mt-3 max-w-md">Nenhum horário.</p>
       ) : (
-        <ul className="mt-3 flex max-w-md flex-col divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
+        <ul className="lista mt-3 max-w-md">
           {t.horarios.map((h) => (
             <li key={h.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <span>
@@ -85,16 +87,16 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         Alunas ({t.matriculadas}/{t.capacidade})
       </h2>
       {matriculas.length === 0 ? (
-        <p className="mt-3 text-sm text-tinta/70">Nenhuma aluna matriculada.</p>
+        <p className="vazio mt-3 max-w-md">Nenhuma aluna matriculada.</p>
       ) : (
-        <ul className="mt-3 flex max-w-md flex-col divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
+        <ul className="lista mt-3 max-w-md">
           {matriculas.map((m) => (
             <li key={m.id} className="flex flex-col gap-3 px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-2">
-                <Link href={`/clientes/${m.clienteId}`} className="flex min-h-11 items-center font-medium underline">
+                <Link href={`/clientes/${m.clienteId}`} className="link">
                   {m.nome}
                 </Link>
-                {m.inicio > hoje && <span className="text-sm text-tinta/70">a partir de {dataBR(m.inicio).slice(0, 5)}</span>}
+                {m.inicio > hoje && <span className="texto-suave">a partir de {dataBR(m.inicio).slice(0, 5)}</span>}
               </div>
               <FormaSelect action={formaAction.bind(null, m.id, id)} forma={m.formaPagamento} />
               <FormEncerrar action={encerrarMatriculaAction.bind(null, m.id, id)} hoje={hoje} />
@@ -105,21 +107,21 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
 
       <h2 className={`${h2} mt-10`}>Lista de espera ({fila.length})</h2>
       {t.matriculadas < t.capacidade && fila.length > 0 && (
-        <p role="status" className="mt-3 max-w-md rounded border border-dourado bg-dourado/10 px-4 py-3 font-medium">
+        <p role="status" className="mt-3 max-w-md rounded-lg border border-dourado bg-dourado/10 px-4 py-3 font-medium">
           Vaga aberta — 1ª da fila: {fila[0].nome}
         </p>
       )}
       {fila.length === 0 ? (
-        <p className="mt-3 text-sm text-tinta/70">Ninguém na fila.</p>
+        <p className="vazio mt-3 max-w-md">Ninguém na fila.</p>
       ) : (
-        <ul className="mt-3 flex max-w-md flex-col divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
+        <ul className="lista mt-3 max-w-md">
           {fila.map((f) => (
             <li key={f.id} className="flex flex-col gap-3 px-4 py-3">
               <div className="flex min-h-11 items-center justify-between gap-3">
-                <Link href={`/clientes/${f.clienteId}`} className="font-medium underline">
+                <Link href={`/clientes/${f.clienteId}`} className="link">
                   {f.posicao}º {f.nome}
                 </Link>
-                <span className="text-sm text-tinta/70">
+                <span className="texto-suave">
                   desde {f.desde.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}
                 </span>
               </div>

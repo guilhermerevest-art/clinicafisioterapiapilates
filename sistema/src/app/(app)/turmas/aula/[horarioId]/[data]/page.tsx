@@ -42,27 +42,27 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
 
   return (
     <>
-      <Link href={`/turmas?semana=${segundaDaSemana(data)}`} className="inline-flex min-h-11 items-center text-sm underline">
+      <Link href={`/turmas?semana=${segundaDaSemana(data)}`} className="link text-sm">
         ‹ Grade da semana
       </Link>
-      <h1 className="font-marca text-3xl">{h.turma.nome}</h1>
-      <p className="mt-1 text-tinta/80">
+      <h1 className="titulo">{h.turma.nome}</h1>
+      <p className="texto-suave mt-1">
         {dataPorExtenso(data)} · {h.inicio.slice(0, 5)}–{h.fim.slice(0, 5)}
       </p>
-      <p className="mt-1 text-sm">
+      <p className="mt-1 text-sm font-medium">
         {ocupadas}/{capacidade} {vagas <= 0 ? <strong>(cheia)</strong> : `(${vagas} ${vagas === 1 ? "vaga" : "vagas"})`}
       </p>
       {bloqueio && (
-        <p role="status" className="mt-3 rounded border border-tinta/20 bg-tinta/5 px-3 py-2 text-sm">
+        <p role="status" className="mt-3 rounded-lg border border-tinta/20 bg-tinta/5 px-3 py-2 text-sm">
           Sem aula nesta data — {bloqueio}.
         </p>
       )}
-      {!bloqueio && data > hoje && <p className="mt-3 text-sm text-tinta/70">Aula futura: só dá para registrar falta justificada.</p>}
+      {!bloqueio && data > hoje && <p className="texto-suave mt-3">Aula futura: só dá para registrar falta justificada.</p>}
 
       {alunas.length === 0 ? (
-        <p className="mt-6 text-sm text-tinta/70">Nenhuma aluna nesta aula.</p>
+        <p className="vazio mt-6 max-w-md">Nenhuma aluna nesta aula.</p>
       ) : (
-        <ul className="mt-6 flex max-w-md flex-col divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
+        <ul className="lista mt-6 max-w-md">
           {alunas.map((a) => (
             <li key={a.clienteId} className="flex flex-col gap-2 px-4 py-3">
               <div className="flex flex-wrap items-center gap-x-2">
@@ -75,15 +75,15 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
                   tamanho={48}
                 />
                 {verFicha || a.tipo === "matricula" ? (
-                  <Link href={`/clientes/${a.clienteId}`} className="flex min-h-11 items-center font-medium underline">
+                  <Link href={`/clientes/${a.clienteId}`} className="link">
                     {a.nome}
                   </Link>
                 ) : (
                   <span className="flex min-h-11 items-center font-medium">{a.nome}</span>
                 )}
-                {a.formaPagamento && <span className="text-sm text-tinta/70">{ROTULO_FORMA[a.formaPagamento]}</span>}
+                {a.formaPagamento && <span className="texto-suave">{ROTULO_FORMA[a.formaPagamento]}</span>}
                 {a.tipo === "reposicao" && (
-                  <span className="rounded bg-dourado/20 px-2 py-0.5 text-xs font-medium">Reposição</span>
+                  <span className="selo selo-ouro">Reposição</span>
                 )}
               </div>
               {!bloqueio && (
@@ -109,9 +109,9 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
 
       {podeEncaixar && (
         <>
-          <h2 className="mt-10 font-marca text-2xl">Encaixar reposição</h2>
+          <h2 className="subtitulo mt-10">Encaixar reposição</h2>
           {creditos.length === 0 ? (
-            <p className="mt-3 text-sm text-tinta/70">Nenhum crédito de reposição válido para esta data.</p>
+            <p className="vazio mt-3 max-w-md">Nenhum crédito de reposição válido para esta data.</p>
           ) : (
             <FormEncaixe
               action={encaixarAction.bind(null, horarioId, data)}
