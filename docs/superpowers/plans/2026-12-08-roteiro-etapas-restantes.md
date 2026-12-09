@@ -73,6 +73,14 @@ Vem antes do prontuário porque o prontuário guarda dado sensível de saúde.
 - Só visual: nenhuma regra, consulta ou migration muda. Conferência por capturas
   em 375 px e desktop (logado só em banco de teste, nunca no de produção).
 - Depois do merge da etapa 3, para as telas da agenda já entrarem no padrão.
+- **App instalável (PWA)**, pedido do usuário em 2026-12-08: manifesto
+  (`app/manifest.ts`, nome "Rute Barcelos", ícones a partir do monograma RTB atual,
+  cores da marca, `display: standalone`, início em `/`), botão "Instalar app" no
+  menu que usa o evento `beforeinstallprompt` (Android/Chrome/Edge) e, no iPhone
+  (Safari não tem esse evento), mostra o passo a passo "Compartilhar → Adicionar à
+  Tela de Início". O botão some quando o app já está instalado (`display-mode:
+  standalone`). Sem service worker de cache de dados: o sistema guarda dados de
+  pacientes e precisa estar on-line.
 
 ### 4. Prontuário e log de acesso (desenho 7.6)
 
