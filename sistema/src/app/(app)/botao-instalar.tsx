@@ -55,10 +55,9 @@ export function BotaoInstalar({ className }: { className: string }) {
         onClick={async () => {
           const e = evento.current;
           if (!e) return;
-          await e.prompt();
-          await e.userChoice;
           evento.current = null;
           setEstado("oculto");
+          await e.prompt().catch(() => {});
         }}
       >
         Instalar app
@@ -78,7 +77,7 @@ export function BotaoInstalar({ className }: { className: string }) {
         Instalar app
       </button>
       <p id={painel} hidden={!aberto} className="mt-2 text-sm">
-        No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.
+        No navegador, toque em Compartilhar e depois em Adicionar à Tela de Início.
       </p>
     </div>
   );

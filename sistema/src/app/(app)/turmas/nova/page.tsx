@@ -8,7 +8,7 @@ import { FormTurma } from "../formulario";
 async function Conteudo() {
   await exigirPermissao("turmas:gerenciar");
   return (
-    <div className="cartao mt-6 p-4 sm:p-6">
+    <div className="cartao mt-6 max-w-md p-4 sm:p-6">
       <FormTurma action={criarTurmaAction} professoras={await listarProfessoras(db)} />
     </div>
   );

@@ -79,7 +79,7 @@ export function FormCliente({
         <textarea name="observacoes" rows={3} defaultValue={t("observacoes", inicial?.observacoes ?? "")} className="entrada" />
       </label>
       {!inicial && (
-        <label className="flex items-start gap-2 text-sm">
+        <label className="flex min-h-11 items-start gap-2 text-sm">
           <input type="checkbox" name="consentimento" required defaultChecked={c("consentimento", false)} className="caixa mt-0.5 shrink-0" />
           O cliente leu e aceitou o termo de uso de dados (LGPD)
         </label>
@@ -110,7 +110,7 @@ export function BotaoAtivo({
           {estado.erro}
         </p>
       )}
-      <button type="submit" disabled={pendente} className="btn-perigo">
+      <button type="submit" disabled={pendente} className={ativo ? "btn-perigo" : "btn-secundario"}>
         {ativo ? "Inativar" : "Reativar"}
       </button>
     </form>

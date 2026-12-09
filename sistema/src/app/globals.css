@@ -40,32 +40,32 @@ html {
     @apply flex flex-col gap-1.5 text-sm font-medium text-tinta/80;
   }
   .entrada {
-    @apply min-h-11 w-full rounded-lg border border-tinta/15 bg-white px-3 py-2 text-base text-tinta shadow-xs transition-colors placeholder:text-tinta/40 focus-visible:border-dourado focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/30 disabled:bg-fundo motion-reduce:transition-none;
+    @apply min-h-11 w-full rounded-lg border border-tinta/15 bg-white px-3 py-2 text-base text-tinta shadow-xs transition-colors placeholder:text-tinta/40 focus-visible:border-dourado-escuro focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro/40 disabled:bg-fundo motion-reduce:transition-none;
   }
   .caixa {
     @apply size-5 accent-dourado-escuro;
   }
   .btn {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
   }
   .btn-primario {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
     @apply bg-dourado text-tinta hover:bg-dourado-claro;
   }
   .btn-escuro {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
     @apply bg-escuro text-fundo hover:bg-tinta;
   }
   .btn-secundario {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
     @apply border border-tinta/20 bg-white text-tinta hover:bg-fundo;
   }
   .btn-perigo {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
     @apply border border-red-300 bg-white text-red-800 hover:bg-red-50;
   }
   .link {
-    @apply inline-flex min-h-11 items-center font-medium text-dourado-escuro underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 rounded;
+    @apply inline-flex min-h-11 items-center font-medium text-dourado-escuro underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo rounded;
   }
   .aviso-erro {
     @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800;

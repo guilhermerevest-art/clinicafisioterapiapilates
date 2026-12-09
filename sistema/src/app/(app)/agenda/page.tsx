@@ -22,7 +22,7 @@ function Item({ a, mostrarProf, className }: { a: AtendimentoLinha; mostrarProf:
   return (
     <Link
       href={`/agenda/${a.id}`}
-      className={`cartao flex min-h-11 min-w-0 break-words flex-col justify-center gap-1 transition-colors hover:bg-fundo focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 motion-reduce:transition-none ${apagado ? "opacity-50" : ""} ${className}`}
+      className={`cartao flex min-h-11 min-w-0 break-words flex-col justify-center gap-1 transition-colors hover:bg-fundo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo motion-reduce:transition-none ${apagado ? "opacity-50" : ""} ${className}`}
     >
       <span className={`font-medium ${apagado ? "line-through" : ""}`}>
         {hm(a.inicio)}–{hm(a.fim)} · {a.clienteNome} · {a.tipo === "sessao" ? "Sessão" : "Consulta"}

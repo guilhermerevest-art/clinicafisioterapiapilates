@@ -17,7 +17,9 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <h1 className="titulo">{u.nome}</h1>
-      <FormUsuario action={editarAction.bind(null, id)} inicial={u} />
+      <div className="cartao mt-6 max-w-md p-4 sm:p-6">
+        <FormUsuario action={editarAction.bind(null, id)} inicial={u} />
+      </div>
       <BotaoAtivo action={ativoAction.bind(null, id, !u.ativo)} ativo={u.ativo} />
     </>
   );

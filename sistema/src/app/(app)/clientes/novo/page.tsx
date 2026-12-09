@@ -6,7 +6,7 @@ import { FormCliente } from "../formulario";
 async function Form() {
   await exigirPermissao("clientes:editar");
   return (
-    <div className="cartao mt-6 p-4 sm:p-6">
+    <div className="cartao mt-6 max-w-md p-4 sm:p-6">
       <FormCliente action={criarAction} />
     </div>
   );

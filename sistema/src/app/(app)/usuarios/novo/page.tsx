@@ -5,7 +5,11 @@ import { FormUsuario } from "../formulario";
 
 async function Form() {
   await exigirPermissao("usuarios:gerenciar");
-  return <FormUsuario action={criarAction} />;
+  return (
+    <div className="cartao mt-6 max-w-md p-4 sm:p-6">
+      <FormUsuario action={criarAction} />
+    </div>
+  );
 }
 
 export default function NovoUsuario() {

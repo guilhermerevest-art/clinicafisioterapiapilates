@@ -9,7 +9,7 @@ import { pode } from "@/lib/permissoes";
 
 type Busca = { semana?: string; dia?: string };
 
-const RING = "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40";
+const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo";
 const hm = (t: string) => t.slice(0, 5);
 const linkAula = (c: CelulaGrade) => `/turmas/aula/${c.horarioId}/${c.data}`;
 const botaoSec = "btn-secundario";

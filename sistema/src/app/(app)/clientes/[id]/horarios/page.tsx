@@ -26,12 +26,12 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       <Link href={`/clientes/${id}`} className="link print:hidden">
         ← Voltar à ficha
       </Link>
-      <section className="cartao p-4 sm:p-6">
+      <section className="cartao p-4 print:border-tinta/30 sm:p-6">
         <Marca pequena />
         <h1 className="subtitulo mt-4 break-words">{c.nome}</h1>
         <p className="texto-suave">Cartão de horários</p>
         {linhas.length === 0 ? (
-          <p className="vazio mt-4">Sem turmas ativas.</p>
+          <p className="vazio mt-4 print:border-0 print:py-0">Sem turmas ativas.</p>
         ) : (
           <ul className="mt-4 flex flex-col gap-2 text-sm">
             {linhas.map((l, i) => (
