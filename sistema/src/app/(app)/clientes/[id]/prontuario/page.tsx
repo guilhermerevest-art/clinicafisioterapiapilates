@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
+import { buscarAnamnese } from "@/lib/anamnese";
 import { buscarCliente } from "@/lib/clientes";
 import { dataBR, dataHoraBR } from "@/lib/datas";
 import { pode } from "@/lib/permissoes";
@@ -18,6 +19,7 @@ import {
 } from "@/lib/prontuario";
 import { adendoAction, arquivarAction } from "../../../prontuario/actions";
 import { FormAdendo, FormArquivar } from "../../../prontuario/formularios";
+import { AlertasAnamnese } from "../anamnese/ver";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -87,6 +89,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   // Log de acesso (LGPD): toda abertura do prontuário fica registrada.
   await registrarAcesso(db, eu.id, id);
   const verArquivados = (await searchParams).arquivados === "1";
+  const anamnese = await buscarAnamnese(db, id);
   const [registros, pendentes, arquivados] = await Promise.all([
     prontuarioDoCliente(db, id, { incluirArquivados: verArquivados }),
     atendimentosSemRegistro(db, eu, id),
@@ -109,12 +112,15 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
         </Link>
       </div>
 
-      {c.anamnesePilates && (
-        <section className="cartao mb-6 p-4 sm:p-6">
-          <h2 className="font-medium">Anamnese de Pilates</h2>
-          <p className="mt-1 whitespace-pre-wrap break-words text-sm">{c.anamnesePilates}</p>
-        </section>
-      )}
+      <section className="cartao mb-6 flex flex-col gap-2 p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-medium">Anamnese</h2>
+          <Link href={`/clientes/${id}?aba=anamnese`} className="link text-sm">
+            {anamnese ? "Ver anamnese completa" : "Preencher anamnese"}
+          </Link>
+        </div>
+        {anamnese && <AlertasAnamnese dados={anamnese.dados} />}
+      </section>
 
       {pendentes.length > 0 && (
         <section className="mb-6">

@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import {
   acessosProntuario,
   adendosAvaliacao,
+  anamneses,
   adendosProntuario,
   atendimentos,
   avaliacoesFuncionais,
@@ -174,7 +175,9 @@ export async function dadosDoCliente(db: Db, clienteId: string, opts: { comSaude
           db.select().from(feitosExercicio).where(inArray(feitosExercicio.prescricaoId, pids)).orderBy(asc(feitosExercicio.data)),
         ])
       : [[], []];
+    const anams = await db.select().from(anamneses).where(doCliente(anamneses)).orderBy(asc(anamneses.criadoEm));
     saude = {
+      anamnese: anams.map((a) => ({ dados: a.dados, preenchidaPor: a.autorNome, crefito: a.autorCrefito, em: a.criadoEm })),
       exerciciosParaCasa: prescs.map((p) => ({
         ...semIds(p),
         exercicios: itensP.filter((i) => i.prescricaoId === p.id).map(semIds),
@@ -264,6 +267,7 @@ export async function anonimizarCliente(db: Db, clienteId: string, usuarioId: st
       })
       .where(eq(clientes.id, clienteId));
     await tx.delete(mensagensWhatsapp).where(eq(mensagensWhatsapp.clienteId, clienteId));
+    await tx.delete(anamneses).where(eq(anamneses.clienteId, clienteId));
     // Link dos exercícios para de funcionar; a prescrição fica (é registro clínico).
     await tx.update(prescricoesExercicio).set({ tokenHash: null, encerradaEm: sql`coalesce(${prescricoesExercicio.encerradaEm}, now())` }).where(eq(prescricoesExercicio.clienteId, clienteId));
     await tx.update(contatosFalta).set({ observacao: null }).where(eq(contatosFalta.clienteId, clienteId));

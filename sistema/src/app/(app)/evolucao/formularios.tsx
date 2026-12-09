@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { ROTULO_TIPO_AVALIACAO, SECOES_EXAME, TIPOS_AVALIACAO, type CampoExame } from "@/lib/avaliacao-campos";
 import type { Estado } from "../financeiro/form";
 
 type Acao = (e: Estado, f: FormData) => Promise<Estado>;
@@ -32,11 +33,13 @@ export function FormAvaliacao({
   testes,
   hoje,
   niveis,
+  tipoPadrao = "pilates",
 }: {
   action: Acao;
   testes: CampoTeste[];
   hoje: string;
   niveis: { valor: string; rotulo: string }[];
+  tipoPadrao?: string;
 }) {
   const [estado, formAction, pendente] = useActionState(action, {});
   const v = estado.valores;
@@ -62,6 +65,16 @@ export function FormAvaliacao({
         <input name="data" type="date" required max={hoje} defaultValue={t("data", hoje)} className="entrada" />
       </label>
       <label className="campo">
+        Tipo de avaliação
+        <select name="tipo" defaultValue={t("tipo", tipoPadrao)} className="entrada">
+          {TIPOS_AVALIACAO.map((x) => (
+            <option key={x} value={x}>
+              {ROTULO_TIPO_AVALIACAO[x]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="campo">
         Nível (opcional)
         <select name="nivel" defaultValue={t("nivel")} className="entrada">
           <option value="">—</option>
@@ -76,6 +89,17 @@ export function FormAvaliacao({
         Objetivos combinados com o aluno (opcional)
         <textarea name="objetivos" rows={3} defaultValue={t("objetivos")} className="entrada" />
       </label>
+      <p className="texto-suave">Preencha só o que avaliou. Toque numa seção para abrir.</p>
+      {SECOES_EXAME.map((sec, i) => (
+        <details key={sec.titulo} open={i === 0 || sec.campos.some((c) => t(`e:${c.chave}`))} className="rounded-lg border border-tinta/10 px-3 py-2">
+          <summary className="cursor-pointer py-1 font-medium">{sec.titulo}</summary>
+          <div className="mt-2 flex flex-col gap-3 pb-2">
+            {sec.campos.map((c) => (
+              <CampoDoExame key={c.chave} c={c} valor={t(`e:${c.chave}`)} />
+            ))}
+          </div>
+        </details>
+      ))}
       <fieldset className="flex flex-col gap-4">
         <legend className="subtitulo mb-2">Testes</legend>
         <p className="texto-suave -mt-2">Deixe em branco o que não foi medido. Use vírgula para decimais.</p>
@@ -103,6 +127,29 @@ export function FormAvaliacao({
         Assinar e salvar
       </button>
     </form>
+  );
+}
+
+function CampoDoExame({ c, valor }: { c: CampoExame; valor: string }) {
+  const nome = `e:${c.chave}`;
+  if (c.tipo === "numero")
+    return (
+      <label className="campo">
+        {c.rotulo}
+        {c.unidade ? ` (${c.unidade})` : ""}
+        <input name={nome} type="text" inputMode="decimal" maxLength={8} defaultValue={valor} className="entrada" />
+      </label>
+    );
+  return (
+    <label className="campo">
+      {c.rotulo}
+      {c.tipo === "texto" ? (
+        <textarea name={nome} rows={2} maxLength={5000} defaultValue={valor} className="entrada" />
+      ) : (
+        <input name={nome} maxLength={300} defaultValue={valor} className="entrada" />
+      )}
+      {c.ajuda && <span className="texto-suave text-xs">{c.ajuda}</span>}
+    </label>
   );
 }
 

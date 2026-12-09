@@ -21,7 +21,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <Link href={`/clientes/${id}/evolucao`} className="link text-sm">
-        ‹ Evolução
+        ‹ Avaliações e evolução
       </Link>
       <div className="cabecalho">
         <div className="min-w-0">
@@ -39,6 +39,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <FormAvaliacao
             action={novaAvaliacaoAction.bind(null, id)}
             hoje={hojeISO()}
+            tipoPadrao={eu.papeis.includes("fisioterapeuta") && !eu.papeis.includes("professora") ? "fisio" : "pilates"}
             niveis={NIVEIS.map((n) => ({ valor: n, rotulo: ROTULO_NIVEL[n] }))}
             testes={testes.map((t) => ({ id: t.id, nome: t.nome, unidade: t.unidade, tipo: t.tipo, temLado: t.temLado }))}
           />

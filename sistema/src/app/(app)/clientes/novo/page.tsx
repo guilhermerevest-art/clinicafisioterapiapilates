@@ -31,7 +31,6 @@ async function Form({ searchParams }: { searchParams: Promise<Record<string, unk
                 endereco: null,
                 contatoEmergencia: null,
                 observacoes: null,
-                anamnesePilates: null,
                 aceitaWhatsapp: de.aceitaWhatsapp,
                 gympassId: null,
               }
