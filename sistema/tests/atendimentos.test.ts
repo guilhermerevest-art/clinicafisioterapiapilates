@@ -7,8 +7,10 @@ import { criarUsuario } from "@/lib/usuarios";
 import { adicionarHorario, criarTurma } from "@/lib/turmas";
 import { adicionarDiaSemAula } from "@/lib/feriados";
 import {
-  criarAtendimento, listarAgenda, podeAcessarAtendimento, reagendarAtendimento,
+  criarAtendimento, listarAgenda, mudarStatusAtendimento, podeAcessarAtendimento, reagendarAtendimento,
 } from "@/lib/atendimentos";
+import { criarPacote, pacotesDoCliente } from "@/lib/pacotes";
+import { definirFaltaSemAvisoDesconta } from "@/lib/configuracoes";
 import { criarDbTeste } from "./helpers/db";
 
 const SEG = "2026-12-14";
@@ -141,4 +143,95 @@ test("podeAcessarAtendimento", () => {
   expect(podeAcessarAtendimento({ id: "a", papeis: ["admin"] }, { profissionalId: "b" })).toBe(true);
   expect(podeAcessarAtendimento({ id: "a", papeis: ["fisioterapeuta"] }, { profissionalId: "a" })).toBe(true);
   expect(podeAcessarAtendimento({ id: "a", papeis: ["fisioterapeuta"] }, { profissionalId: "b" })).toBe(false);
+});
+
+// --- pacotes e mudança de status ---
+const HOJE = "2026-12-20";
+const pac = (o: Record<string, unknown> = {}) => ({ clienteId: cliente.id, sessoes: 10, valor: "800,00", inicio: "2026-12-01", ...o });
+const pacoteDe = async (id: string) => (await db.select().from(atendimentos).where(eq(atendimentos.id, id)))[0].pacoteId;
+const saldoDe = async (id: string) => (await pacotesDoCliente(db, cliente.id, HOJE)).find((p) => p.id === id)!.saldo;
+
+test("sessão realizada desconta do pacote vigente mais antigo", async () => {
+  const b = await criarPacote(db, pac({ inicio: "2026-12-05" }));
+  const a = await criarPacote(db, pac());
+  const x = await criarAtendimento(db, novo());
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  expect(await pacoteDe(x.id)).toBe(a.id);
+  expect(await saldoDe(b.id)).toBe(10);
+});
+
+test("pula pacote vencido, ainda não iniciado ou sem saldo", async () => {
+  await criarPacote(db, pac({ validoAte: "2026-12-10" }));
+  await criarPacote(db, pac({ inicio: "2026-12-15" }));
+  const cheio = await criarPacote(db, pac({ sessoes: 1, inicio: "2026-12-02" }));
+  const bom = await criarPacote(db, pac({ inicio: "2026-12-06" }));
+  const x = await criarAtendimento(db, novo({ inicio: "09:00" }));
+  const y = await criarAtendimento(db, novo({ inicio: "10:00" }));
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  expect(await pacoteDe(x.id)).toBe(cheio.id);
+  await mudarStatusAtendimento(db, y.id, "realizado", HOJE);
+  expect(await pacoteDe(y.id)).toBe(bom.id);
+});
+
+test("sem pacote vigente fica avulso", async () => {
+  const x = await criarAtendimento(db, novo());
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  const [r] = await db.select().from(atendimentos).where(eq(atendimentos.id, x.id));
+  expect(r.pacoteId).toBeNull();
+  expect(r.status).toBe("realizado");
+});
+
+test("consulta realizada não desconta", async () => {
+  await criarPacote(db, pac());
+  const x = await criarAtendimento(db, novo({ tipo: "consulta" }));
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  expect(await pacoteDe(x.id)).toBeNull();
+});
+
+test("falta desconta só com a configuração ligada", async () => {
+  const p = await criarPacote(db, pac());
+  const x = await criarAtendimento(db, novo({ inicio: "09:00" }));
+  await mudarStatusAtendimento(db, x.id, "faltou", HOJE);
+  expect(await pacoteDe(x.id)).toBeNull();
+  await definirFaltaSemAvisoDesconta(db, true);
+  const y = await criarAtendimento(db, novo({ inicio: "10:00" }));
+  await mudarStatusAtendimento(db, y.id, "faltou", HOJE);
+  expect(await pacoteDe(y.id)).toBe(p.id);
+});
+
+test("voltar para agendado ou cancelar devolve a sessão", async () => {
+  const p = await criarPacote(db, pac());
+  const x = await criarAtendimento(db, novo({ inicio: "09:00" }));
+  const y = await criarAtendimento(db, novo({ inicio: "10:00" }));
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  await mudarStatusAtendimento(db, y.id, "realizado", HOJE);
+  expect(await saldoDe(p.id)).toBe(8);
+  await mudarStatusAtendimento(db, x.id, "agendado", HOJE);
+  await mudarStatusAtendimento(db, y.id, "cancelado", HOJE);
+  expect(await pacoteDe(x.id)).toBeNull();
+  expect(await pacoteDe(y.id)).toBeNull();
+  expect(await saldoDe(p.id)).toBe(10);
+});
+
+test("realizado duas vezes não desconta duas vezes", async () => {
+  const p = await criarPacote(db, pac());
+  const x = await criarAtendimento(db, novo());
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  await mudarStatusAtendimento(db, x.id, "realizado", HOJE);
+  expect(await saldoDe(p.id)).toBe(9);
+});
+
+test("não marca realizado nem falta no futuro", async () => {
+  const x = await criarAtendimento(db, novo({ data: "2026-12-21" }));
+  const msg = "Não dá para marcar atendimento futuro como realizado ou falta";
+  await expect(mudarStatusAtendimento(db, x.id, "realizado", HOJE)).rejects.toThrow(msg);
+  await expect(mudarStatusAtendimento(db, x.id, "faltou", HOJE)).rejects.toThrow(msg);
+  await mudarStatusAtendimento(db, x.id, "confirmado", HOJE);
+});
+
+test("status inválido e id inválido", async () => {
+  const x = await criarAtendimento(db, novo());
+  await expect(mudarStatusAtendimento(db, x.id, "xis", HOJE)).rejects.toThrow("Status inválido");
+  await expect(mudarStatusAtendimento(db, "lixo", "realizado", HOJE)).rejects.toThrow("Atendimento não encontrado");
+  await expect(reagendarAtendimento(db, "lixo", { data: SEG, inicio: "12:00", duracaoMin: 60 })).rejects.toThrow("Atendimento não encontrado");
 });

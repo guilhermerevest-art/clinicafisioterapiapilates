@@ -2,7 +2,9 @@ import { and, asc, eq, gt, gte, lt, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { atendimentos, clientes, turmaHorarios, turmas, usuarios } from "@/db/schema";
-import { dataISO, diaDaSemana, minutos, paraHHMM } from "./datas";
+import { faltaSemAvisoDesconta } from "./configuracoes";
+import { dataISO, diaDaSemana, hojeISO, minutos, paraHHMM } from "./datas";
+import { pacoteParaDebito } from "./pacotes";
 import { semAula } from "./feriados";
 import { pode, type Papel } from "./permissoes";
 import { travarUsuarios, type Tx } from "./travas";
@@ -127,6 +129,7 @@ export async function criarAtendimento(db: Db, dados: unknown): Promise<Atendime
 export async function reagendarAtendimento(db: Db, id: string, dados: unknown): Promise<void> {
   const d = validar(horarioSchema, dados);
   const fim = calcularFim(d.inicio, d.duracaoMin);
+  if (!z.uuid().safeParse(id).success) throw new Error("Atendimento não encontrado");
   await db.transaction(async (tx) => {
     const [a] = await tx.select().from(atendimentos).where(eq(atendimentos.id, id)).for("update");
     if (!a) throw new Error("Atendimento não encontrado");
@@ -136,6 +139,24 @@ export async function reagendarAtendimento(db: Db, id: string, dados: unknown): 
     await travarUsuarios(tx, [a.profissionalId]);
     await conflita(tx, a.profissionalId, d.data, d.inicio, fim, id);
     await tx.update(atendimentos).set({ data: d.data, inicio: d.inicio, fim, status: "agendado" }).where(eq(atendimentos.id, id));
+  });
+}
+
+/** Muda o status e ajusta o pacote: realizado (e falta, se configurado) desconta uma sessão; qualquer outro status devolve. */
+export async function mudarStatusAtendimento(db: Db, id: string, status: unknown, hoje: string = hojeISO()): Promise<void> {
+  const s = STATUS_ATENDIMENTO.find((x) => x === status);
+  if (!s) throw new Error("Status inválido");
+  if (!z.uuid().safeParse(id).success) throw new Error("Atendimento não encontrado");
+  const faltaDesconta = await faltaSemAvisoDesconta(db); // fora da transação: o PGlite tem uma conexão só
+  await db.transaction(async (tx) => {
+    const [a] = await tx.select().from(atendimentos).where(eq(atendimentos.id, id)).for("update");
+    if (!a) throw new Error("Atendimento não encontrado");
+    if ((s === "realizado" || s === "faltou") && a.data > hoje) {
+      throw new Error("Não dá para marcar atendimento futuro como realizado ou falta");
+    }
+    const desconta = a.tipo === "sessao" && (s === "realizado" || (s === "faltou" && faltaDesconta));
+    const pacoteId = !desconta ? null : (a.pacoteId ?? (await pacoteParaDebito(tx, a.clienteId, a.data)));
+    await tx.update(atendimentos).set({ status: s, pacoteId }).where(eq(atendimentos.id, id));
   });
 }
 
