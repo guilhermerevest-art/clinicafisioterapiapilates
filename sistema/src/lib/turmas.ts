@@ -2,15 +2,15 @@ import { and, asc, count, eq, gt, gte, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { aulas, matriculas, reposicoes, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { haAtendimentoNoHorario } from "./atendimentos";
 import { hojeISO } from "./datas";
 import { naoEncerradaEm } from "./matriculas";
 import { pode, type Papel } from "./permissoes";
+import { travarUsuarios, type Tx } from "./travas";
 
 export type Turma = typeof turmas.$inferSelect;
 export type Horario = typeof turmaHorarios.$inferSelect;
 export type TurmaDetalhe = Turma & { professoraNome: string; horarios: Horario[]; matriculadas: number };
-
-type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 const ehProfessora = sql`${usuarios.papeis} @> ARRAY['professora']::text[]`;
 
@@ -44,13 +44,6 @@ async function exigirProfessora(tx: Tx | Db, id: string) {
   if (!p) throw new Error("Professora inválida");
 }
 
-/** Serializa checagens de conflito por professora (ids ordenados: sem deadlock). */
-async function travarProfessoras(tx: Tx, ids: string[]) {
-  for (const id of [...new Set(ids)].sort()) {
-    await tx.select({ id: usuarios.id }).from(usuarios).where(eq(usuarios.id, id)).for("update");
-  }
-}
-
 /** Há horário de outra turma ATIVA da professora que se sobrepõe a algum dos intervalos dados? */
 async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { diaSemana: number; inicio: string; fim: string }[]) {
   for (const h of hs) {
@@ -70,6 +63,9 @@ async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { dia
       )
       .limit(1);
     if (x) throw new Error("Professora já tem turma nesse horário");
+    if (await haAtendimentoNoHorario(tx, professoraId, h.diaSemana, h.inicio, h.fim, hojeISO())) {
+      throw new Error("Professora tem atendimento de fisio nesse horário");
+    }
   }
 }
 
@@ -96,7 +92,7 @@ export async function editarTurma(db: Db, id: string, dados: unknown): Promise<T
     const trocou = d.professoraId !== atual.professoraId;
     if (trocou) await exigirProfessora(tx, d.professoraId);
     if (atual.ativa && trocou) {
-      await travarProfessoras(tx, [atual.professoraId, d.professoraId]);
+      await travarUsuarios(tx, [atual.professoraId, d.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
       await conflita(tx, d.professoraId, id, hs);
     }
@@ -115,7 +111,7 @@ export async function definirTurmaAtiva(db: Db, id: string, ativa: boolean): Pro
     const [t] = await tx.select().from(turmas).where(eq(turmas.id, id)).for("update");
     if (!t) throw new Error("Turma não encontrada");
     if (ativa && !t.ativa) {
-      await travarProfessoras(tx, [t.professoraId]);
+      await travarUsuarios(tx, [t.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
       await conflita(tx, t.professoraId, id, hs);
     }
@@ -145,7 +141,7 @@ export async function adicionarHorario(db: Db, turmaId: string, dados: unknown):
     const [t] = await tx.select().from(turmas).where(eq(turmas.id, turmaId)).for("update");
     if (!t) throw new Error("Turma não encontrada");
     if (t.ativa) {
-      await travarProfessoras(tx, [t.professoraId]);
+      await travarUsuarios(tx, [t.professoraId]);
       await conflita(tx, t.professoraId, turmaId, [d]);
     }
     const [h] = await tx.insert(turmaHorarios).values({ ...d, turmaId }).returning();

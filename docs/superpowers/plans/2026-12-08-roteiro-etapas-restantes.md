@@ -62,6 +62,26 @@ Vem antes do prontuário porque o prontuário guarda dado sensível de saúde.
 - Permissões novas para a agenda (fisioterapeuta e admin).
 - A cobrança do pacote entra no Financeiro (5a), ligada ao pacote criado aqui.
 
+### 3.5. Redesenho do sistema (pedido do usuário, 2026-12-08)
+
+- Novo design de todas as telas do sistema, com aparência profissional e
+  totalmente responsivo no celular (375 px sem rolagem lateral, toque `min-h-11`).
+- **A logo não muda** (monograma, nome, linha, "Fisioterapia & Pilates", CREFITO).
+- Feito com a skill `ui-ux-pro-max` (apoio: `frontend-design`), dentro da identidade
+  do DESIGN.md: padrão único de cabeçalho, menu, cartões, botões, formulários, listas
+  que viram cartões no celular, estados vazios e de erro.
+- Só visual: nenhuma regra, consulta ou migration muda. Conferência por capturas
+  em 375 px e desktop (logado só em banco de teste, nunca no de produção).
+- Depois do merge da etapa 3, para as telas da agenda já entrarem no padrão.
+- **App instalável (PWA)**, pedido do usuário em 2026-12-08: manifesto
+  (`app/manifest.ts`, nome "Rute Barcelos", ícones a partir do monograma RTB atual,
+  cores da marca, `display: standalone`, início em `/`), botão "Instalar app" no
+  menu que usa o evento `beforeinstallprompt` (Android/Chrome/Edge) e, no iPhone
+  (Safari não tem esse evento), mostra o passo a passo "Compartilhar → Adicionar à
+  Tela de Início". O botão some quando o app já está instalado (`display-mode:
+  standalone`). Sem service worker de cache de dados: o sistema guarda dados de
+  pacientes e precisa estar on-line.
+
 ### 4. Prontuário e log de acesso (desenho 7.6)
 
 - Avaliação ligada à consulta; evolução por sessão com nome e CREFITO da profissional.
@@ -89,6 +109,15 @@ Vem antes do prontuário porque o prontuário guarda dado sensível de saúde.
 - Recebimentos: parcial, um pagamento quitando várias cobranças, estorno com motivo,
   recibo para imprimir.
 - Ficha financeira do cliente, lista de cobranças com filtros, inadimplentes.
+- Pagamento on-line pelo **Asaas** (escolha do usuário, 2026-12-08): assinatura
+  recorrente mensal no cartão (cobra mês a mês, sem reservar o total do plano no
+  limite do cliente; fim opcional após N cobranças, ex. plano de 6 meses), Pix
+  Automático e boleto. O plano do cliente guarda o id da assinatura e do cliente no
+  Asaas; cada cobrança guarda o id do pagamento. `POST /api/webhooks/asaas`,
+  autenticado pelo token de webhook do Asaas e idempotente pelo id do evento, dá baixa
+  (recebimento) na cobrança paga e registra estorno e chargeback. A chave da API fica
+  só no servidor. Testes contra o sandbox do Asaas; pagamento manual (dinheiro,
+  maquininha) continua existindo.
 
 ### 5b. Financeiro — despesas e relatórios (desenho 7.7, partes 5, 6 e 6b)
 
@@ -128,6 +157,9 @@ valores na Vercel e na VPS.
 - Etapa 5a: criar `CRON_SECRET` na Vercel e a linha do crontab da VPS que chama
   `/api/cron/cobrancas` às 9h (`CRON_TZ=America/Sao_Paulo`, `curl` com
   `Authorization: Bearer $CRON_SECRET`).
+- Etapa 5a: criar a conta no Asaas (e uma no sandbox) e cadastrar na Vercel a chave
+  da API (`ASAAS_API_KEY`) e o token do webhook (`ASAAS_WEBHOOK_TOKEN`); depois
+  apontar o webhook do Asaas para `/api/webhooks/asaas`.
 - Etapa 6: credenciais da Evolution API na Vercel e a linha do crontab dos
   lembretes às 18h.
 - Conferir se o backup do banco no cron da VPS está ativo.

@@ -43,6 +43,13 @@
       "when": 1796763862258,
       "tag": "0005_brave_enchantress",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796770147050,
+      "tag": "0006_natural_obadiah_stane",
+      "breakpoints": true
     }
   ]
 }

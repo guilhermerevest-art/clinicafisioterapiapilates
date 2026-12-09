@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import { diasSemAula, turmas } from "@/db/schema";
 import { dataISO, somarDias } from "./datas";
 import { violacaoUnica } from "./erros-db";
+import type { Tx } from "./travas";
 
 type Feriado = { data: string; motivo: string };
 
@@ -88,7 +89,7 @@ export async function listarDiasSemAula(db: Db, de: string, ate: string) {
 }
 
 /** Motivo se a turma não tem aula na data (bloqueio geral ou da turma), senão null. */
-export async function semAula(db: Db, turmaId: string, data: string): Promise<string | null> {
+export async function semAula(db: Db | Tx, turmaId: string, data: string): Promise<string | null> {
   const [r] = await db
     .select({ motivo: diasSemAula.motivo })
     .from(diasSemAula)
