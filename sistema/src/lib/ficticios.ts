@@ -10,6 +10,7 @@ import {
   checkins,
   clientes,
   cobrancas,
+  consentimentos,
   contatosFalta,
   despesas,
   despesasRecorrentes,
@@ -229,6 +230,11 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
       };
     });
     await inserir("clientes", clientes, cls);
+    // Termo aceito no cadastro e WhatsApp recusado (histórico da LGPD coerente com o cadastro).
+    await inserir("consentimentos", consentimentos, cls.flatMap((c) => [
+      { clienteId: c.id, tipo: "termo", acao: "aceite", versao: "2026-12", em: c.consentimentoEm },
+      { clienteId: c.id, tipo: "whatsapp", acao: "revogacao", em: c.consentimentoEm },
+    ]));
     const pilatesCl = cls.slice(0, N_PILATES);
     const fisioCl = [...cls.slice(N_PILATES, N_PILATES + N_FISIO), cls[3], cls[11]]; // 2 alunas de Pilates também fazem fisio
     const esperaCl = cls.slice(N_PILATES + N_FISIO);
@@ -633,14 +639,20 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
 const APAGAR: [string, string][] = [
   ["checkins_plataforma", `checkin_id IN (SELECT id FROM checkins WHERE cliente_id IN (SELECT id FROM f_c) OR registrado_por IN (SELECT id FROM f_u) OR aula_id IN (SELECT id FROM f_a))`],
   ["checkins", `cliente_id IN (SELECT id FROM f_c) OR registrado_por IN (SELECT id FROM f_u) OR aula_id IN (SELECT id FROM f_a)`],
+  ["feitos_exercicio", `prescricao_id IN (SELECT id FROM f_px)`],
+  ["itens_prescricao", `prescricao_id IN (SELECT id FROM f_px)`],
+  ["prescricoes_exercicio", `id IN (SELECT id FROM f_px)`],
+  ["aulas_experimentais", `horario_id IN (SELECT id FROM f_h) OR criado_por IN (SELECT id FROM f_u) OR interessado_id IN (SELECT id FROM f_i)`],
   ["confirmacoes", `cliente_id IN (SELECT id FROM f_c) OR atendimento_id IN (SELECT id FROM f_at) OR horario_id IN (SELECT id FROM f_h)`],
-  ["mensagens_whatsapp", `cliente_id IN (SELECT id FROM f_c) OR enviado_por IN (SELECT id FROM f_u)`],
+  ["mensagens_whatsapp", `cliente_id IN (SELECT id FROM f_c) OR enviado_por IN (SELECT id FROM f_u) OR interessado_id IN (SELECT id FROM f_i)`],
+  ["interessados", `id IN (SELECT id FROM f_i)`],
+  ["consentimentos", `cliente_id IN (SELECT id FROM f_c) OR registrado_por IN (SELECT id FROM f_u)`],
   ["contatos_falta", `cliente_id IN (SELECT id FROM f_c) OR usuario_id IN (SELECT id FROM f_u)`],
   ["medidas_avaliacao", `avaliacao_id IN (SELECT id FROM f_av)`],
   ["adendos_avaliacao", `avaliacao_id IN (SELECT id FROM f_av) OR profissional_id IN (SELECT id FROM f_u)`],
   ["avaliacoes_funcionais", `id IN (SELECT id FROM f_av)`],
   ["frases_prontas", `usuario_id IN (SELECT id FROM f_u)`],
-  ["exportacoes", `usuario_id IN (SELECT id FROM f_u)`],
+  ["exportacoes", `usuario_id IN (SELECT id FROM f_u) OR cliente_id IN (SELECT id FROM f_c)`],
   ["pagamento_cobrancas", `pagamento_id IN (SELECT id FROM f_pg) OR cobranca_id IN (SELECT id FROM f_cb)`],
   ["pagamentos", `id IN (SELECT id FROM f_pg)`],
   ["cobrancas", `id IN (SELECT id FROM f_cb)`],
@@ -673,6 +685,8 @@ const CONJUNTOS: [string, string][] = [
   ["f_t", `SELECT id FROM turmas WHERE professora_id IN (SELECT id FROM f_u)`],
   ["f_h", `SELECT id FROM turma_horarios WHERE turma_id IN (SELECT id FROM f_t)`],
   ["f_a", `SELECT id FROM aulas WHERE horario_id IN (SELECT id FROM f_h)`],
+  ["f_px", `SELECT id FROM prescricoes_exercicio WHERE cliente_id IN (SELECT id FROM f_c) OR profissional_id IN (SELECT id FROM f_u)`],
+  ["f_i", `SELECT id FROM interessados WHERE cliente_id IN (SELECT id FROM f_c) OR criado_por IN (SELECT id FROM f_u)`],
   ["f_at", `SELECT id FROM atendimentos WHERE cliente_id IN (SELECT id FROM f_c) OR profissional_id IN (SELECT id FROM f_u)`],
   ["f_av", `SELECT id FROM avaliacoes_funcionais WHERE cliente_id IN (SELECT id FROM f_c) OR profissional_id IN (SELECT id FROM f_u)`],
   ["f_rp", `SELECT id FROM registros_prontuario WHERE cliente_id IN (SELECT id FROM f_c) OR atendimento_id IN (SELECT id FROM f_at) OR profissional_id IN (SELECT id FROM f_u)`],

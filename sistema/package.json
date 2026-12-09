@@ -6,7 +6,7 @@
     "predev": "node scripts/copiar-modelos-rosto.mjs",
     "dev": "next dev",
     "prebuild": "node scripts/copiar-modelos-rosto.mjs",
-    "build": "node scripts/migrar-no-deploy.mjs && next build",
+    "build": "node scripts/migrar-no-deploy.mjs && node scripts/ficticios-no-deploy.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",

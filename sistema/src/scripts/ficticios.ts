@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { apagarFicticios, criarFicticios } from "@/lib/ficticios";
+import { apagarFicticios, criarFicticios, existemFicticios } from "@/lib/ficticios";
 
 // Uso:
 //   npm run ficticios:criar  -- --confirmar=<host do banco>
@@ -16,6 +16,10 @@ async function main() {
   console.log(`Banco: ${hostname}${pathname}`);
   if (confirmado !== hostname) {
     throw new Error(`Para ${acao === "criar" ? "criar" : "apagar"} os dados fictícios neste banco, repita com --confirmar=${hostname}`);
+  }
+  if (acao === "criar" && process.argv.includes("--se-preciso") && (await existemFicticios(db))) {
+    console.log("Dados fictícios já existem neste banco; nada a fazer.");
+    return;
   }
   const resumo = acao === "criar" ? await criarFicticios(db) : await apagarFicticios(db);
   const linhas = Object.entries(resumo);

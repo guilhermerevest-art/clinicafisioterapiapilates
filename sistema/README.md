@@ -37,6 +37,10 @@ do catálogo ficam inativos (não mudam preços). As profissionais fictícias (C
 Moreira) têm senha aleatória descartada: veja a agenda delas escolhendo o nome em Agenda.
 `ficticios:apagar` remove só isso, inclusive o que o sistema gerou a partir desses dados.
 
+No banco de produção (a VPS só aceita conexão da Vercel), o pedido vai em `ficticios-producao.txt`:
+`criar`, `apagar` ou `nada`. O deploy de produção lê esse arquivo depois das migrations; `criar` não
+duplica se os dados já existirem. Para tirar os dados, troque para `apagar` e publique na main.
+
 **Atenção em produção:** os dados aparecem misturados aos reais nos relatórios e no financeiro até
 serem apagados.
 
