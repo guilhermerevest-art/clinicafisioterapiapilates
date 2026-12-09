@@ -1,7 +1,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { aulas, clientes, matriculas, presencas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
-import { validadeReposicaoDias } from "./configuracoes";
+import { limiteReposicoesMes, validadeReposicaoDias } from "./configuracoes";
 import { dataReal, diaDaSemana, hojeISO, somarDias } from "./datas";
 import { semAula } from "./feriados";
 import { ativaEm, type FormaPagamento } from "./matriculas";
@@ -123,7 +123,7 @@ export async function marcarPresenca(db: Db, p: Marcacao): Promise<void> {
       if (cred?.aulaId) throw new Error("Reposição já usada; desfaça o encaixe antes");
       if (cred) await tx.delete(reposicoes).where(eq(reposicoes.id, cred.id));
     }
-    if (status === "falta_justificada") {
+    if (status === "falta_justificada" && (await cabeReposicao(tx, clienteId, aula.id, data))) {
       const validaAte = somarDias(data, await validadeReposicaoDias(tx));
       await tx.insert(reposicoes).values({ clienteId, origemAulaId: aula.id, validaAte }).onConflictDoNothing();
     }
@@ -135,6 +135,25 @@ export async function marcarPresenca(db: Db, p: Marcacao): Promise<void> {
         set: { status, registradoPor: p.registradoPor, registradoEm: new Date() },
       });
   });
+}
+
+/** Respeita o limite de créditos por mês (contado pelo mês da falta). Limite 0 = sem limite. */
+async function cabeReposicao(db: Db, clienteId: string, aulaId: string, data: string): Promise<boolean> {
+  const limite = await limiteReposicoesMes(db);
+  if (!limite) return true;
+  const mes = data.slice(0, 7);
+  const [r] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(reposicoes)
+    .innerJoin(aulas, eq(aulas.id, reposicoes.origemAulaId))
+    .where(
+      and(
+        eq(reposicoes.clienteId, clienteId),
+        sql`${aulas.id} <> ${aulaId}`,
+        sql`to_char(${aulas.data}, 'YYYY-MM') = ${mes}`,
+      ),
+    );
+  return r.n < limite;
 }
 
 export type CelulaGrade = {

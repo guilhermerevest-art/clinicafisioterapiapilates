@@ -62,3 +62,18 @@ export async function definirExpediente(db: Db, dados: unknown): Promise<void> {
   const valor = JSON.stringify({ ...r.data, dias: [...new Set(r.data.dias)].sort((a, b) => a - b) });
   await db.insert(configuracoes).values({ chave: CHAVE_EXPEDIENTE, valor }).onConflictDoUpdate({ target: configuracoes.chave, set: { valor } });
 }
+
+const CHAVE_LIMITE = "reposicao_limite_mes";
+
+/** Máximo de créditos de reposição por aluna no mês da falta; 0 = sem limite. */
+export async function limiteReposicoesMes(db: Db): Promise<number> {
+  const [r] = await db.select({ valor: configuracoes.valor }).from(configuracoes).where(eq(configuracoes.chave, CHAVE_LIMITE));
+  return r ? Number(r.valor) : 0;
+}
+
+export async function definirLimiteReposicoesMes(db: Db, limite: unknown): Promise<void> {
+  const r = z.coerce.number().int().min(0).max(31).safeParse(limite === "" || limite === null ? NaN : limite);
+  if (!r.success) throw new Error("Limite inválido");
+  const valor = String(r.data);
+  await db.insert(configuracoes).values({ chave: CHAVE_LIMITE, valor }).onConflictDoUpdate({ target: configuracoes.chave, set: { valor } });
+}

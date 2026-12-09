@@ -616,3 +616,21 @@ export const checkinsPlataforma = pgTable(
     check("checkins_plataforma_plataforma_check", sql`${t.plataforma} IN ('gympass','totalpass')`),
   ],
 );
+
+// Etapa 8: "já falei com ela" no bloco de faltas do painel. Tira o cliente da lista
+// até ele faltar de novo (ou sumir de novo, depois do contato).
+export const contatosFalta = pgTable(
+  "contatos_falta",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    meio: text("meio").notNull(),
+    observacao: text("observacao"),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("contatos_falta_cliente_idx").on(t.clienteId, t.em),
+    check("contatos_falta_meio_check", sql`${t.meio} IN ('whatsapp','manual')`),
+  ],
+);

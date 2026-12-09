@@ -4,7 +4,7 @@ Data: 2026-12-09. Pedido do usuário: "Vamos montar o plano o que podemos fazer 
 nosso sistema, pensei em um plano de evolução do aluno, uma aba de relatórios, na
 página inicial um destaque para quem faltou a aula, e veja outras coisas".
 
-**Status: proposta, aguardando confirmação do usuário. Nada aqui foi implementado.**
+**Status:** ordem confirmada pelo usuário em 2026-12-09 ("Siga o plano"). Etapa 8 feita no PR #9.
 
 Ponto de partida (main em `d5ae0b4`): etapas 1 a 7, check-in pelo rosto com
 Gympass/TotalPass (PR 7) e migrations no deploy (PR 8). O modo de entrega continua o
