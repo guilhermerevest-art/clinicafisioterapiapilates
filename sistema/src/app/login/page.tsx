@@ -26,9 +26,9 @@ async function entrar(formData: FormData) {
 async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const { erro } = await searchParams;
   return (
-    <form action={entrar} className="mt-10 flex w-full max-w-sm flex-col gap-4">
+    <form action={entrar} className="cartao mt-10 flex w-full max-w-sm flex-col gap-4 p-6 sm:p-8">
       {erro && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro">
           {erro === "1"
             ? "E-mail ou senha incorretos."
             : erro === "3"
@@ -36,30 +36,27 @@ async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: str
               : "Não foi possível entrar. Tente novamente."}
         </p>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         E-mail
         <input
           name="email"
           type="email"
           required
           autoComplete="username"
-          className="rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado"
+          className="entrada"
         />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Senha
         <input
           name="senha"
           type="password"
           required
           autoComplete="current-password"
-          className="rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado"
+          className="entrada"
         />
       </label>
-      <button
-        type="submit"
-        className="rounded bg-dourado px-4 py-2 font-medium text-white hover:bg-dourado-claro"
-      >
+      <button type="submit" className="btn-primario w-full">
         Entrar
       </button>
     </form>
@@ -68,7 +65,7 @@ async function Formulario({ searchParams }: { searchParams: Promise<{ erro?: str
 
 export default function Login({ searchParams }: PageProps<"/login">) {
   return (
-    <main className="flex flex-1 flex-col items-center justify-center px-6 py-16">
+    <main className="flex flex-1 flex-col items-center justify-center bg-fundo px-4 py-12 sm:px-6 sm:py-16">
       <Marca />
       <Suspense>
         <Formulario searchParams={searchParams} />

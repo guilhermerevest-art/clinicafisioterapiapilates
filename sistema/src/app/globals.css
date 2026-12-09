@@ -5,7 +5,96 @@
   --color-tinta: #161616;
   --color-dourado: #b8955a;
   --color-dourado-claro: #c9aa74;
+  --color-dourado-escuro: #7a5f33;
   --color-escuro: #1f1f1f;
   --font-sans: var(--font-inter);
   --font-marca: var(--font-cormorant);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Classes de componente das telas do sistema. Para compor (btn-primario usa btn),
+   os utilitários da base são repetidos, porque @apply não aceita outra classe daqui. */
+@layer components {
+  .titulo {
+    @apply font-marca text-3xl md:text-4xl leading-tight text-tinta break-words;
+  }
+  .subtitulo {
+    @apply font-marca text-2xl leading-tight text-tinta;
+  }
+  .cabecalho {
+    @apply mb-6 flex flex-wrap items-end justify-between gap-3;
+  }
+  .cartao {
+    @apply rounded-xl border border-tinta/10 bg-white shadow-sm;
+  }
+  .lista {
+    @apply rounded-xl border border-tinta/10 bg-white shadow-sm divide-y divide-tinta/10 overflow-hidden;
+  }
+  .item-lista {
+    @apply flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-fundo motion-reduce:transition-none;
+  }
+  .campo {
+    @apply flex flex-col gap-1.5 text-sm font-medium text-tinta/80;
+  }
+  .entrada {
+    @apply min-h-11 w-full rounded-lg border border-tinta/15 bg-white px-3 py-2 text-base text-tinta shadow-xs transition-colors placeholder:text-tinta/40 focus-visible:border-dourado focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/30 disabled:bg-fundo motion-reduce:transition-none;
+  }
+  .caixa {
+    @apply size-5 accent-dourado-escuro;
+  }
+  .btn {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+  }
+  .btn-primario {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply bg-dourado text-tinta hover:bg-dourado-claro;
+  }
+  .btn-escuro {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply bg-escuro text-fundo hover:bg-tinta;
+  }
+  .btn-secundario {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply border border-tinta/20 bg-white text-tinta hover:bg-fundo;
+  }
+  .btn-perigo {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none;
+    @apply border border-red-300 bg-white text-red-800 hover:bg-red-50;
+  }
+  .link {
+    @apply inline-flex min-h-11 items-center font-medium text-dourado-escuro underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/40 rounded;
+  }
+  .aviso-erro {
+    @apply rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800;
+  }
+  .aviso-ok {
+    @apply rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800;
+  }
+  .selo {
+    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap;
+  }
+  .selo-ok {
+    @apply bg-green-50 text-green-800;
+  }
+  .selo-neutro {
+    @apply bg-tinta/5 text-tinta/70;
+  }
+  .selo-alerta {
+    @apply bg-red-50 text-red-800;
+  }
+  .selo-ouro {
+    @apply bg-dourado/15 text-dourado-escuro;
+  }
+  .vazio {
+    @apply rounded-xl border border-dashed border-tinta/20 px-4 py-10 text-center text-sm text-tinta/60;
+  }
+  .texto-suave {
+    @apply text-sm text-tinta/70;
+  }
+  .formulario {
+    @apply flex w-full max-w-md flex-col gap-4;
+  }
 }
