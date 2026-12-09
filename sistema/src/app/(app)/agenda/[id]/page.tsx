@@ -17,6 +17,7 @@ import { dataPorExtenso, minutos } from "@/lib/datas";
 import { pacotesDoCliente } from "@/lib/pacotes";
 import { pode } from "@/lib/permissoes";
 import { podeVerProntuario, registroDoAtendimento } from "@/lib/prontuario";
+import { respostaDoAtendimento } from "@/lib/whatsapp";
 import { Avatar } from "../../clientes/avatar";
 import { mudarStatusAction, reagendarAction } from "../actions";
 import { mensagemSegura } from "../erros";
@@ -32,11 +33,12 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   if (!UUID.test(id)) notFound();
   const a = await buscarAtendimento(db, id);
   if (!a || !podeAcessarAtendimento(eu, a)) notFound();
-  const [c, pacotes, registro, verProntuario] = await Promise.all([
+  const [c, pacotes, registro, verProntuario, resposta] = await Promise.all([
     buscarCliente(db, a.clienteId),
     pacotesDoCliente(db, a.clienteId),
     registroDoAtendimento(db, a.id),
     podeVerProntuario(db, eu, a.clienteId),
+    respostaDoAtendimento(db, a.id, a.data),
   ]);
   const podeRegistrar =
     verProntuario && !registro && a.status === "realizado" && eu.papeis.includes("fisioterapeuta") &&
@@ -66,6 +68,13 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
         <div><dt className="inline text-tinta/60">Status: </dt><dd className="inline"><span className={seloStatus(a.status)}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span></dd></div>
         {a.observacao && <div className="whitespace-pre-wrap"><dt className="inline text-tinta/60">Observação: </dt><dd className="inline">{a.observacao}</dd></div>}
       </dl>
+      {resposta && reagendavel && (
+        <p role="status" className={`mt-3 max-w-md ${resposta.resposta === "remarcar" ? "aviso-erro" : "aviso-ok"}`}>
+          {resposta.resposta === "remarcar"
+            ? "A paciente pediu pelo WhatsApp para remarcar este horário."
+            : "A paciente confirmou pelo link do WhatsApp."}
+        </p>
+      )}
       {pacote && (
         <p className="mt-3 text-sm">
           Descontado do pacote: {pacote.saldo} de {pacote.sessoes} sessões restantes

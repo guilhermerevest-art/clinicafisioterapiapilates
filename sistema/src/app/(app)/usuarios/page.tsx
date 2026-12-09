@@ -34,9 +34,14 @@ export default function Usuarios() {
     <>
       <div className="cabecalho">
         <h1 className="titulo">Usuários</h1>
-        <Link href="/usuarios/novo" className="btn-primario">
-          Novo usuário
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/usuarios/novo" className="btn-primario">
+            Novo usuário
+          </Link>
+          <Link href="/whatsapp" className="btn-secundario">
+            WhatsApp
+          </Link>
+        </div>
       </div>
       <Suspense>
         <Lista />

@@ -85,6 +85,13 @@
       "when": 1796809089928,
       "tag": "0011_categorias_padrao",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796809689153,
+      "tag": "0012_whatsapp",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { dataBR } from "@/lib/datas";
 import { reais } from "@/lib/dinheiro";
 import { responsavelDaClinica } from "@/lib/usuarios";
 import { BotaoImprimir } from "../../../clientes/[id]/horarios/imprimir";
+import { reciboAction } from "../../../whatsapp/actions";
 import { estornarAction } from "../../actions";
 import { FormFinanceiro } from "../../form";
 import { UUID } from "../../ui";
@@ -59,8 +60,18 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           </div>
         </footer>
       </section>
-      <div className="mt-4 flex flex-wrap gap-2 print:hidden">
+      <div className="mt-4 flex flex-wrap items-start gap-2 print:hidden">
         <BotaoImprimir />
+        {!p.estornadoEm && (
+          <FormFinanceiro
+            action={reciboAction.bind(null, id)}
+            campos={[]}
+            botao="Enviar pelo WhatsApp"
+            ok="Recibo enviado pelo WhatsApp."
+            classeBotao="btn-secundario"
+            className="flex flex-col gap-2"
+          />
+        )}
       </div>
       {!p.estornadoEm && (
         <details className="mt-6 print:hidden">

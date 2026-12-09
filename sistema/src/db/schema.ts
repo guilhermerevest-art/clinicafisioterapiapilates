@@ -514,3 +514,51 @@ export const regrasComissao = pgTable(
     uniqueIndex("regras_comissao_ativa_unique").on(t.profissionalId, t.base).where(sql`ativa`),
   ],
 );
+
+// WhatsApp (etapa 6). Toda mensagem fica registrada. "chave" garante que a mesma mensagem automática
+// (ex.: lembrete do atendimento X) não sai duas vezes; envio manual (cartão, recibo) não tem chave.
+export const mensagensWhatsapp = pgTable(
+  "mensagens_whatsapp",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    tipo: text("tipo").notNull(),
+    chave: text("chave").unique(),
+    telefone: text("telefone").notNull(),
+    texto: text("texto").notNull(),
+    status: text("status").notNull().default("pendente"),
+    erro: text("erro"),
+    tentativas: integer("tentativas").notNull().default(1),
+    evolutionId: text("evolution_id"),
+    enviadoPor: uuid("enviado_por").references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    enviadaEm: timestamp("enviada_em", { withTimezone: true }),
+  },
+  (t) => [
+    check("mensagens_whatsapp_status_check", sql`${t.status} IN ('pendente','enviada','falhou')`),
+    index("mensagens_whatsapp_cliente_idx").on(t.clienteId, t.criadoEm),
+    index("mensagens_whatsapp_criado_idx").on(t.criadoEm),
+  ],
+);
+
+// Link de confirmação do lembrete: só o hash do token fica no banco; a URL não leva dado do paciente.
+export const confirmacoes = pgTable(
+  "confirmacoes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    atendimentoId: uuid("atendimento_id").references(() => atendimentos.id),
+    horarioId: uuid("horario_id").references(() => turmaHorarios.id, { onDelete: "cascade" }),
+    data: date("data").notNull(),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+    resposta: text("resposta"),
+    respondidoEm: timestamp("respondido_em", { withTimezone: true }),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("confirmacoes_alvo_check", sql`(${t.atendimentoId} IS NULL) <> (${t.horarioId} IS NULL)`),
+    check("confirmacoes_resposta_check", sql`${t.resposta} IS NULL OR ${t.resposta} IN ('confirmo','remarcar')`),
+    index("confirmacoes_atendimento_idx").on(t.atendimentoId),
+  ],
+);

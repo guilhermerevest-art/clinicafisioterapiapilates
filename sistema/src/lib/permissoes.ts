@@ -10,7 +10,8 @@ export type Acao =
   | "turmas:gerenciar"
   | "agenda:ver"
   | "agenda:todas"
-  | "pacotes:gerenciar";
+  | "pacotes:gerenciar"
+  | "whatsapp:gerenciar";
 
 const MATRIZ: Record<Papel, "todas" | Acao[]> = {
   admin: "todas",
