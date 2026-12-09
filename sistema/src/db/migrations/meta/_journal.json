@@ -71,6 +71,20 @@
       "when": 1796808209020,
       "tag": "0009_financeiro_receitas",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796809088984,
+      "tag": "0010_financeiro_despesas",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796809089928,
+      "tag": "0011_categorias_padrao",
+      "breakpoints": true
     }
   ]
 }

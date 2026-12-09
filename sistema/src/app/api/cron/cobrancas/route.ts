@@ -1,14 +1,17 @@
 import { db } from "@/db";
 import { cronAutorizado } from "@/lib/cron";
 import { logarErro } from "@/lib/erros-db";
+import { gerarContasFixas } from "@/lib/despesas";
 import { gerarMensalidades } from "@/lib/planos";
 
-// Crontab da VPS, 9h (America/Sao_Paulo): gera as mensalidades que vencem em até 7 dias. Idempotente.
+// Crontab da VPS, 9h (America/Sao_Paulo): gera as mensalidades que vencem em até 7 dias
+// e as contas fixas que vencem em até 30. Idempotente.
 export async function POST(req: Request) {
   if (!cronAutorizado(req)) return new Response(null, { status: 401 });
   try {
     const geradas = await gerarMensalidades(db);
-    return Response.json({ geradas });
+    const contasFixas = await gerarContasFixas(db);
+    return Response.json({ geradas, contasFixas });
   } catch (e) {
     logarErro("Cron de cobranças falhou", e);
     return Response.json({ erro: "falhou" }, { status: 500 });

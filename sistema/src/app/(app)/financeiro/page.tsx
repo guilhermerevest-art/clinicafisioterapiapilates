@@ -84,6 +84,9 @@ export default function Financeiro({ searchParams }: PageProps<"/financeiro">) {
         <div className="flex flex-wrap gap-2">
           <Link href="/financeiro/cobrancas/nova" className="btn-primario">Nova cobrança</Link>
           <Link href="/financeiro/inadimplentes" className="btn-secundario">Inadimplentes</Link>
+          <Link href="/financeiro/despesas" className="btn-secundario">Despesas</Link>
+          <Link href="/financeiro/relatorio" className="btn-secundario">Relatório</Link>
+          <Link href="/financeiro/comissoes" className="btn-secundario">Comissões</Link>
           <Link href="/financeiro/planos" className="btn-secundario">Planos</Link>
           <Link href="/financeiro/configuracoes" className="btn-secundario">Configurações</Link>
         </div>

@@ -426,3 +426,91 @@ export const eventosAsaas = pgTable("eventos_asaas", {
   evento: text("evento").notNull(),
   recebidoEm: timestamp("recebido_em", { withTimezone: true }).notNull().defaultNow(),
 });
+
+// ---------- Financeiro: despesas e comissões (etapa 5b) ----------
+
+export const categoriasDespesa = pgTable("categorias_despesa", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nome: text("nome").notNull().unique(),
+  ativa: boolean("ativa").notNull().default(true),
+});
+
+// Conta fixa (ex.: aluguel todo dia 5): gera a despesa "a pagar" de cada mês.
+export const despesasRecorrentes = pgTable(
+  "despesas_recorrentes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    descricao: text("descricao").notNull(),
+    categoriaId: uuid("categoria_id").notNull().references(() => categoriasDespesa.id),
+    centroCusto: text("centro_custo").notNull().default("geral"),
+    valorCentavos: integer("valor_centavos").notNull(),
+    dia: smallint("dia").notNull(),
+    inicio: date("inicio").notNull(),
+    fim: date("fim"),
+    ativa: boolean("ativa").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("despesas_recorrentes_centro_check", sql`${t.centroCusto} IN ('pilates','fisio','geral')`),
+    check("despesas_recorrentes_valor_check", sql`${t.valorCentavos} > 0`),
+    check("despesas_recorrentes_dia_check", sql`${t.dia} BETWEEN 1 AND 28`),
+  ],
+);
+
+// Despesa "a pagar" até ter pagoEm. Parcelada: mesmo grupoId, parcela/totalParcelas.
+// Comissão paga: comissaoDe + competencia (uma por profissional e mês).
+export const despesas = pgTable(
+  "despesas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    descricao: text("descricao").notNull(),
+    categoriaId: uuid("categoria_id").notNull().references(() => categoriasDespesa.id),
+    centroCusto: text("centro_custo").notNull().default("geral"),
+    valorCentavos: integer("valor_centavos").notNull(),
+    vencimento: date("vencimento").notNull(),
+    pagoEm: date("pago_em"),
+    forma: text("forma"),
+    recorrenteId: uuid("recorrente_id").references(() => despesasRecorrentes.id),
+    grupoId: uuid("grupo_id"),
+    parcela: smallint("parcela"),
+    totalParcelas: smallint("total_parcelas"),
+    comissaoDe: uuid("comissao_de").references(() => usuarios.id),
+    competencia: date("competencia"),
+    observacao: text("observacao"),
+    canceladaEm: timestamp("cancelada_em", { withTimezone: true }),
+    motivoCancelamento: text("motivo_cancelamento"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("despesas_centro_check", sql`${t.centroCusto} IN ('pilates','fisio','geral')`),
+    check("despesas_valor_check", sql`${t.valorCentavos} > 0`),
+    check("despesas_forma_check", sql`${t.forma} IS NULL OR ${t.forma} IN ('dinheiro','pix','cartao_debito','cartao_credito','transferencia','boleto')`),
+    check("despesas_pago_check", sql`(${t.pagoEm} IS NULL) = (${t.forma} IS NULL)`),
+    check("despesas_cancelada_check", sql`(${t.canceladaEm} IS NULL) = (${t.motivoCancelamento} IS NULL)`),
+    unique("despesas_recorrente_vencimento_unique").on(t.recorrenteId, t.vencimento),
+    unique("despesas_comissao_unique").on(t.comissaoDe, t.competencia),
+    index("despesas_vencimento_idx").on(t.vencimento),
+    index("despesas_pago_idx").on(t.pagoEm),
+  ],
+);
+
+// Regra de comissão: por aula dada (valor fixo) ou por atendimento realizado (fixo ou % do valor do atendimento).
+export const regrasComissao = pgTable(
+  "regras_comissao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    base: text("base").notNull(),
+    tipo: text("tipo").notNull(),
+    // fixo: centavos; percentual: centésimos de ponto percentual (1500 = 15%).
+    valor: integer("valor").notNull(),
+    ativa: boolean("ativa").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("regras_comissao_base_check", sql`${t.base} IN ('aula','atendimento')`),
+    check("regras_comissao_tipo_check", sql`${t.tipo} IN ('fixo','percentual') AND (${t.base} = 'atendimento' OR ${t.tipo} = 'fixo')`),
+    check("regras_comissao_valor_check", sql`${t.valor} > 0 AND (${t.tipo} = 'fixo' OR ${t.valor} <= 10000)`),
+    uniqueIndex("regras_comissao_ativa_unique").on(t.profissionalId, t.base).where(sql`ativa`),
+  ],
+);
