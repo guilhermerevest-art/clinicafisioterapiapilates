@@ -13,6 +13,8 @@ import {
   consentimentos,
   contatosFalta,
   exportacoes,
+  feitosExercicio,
+  itensPrescricao,
   interessados,
   listaEspera,
   matriculas,
@@ -22,6 +24,7 @@ import {
   pagamentos,
   planos,
   planosCliente,
+  prescricoesExercicio,
   presencas,
   registrosProntuario,
   reposicoes,
@@ -162,8 +165,21 @@ export async function dadosDoCliente(db: Db, clienteId: string, opts: { comSaude
         ])
       : [[], []];
     const semIds = <T extends Record<string, unknown>>(o: T) =>
-      Object.fromEntries(Object.entries(o).filter(([k]) => !["id", "clienteId", "profissionalId", "atendimentoId", "arquivadoPor", "registroId", "avaliacaoId"].includes(k)));
+      Object.fromEntries(Object.entries(o).filter(([k]) => !["id", "clienteId", "profissionalId", "atendimentoId", "arquivadoPor", "registroId", "avaliacaoId", "tokenHash", "exercicioId", "prescricaoId"].includes(k)));
+    const prescs = await db.select().from(prescricoesExercicio).where(doCliente(prescricoesExercicio)).orderBy(asc(prescricoesExercicio.criadoEm));
+    const pids = prescs.map((p) => p.id);
+    const [itensP, feitosP] = pids.length
+      ? await Promise.all([
+          db.select().from(itensPrescricao).where(inArray(itensPrescricao.prescricaoId, pids)).orderBy(asc(itensPrescricao.ordem)),
+          db.select().from(feitosExercicio).where(inArray(feitosExercicio.prescricaoId, pids)).orderBy(asc(feitosExercicio.data)),
+        ])
+      : [[], []];
     saude = {
+      exerciciosParaCasa: prescs.map((p) => ({
+        ...semIds(p),
+        exercicios: itensP.filter((i) => i.prescricaoId === p.id).map(semIds),
+        diasFeitos: feitosP.filter((f) => f.prescricaoId === p.id).map((f) => f.data),
+      })),
       prontuario: regs.map((r) => ({ ...semIds(r), adendos: ads.filter((a) => a.registroId === r.id).map(semIds) })),
       evolucaoPilates: avs.map((a) => ({
         ...semIds(a),
@@ -199,11 +215,11 @@ export async function registrarExportacaoCliente(db: Db, usuarioId: string, clie
  * financeiro (obrigação fiscal). Com isso, nome, CPF e nascimento ficam; sem isso, o nome também sai.
  */
 export async function motivosParaGuardar(db: Db, clienteId: string): Promise<string[]> {
-  const um = async (t: typeof registrosProntuario | typeof avaliacoesFuncionais | typeof pagamentos | typeof cobrancas) =>
+  const um = async (t: typeof registrosProntuario | typeof avaliacoesFuncionais | typeof pagamentos | typeof cobrancas | typeof prescricoesExercicio) =>
     (await db.select({ id: t.id }).from(t).where(eq(t.clienteId, clienteId)).limit(1)).length > 0;
-  const [pront, aval, pag, cob] = await Promise.all([um(registrosProntuario), um(avaliacoesFuncionais), um(pagamentos), um(cobrancas)]);
+  const [pront, aval, pag, cob, presc] = await Promise.all([um(registrosProntuario), um(avaliacoesFuncionais), um(pagamentos), um(cobrancas), um(prescricoesExercicio)]);
   return [
-    ...(pront ? ["prontuário de fisioterapia"] : []),
+    ...(pront || presc ? ["prontuário de fisioterapia"] : []),
     ...(aval ? ["avaliações de Pilates"] : []),
     ...(pag || cob ? ["registros financeiros"] : []),
   ];
@@ -248,6 +264,8 @@ export async function anonimizarCliente(db: Db, clienteId: string, usuarioId: st
       })
       .where(eq(clientes.id, clienteId));
     await tx.delete(mensagensWhatsapp).where(eq(mensagensWhatsapp.clienteId, clienteId));
+    // Link dos exercícios para de funcionar; a prescrição fica (é registro clínico).
+    await tx.update(prescricoesExercicio).set({ tokenHash: null, encerradaEm: sql`coalesce(${prescricoesExercicio.encerradaEm}, now())` }).where(eq(prescricoesExercicio.clienteId, clienteId));
     await tx.update(contatosFalta).set({ observacao: null }).where(eq(contatosFalta.clienteId, clienteId));
     await tx.update(listaEspera).set({ saiuEm: new Date(), motivoSaida: "desistiu" }).where(and(eq(listaEspera.clienteId, clienteId), isNull(listaEspera.saiuEm)));
     await tx.update(interessados).set({ nome: rotulo, telefone: "", observacao: null }).where(eq(interessados.clienteId, clienteId));

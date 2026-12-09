@@ -104,6 +104,9 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
           <h1 className="titulo">Prontuário</h1>
           <p className="texto-suave">{c.nome}</p>
         </div>
+        <Link prefetch={false} href={`/clientes/${id}/exercicios`} className="btn-secundario">
+          Exercícios para casa
+        </Link>
       </div>
 
       {c.anamnesePilates && (
