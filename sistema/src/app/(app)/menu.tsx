@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { sair } from "./sair";
 
 type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "usuarios";
 type Item = { href: string; rotulo: string; icone: Icone };
@@ -63,7 +64,7 @@ function Simbolo({ icone }: { icone: Icone }) {
 
 const foco = "focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-dourado/60";
 
-function BotaoSair({ sair, className }: { sair: () => Promise<void>; className: string }) {
+function BotaoSair({ className }: { className: string }) {
   return (
     <form action={sair}>
       <button
@@ -77,7 +78,7 @@ function BotaoSair({ sair, className }: { sair: () => Promise<void>; className: 
 }
 
 // Barra superior + barra inferior fixa no celular; barra lateral a partir de md.
-export function Menu({ itens, nome, sair }: { itens: Item[]; nome: string; sair: () => Promise<void> }) {
+export function Menu({ itens, nome }: { itens: Item[]; nome: string }) {
   const caminho = usePathname();
   const ativo = (href: string) => (href === "/" ? caminho === "/" : caminho === href || caminho.startsWith(`${href}/`));
 
@@ -95,7 +96,7 @@ export function Menu({ itens, nome, sair }: { itens: Item[]; nome: string; sair:
     <>
       <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-escuro px-4 py-1.5 text-fundo md:hidden print:hidden">
         {marca}
-        <BotaoSair sair={sair} className="shrink-0" />
+        <BotaoSair className="shrink-0" />
       </header>
 
       <aside className="print:hidden md:sticky md:top-0 md:flex md:h-dvh md:w-60 md:shrink-0 md:flex-col md:gap-8 md:self-start md:overflow-y-auto md:bg-escuro md:p-4 md:text-fundo">
@@ -104,7 +105,7 @@ export function Menu({ itens, nome, sair }: { itens: Item[]; nome: string; sair:
           aria-label="Menu principal"
           className="fixed inset-x-0 bottom-0 z-20 bg-escuro pb-[env(safe-area-inset-bottom)] md:static md:flex-1 md:bg-transparent md:pb-0"
         >
-          <ul className="grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] md:flex md:flex-col md:gap-1">
+          <ul className="grid grid-flow-col auto-cols-fr md:flex md:flex-col md:gap-1">
             {itens.map((item) => {
               const atual = ativo(item.href);
               return (
@@ -126,7 +127,7 @@ export function Menu({ itens, nome, sair }: { itens: Item[]; nome: string; sair:
         </nav>
         {/* Task 2: BotaoInstalar entra aqui, acima de Sair. */}
         <div className="hidden md:block">
-          <BotaoSair sair={sair} className="w-full" />
+          <BotaoSair className="w-full" />
         </div>
       </aside>
     </>
