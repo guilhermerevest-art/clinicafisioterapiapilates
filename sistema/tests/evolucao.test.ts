@@ -167,3 +167,21 @@ test("frases prontas são de cada usuário", async () => {
   await removerFrase(db, fisio.id, fs[0].id);
   expect(await listarFrases(db, fisio.id)).toHaveLength(0);
 });
+
+test("avaliação do cliente guarda tipo e exame físico; peso, IMC e dor viram gráfico", async () => {
+  const c = await aluna("Exa", prof);
+  await registrarAvaliacao(db, prof, c.id, { data: "2026-09-01", tipo: "fisio", exame: { peso: "70,5", altura: "165", eva: "6", posturaAnterior: "Ombro D elevado", lixo: "x", fc: "" } }, "2026-12-09");
+  await registrarAvaliacao(db, prof, c.id, { data: "2026-12-01", exame: { peso: "68", altura: "165", eva: "2" } }, "2026-12-09");
+  const avs = await evolucaoDoCliente(db, c.id);
+  expect(avs[1].tipo).toBe("fisio");
+  expect(avs[1].exame).toEqual({ peso: 70.5, altura: 165, eva: 6, posturaAnterior: "Ombro D elevado" });
+  expect(avs[0].tipo).toBe("pilates");
+  const series = seriesDaEvolucao(avs);
+  expect(series.slice(0, 3).map((s) => [s.nome, s.pontos.map((p) => p.valor)])).toEqual([
+    ["Peso", [70.5, 68]],
+    ["IMC", [25.9, 25]],
+    ["Dor (EVA)", [6, 2]],
+  ]);
+  await expect(registrarAvaliacao(db, prof, c.id, { data: "2026-12-02", exame: { spo2: "120" } }, "2026-12-09")).rejects.toThrow("Saturação: valor inválido");
+  await expect(registrarAvaliacao(db, prof, c.id, { data: "2026-12-02", tipo: "outro", objetivos: "x" }, "2026-12-09")).rejects.toThrow("Tipo de avaliação inválido");
+});

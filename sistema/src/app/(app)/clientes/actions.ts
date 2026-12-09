@@ -31,7 +31,6 @@ const ler = (f: FormData) => ({
   endereco: txt(f, "endereco"),
   contatoEmergencia: txt(f, "contatoEmergencia"),
   observacoes: txt(f, "observacoes"),
-  anamnesePilates: txt(f, "anamnesePilates"),
   aceitaWhatsapp: f.get("aceitaWhatsapp") === "on",
   gympassId: txt(f, "gympassId"),
   consentimento: f.get("consentimento") === "on",
@@ -115,7 +114,7 @@ export async function editarAction(id: string, _: Estado, f: FormData): Promise<
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
-  redirect("/clientes");
+  redirect(`/clientes/${id}?aba=dados`);
 }
 
 export async function ativoAction(id: string, ativo: boolean): Promise<Estado> {

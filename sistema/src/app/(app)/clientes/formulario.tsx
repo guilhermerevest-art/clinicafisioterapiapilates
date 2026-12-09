@@ -13,7 +13,6 @@ type Inicial = {
   endereco: string | null;
   contatoEmergencia: string | null;
   observacoes: string | null;
-  anamnesePilates: string | null;
   aceitaWhatsapp: boolean;
   gympassId: string | null;
 };
@@ -77,10 +76,6 @@ export function FormCliente({
       <label className="campo">
         Contato de emergência (opcional)
         <input name="contatoEmergencia" defaultValue={t("contatoEmergencia", inicial?.contatoEmergencia ?? "")} className="entrada" />
-      </label>
-      <label className="campo">
-        Anamnese de Pilates (opcional)
-        <textarea name="anamnesePilates" rows={3} defaultValue={t("anamnesePilates", inicial?.anamnesePilates ?? "")} className="entrada" />
       </label>
       <label className="campo">
         Observações (opcional)

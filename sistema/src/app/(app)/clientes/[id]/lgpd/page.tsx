@@ -67,7 +67,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         ) : (
           <>
             <p className="texto-suave">
-              Saem telefone, e-mail, endereço, contato de emergência, observações, anamnese, foto, rosto, Gympass ID e as mensagens de WhatsApp.
+              Saem telefone, e-mail, endereço, contato de emergência, observações, anamnese (todas as versões), foto, rosto, Gympass ID e as mensagens de WhatsApp.
               {guardar.length > 0
                 ? ` Ficam nome, CPF e nascimento, porque a lei manda guardar ${guardar.join(", ")} identificados pelo prazo legal.`
                 : " Como não há prontuário nem registro financeiro, o nome também sai."}{" "}
