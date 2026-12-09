@@ -6,6 +6,7 @@ import { Marca } from "@/app/marca";
 import { db } from "@/db";
 import { dataPorExtenso } from "@/lib/datas";
 import { logarErro } from "@/lib/erros-db";
+import { sincronizarGoogleDepois } from "@/lib/google-depois";
 import { buscarConfirmacao, responderConfirmacao } from "@/lib/whatsapp";
 
 // Página pública (sem login) aberta pelo link do lembrete. A URL só tem o token aleatório.
@@ -28,6 +29,7 @@ async function responder(token: string, resposta: "confirmo" | "remarcar") {
   let erro: string | null = null;
   try {
     await responderConfirmacao(db, token, resposta);
+    sincronizarGoogleDepois();
   } catch (e) {
     erro = (e instanceof Error && ERROS[e.message]) || "falhou";
     if (erro === "falhou") logarErro("Falha ao responder confirmação", e);

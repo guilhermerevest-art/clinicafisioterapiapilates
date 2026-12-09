@@ -86,6 +86,12 @@ export function FormNovoAtendimento({
         Observação (opcional)
         <textarea name="observacao" rows={3} defaultValue={t("observacao", "")} className={campo} />
       </label>
+      {estado.googleOcupado && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" name="ignorarGoogle" className="caixa" />
+          Agendar mesmo assim
+        </label>
+      )}
       <button type="submit" disabled={pendente} className={botao}>Agendar</button>
     </form>
   );
