@@ -18,7 +18,7 @@ import { pacotesDoCliente } from "@/lib/pacotes";
 import { Avatar } from "../../clientes/avatar";
 import { mudarStatusAction, reagendarAction } from "../actions";
 import { mensagemSegura } from "../erros";
-import { SELO_STATUS } from "../selo-status";
+import { seloStatus } from "../selo-status";
 import { FormReagendar } from "../status";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,7 +53,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
         <div><dt className="inline text-tinta/60">Data: </dt><dd className="inline">{dataPorExtenso(a.data)}</dd></div>
         <div><dt className="inline text-tinta/60">Horário: </dt><dd className="inline">{inicio}–{fim}</dd></div>
         <div><dt className="inline text-tinta/60">Tipo: </dt><dd className="inline">{ROTULO_TIPO[a.tipo as keyof typeof ROTULO_TIPO]}</dd></div>
-        <div><dt className="inline text-tinta/60">Status: </dt><dd className="inline"><span className={SELO_STATUS[a.status]}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span></dd></div>
+        <div><dt className="inline text-tinta/60">Status: </dt><dd className="inline"><span className={seloStatus(a.status)}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span></dd></div>
         {a.observacao && <div className="whitespace-pre-wrap"><dt className="inline text-tinta/60">Observação: </dt><dd className="inline">{a.observacao}</dd></div>}
       </dl>
       {pacote && (

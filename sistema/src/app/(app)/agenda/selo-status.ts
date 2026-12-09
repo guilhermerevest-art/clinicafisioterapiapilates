@@ -6,3 +6,5 @@ export const SELO_STATUS: Record<string, string> = {
   faltou: "selo selo-alerta",
   cancelado: "selo selo-neutro line-through",
 };
+
+export const seloStatus = (s: string) => SELO_STATUS[s] ?? "selo selo-neutro";

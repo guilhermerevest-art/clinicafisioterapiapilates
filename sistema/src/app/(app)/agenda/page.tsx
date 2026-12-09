@@ -6,7 +6,7 @@ import { listarAgenda, listarFisioterapeutas, ROTULO_STATUS, type AtendimentoLin
 import { dataBR, dataReal, hojeISO, segundaDaSemana, somarDias } from "@/lib/datas";
 import { ROTULO_DIA } from "@/lib/dias";
 import { pode } from "@/lib/permissoes";
-import { SELO_STATUS } from "./selo-status";
+import { seloStatus } from "./selo-status";
 
 // Parâmetro repetido chega como array: só string vale.
 type Busca = { semana?: unknown; dia?: unknown; profissional?: unknown };
@@ -28,7 +28,7 @@ function Item({ a, mostrarProf, className }: { a: AtendimentoLinha; mostrarProf:
         {hm(a.inicio)}–{hm(a.fim)} · {a.clienteNome} · {a.tipo === "sessao" ? "Sessão" : "Consulta"}
       </span>
       <span className="flex flex-wrap items-center gap-x-1 text-xs text-tinta/70">
-        <span className={SELO_STATUS[a.status]}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span>
+        <span className={seloStatus(a.status)}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span>
         {mostrarProf && ` · ${a.profissionalNome}`}
       </span>
     </Link>

@@ -89,7 +89,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
       {profissionalId && !erro && vagas.length === 0 && <p className="vazio mt-6 max-w-md">Nenhum horário livre no período</p>}
       {[...dias].map(([data, lista]) => (
         <section key={data} className="mt-6">
-          <h3 className="font-marca text-xl leading-tight text-tinta">{dataPorExtenso(data)}</h3>
+          <h2 className="font-marca text-xl leading-tight text-tinta">{dataPorExtenso(data)}</h2>
           <ul className="mt-2 flex flex-wrap gap-2">
             {lista.map((v) => {
               const q = new URLSearchParams({ profissionalId, data, inicio: v.inicio, duracao: String(duracao) });

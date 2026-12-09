@@ -51,7 +51,7 @@ export function FormExpediente({
         <input name="fecha" type="time" required defaultValue={t("fecha", atual.fecha)} className={campo} />
       </label>
       <fieldset className="flex flex-col">
-        <legend className="mb-1 text-sm">Dias de atendimento</legend>
+        <legend className="mb-1 text-sm font-medium text-tinta/80">Dias de atendimento</legend>
         {dias.map(([n, rotulo]) => (
           <label key={n} className={rotuloCheck}>
             <input name="dias" type="checkbox" value={n} defaultChecked={marcado(n)} className="caixa" />
