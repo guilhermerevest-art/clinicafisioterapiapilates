@@ -14,6 +14,8 @@ import {
   registrarPagamento,
 } from "@/lib/cobrancas";
 import { logarErro } from "@/lib/erros-db";
+import { emitirNotasDepois } from "@/lib/notas-depois";
+import { cancelarNota, definirConfigNota, emitirNota } from "@/lib/notas-fiscais";
 import { valoresDe } from "@/lib/form";
 import {
   buscarPlanoCliente,
@@ -116,6 +118,7 @@ export async function registrarPagamentoAction(_: Estado, f: FormData): Promise<
   } catch (e) {
     return falha(e, f);
   }
+  emitirNotasDepois();
   atualizar(`/clientes/${txt(f, "clienteId")}/financeiro`);
   redirect(`/financeiro/recibo/${id}`);
 }
@@ -252,5 +255,50 @@ export async function multaJurosAction(_: Estado, f: FormData): Promise<Estado> 
     return falha(e, f);
   }
   atualizar("/financeiro/configuracoes");
+  return { ok: true, k: Date.now() };
+}
+
+// ---------- Nota fiscal ----------
+
+export async function configNotaAction(_: Estado, f: FormData): Promise<Estado> {
+  await exigir();
+  try {
+    await definirConfigNota(db, {
+      ligada: f.get("ligada") === "on",
+      servicoId: txt(f, "servicoId"),
+      servicoCodigo: txt(f, "servicoCodigo"),
+      servicoNome: txt(f, "servicoNome"),
+      descricao: txt(f, "descricao"),
+      issPct: txt(f, "issPct"),
+      retemIss: f.get("retemIss") === "on",
+    });
+  } catch (e) {
+    return falha(e, f);
+  }
+  atualizar("/financeiro/configuracoes", "/financeiro/notas");
+  return { ok: true, k: Date.now() };
+}
+
+export async function emitirNotaAction(pagamentoId: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigir();
+  let status: string;
+  try {
+    status = await emitirNota(db, apiAsaas(), pagamentoId);
+  } catch (e) {
+    return falha(e, f);
+  }
+  atualizar("/financeiro/notas", `/financeiro/recibo/${pagamentoId}`);
+  if (status === "erro") return { erro: "O Asaas recusou a nota. Veja o motivo na lista de notas.", k: Date.now() };
+  return { ok: true, k: Date.now() };
+}
+
+export async function cancelarNotaAction(notaId: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigir();
+  try {
+    await cancelarNota(db, apiAsaas(), notaId);
+  } catch (e) {
+    return falha(e, f);
+  }
+  atualizar("/financeiro/notas");
   return { ok: true, k: Date.now() };
 }

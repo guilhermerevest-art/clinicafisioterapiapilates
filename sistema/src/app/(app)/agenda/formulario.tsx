@@ -16,6 +16,7 @@ export function FormNovoAtendimento({
   profissionais,
   duracoes,
   tipos,
+  dias,
   inicial,
 }: {
   action: (e: Estado, f: FormData) => Promise<Estado>;
@@ -23,6 +24,7 @@ export function FormNovoAtendimento({
   profissionais?: Opcao[];
   duracoes: number[];
   tipos: Record<string, string>; // vem do servidor: atendimentos.ts não pode entrar no bundle do cliente
+  dias: Record<number, string>;
   inicial: Inicial;
 }) {
   const [estado, formAction, pendente] = useActionState(action, {});
@@ -86,6 +88,25 @@ export function FormNovoAtendimento({
         Observação (opcional)
         <textarea name="observacao" rows={3} defaultValue={t("observacao", "")} className={campo} />
       </label>
+      <details open={!!v?.dias?.length} className="rounded-lg border border-tinta/10 p-3">
+        <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">Repetir toda semana (várias sessões)</summary>
+        <fieldset className="mt-2">
+          <legend className="text-sm text-tinta/80">Dias da semana (deixe sem marcar para um atendimento só)</legend>
+          <div className="mt-1 flex flex-wrap gap-x-4">
+            {Object.entries(dias).map(([n, r]) => (
+              <label key={n} className="flex min-h-11 items-center gap-2 text-sm">
+                <input type="checkbox" name="dias" value={n} defaultChecked={v ? (v.dias ?? []).includes(n) : false} className="caixa" />
+                {r}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <label className="campo mt-2">
+          Total de sessões
+          <input name="sessoes" type="number" min={2} max={40} inputMode="numeric" defaultValue={t("sessoes", "10")} className={campo} />
+        </label>
+        <p className="texto-suave mt-2 text-sm">Começa na data acima. Dia com conflito na agenda ou feriado é pulado, e a série segue até completar o total.</p>
+      </details>
       <button type="submit" disabled={pendente} className={botao}>Agendar</button>
     </form>
   );

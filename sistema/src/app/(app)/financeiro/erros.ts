@@ -2,6 +2,19 @@
 export const GENERICA = "Erro inesperado. Tente novamente.";
 
 export const CONHECIDAS = new Set([
+  // notas-fiscais.ts
+  "Configure a nota fiscal antes de emitir",
+  "Este pagamento já tem nota",
+  "Pagamento estornado",
+  "Nota não encontrada",
+  "Nota já cancelada",
+  "Escreva a descrição da nota",
+  "Descrição muito longa",
+  "Serviço inválido",
+  "Código do serviço inválido",
+  "Nome do serviço muito longo",
+  "ISS deve ficar entre 0 e 5%",
+  "Para ligar, informe o serviço municipal (código ou ID) e o nome",
   "A cliente já tem plano de Pilates ativo",
   "Asaas não configurado",
   "Base inválida",

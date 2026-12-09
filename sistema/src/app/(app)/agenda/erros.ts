@@ -15,6 +15,8 @@ export const CONHECIDAS = new Set([
   "Profissional tem aula de Pilates nesse horário",
   "Atendimento não encontrado",
   "Só dá para reagendar atendimento agendado ou confirmado",
+  "Nenhuma sessão pôde ser marcada nesses dias",
+  "Atendimento não faz parte de uma série",
   // pacotes.ts e mudarStatusAtendimento
   "Número de sessões inválido",
   "Valor inválido",

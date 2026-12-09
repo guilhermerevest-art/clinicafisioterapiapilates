@@ -5,7 +5,15 @@ import { forbidden, notFound, redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { pode } from "@/lib/permissoes";
-import { buscarAtendimento, criarAtendimento, mudarStatusAtendimento, podeAcessarAtendimento, reagendarAtendimento } from "@/lib/atendimentos";
+import {
+  buscarAtendimento,
+  cancelarSerieDaqui,
+  criarAtendimento,
+  criarSerieAtendimentos,
+  mudarStatusAtendimento,
+  podeAcessarAtendimento,
+  reagendarAtendimento,
+} from "@/lib/atendimentos";
 import { definirExpediente, definirFaltaSemAvisoDesconta } from "@/lib/configuracoes";
 import { criarPacote } from "@/lib/pacotes";
 import { logarErro } from "@/lib/erros-db";
@@ -53,23 +61,43 @@ export async function criarAtendimentoAction(_: Estado, f: FormData): Promise<Es
   const eu = await exigirPermissao("agenda:ver");
   // Sem agenda:todas o profissionalId enviado é ignorado: ninguém agenda na agenda de outra.
   const profissionalId = pode(eu.papeis, "agenda:todas") ? txt(f, "profissionalId") : eu.id;
-  let id: string;
+  const dados = {
+    clienteId: txt(f, "clienteId"),
+    profissionalId,
+    data: txt(f, "data"),
+    inicio: txt(f, "inicio"),
+    duracaoMin: txt(f, "duracaoMin"),
+    tipo: txt(f, "tipo"),
+    observacao: txt(f, "observacao"),
+  };
+  let destino: string;
   try {
-    const a = await criarAtendimento(db, {
-      clienteId: txt(f, "clienteId"),
-      profissionalId,
-      data: txt(f, "data"),
-      inicio: txt(f, "inicio"),
-      duracaoMin: txt(f, "duracaoMin"),
-      tipo: txt(f, "tipo"),
-      observacao: txt(f, "observacao"),
-    });
-    id = a.id;
+    const dias = f.getAll("dias").map(String);
+    if (dias.length > 0) {
+      const r = await criarSerieAtendimentos(db, { ...dados, dias, sessoes: txt(f, "sessoes") });
+      // A página do atendimento mostra a série inteira; os dias pulados vão na URL (só datas).
+      const pulados = r.pulados.map((p) => p.data).join(",");
+      destino = `/agenda/${r.criados[0].id}?serie=1${pulados ? `&pulados=${pulados}` : ""}`;
+    } else {
+      destino = `/agenda/${(await criarAtendimento(db, dados)).id}`;
+    }
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
   revalidatePath("/agenda");
-  redirect(`/agenda/${id}`);
+  redirect(destino);
+}
+
+export async function cancelarSerieAction(id: string): Promise<void> {
+  await acessar(id);
+  let erro: string | null = null;
+  try {
+    await cancelarSerieDaqui(db, id);
+  } catch (e) {
+    erro = msg(e);
+  }
+  atualizar(id);
+  redirect(`/agenda/${id}${erro ? `?erro=${encodeURIComponent(erro)}` : ""}`);
 }
 
 export async function reagendarAction(id: string, _: Estado, f: FormData): Promise<Estado> {
