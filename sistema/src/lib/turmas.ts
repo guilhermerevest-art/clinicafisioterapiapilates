@@ -2,6 +2,7 @@ import { and, asc, count, eq, gt, gte, lt, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
 import { aulas, matriculas, reposicoes, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { haAtendimentoNoHorario } from "./atendimentos";
 import { hojeISO } from "./datas";
 import { naoEncerradaEm } from "./matriculas";
 import { pode, type Papel } from "./permissoes";
@@ -62,6 +63,9 @@ async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { dia
       )
       .limit(1);
     if (x) throw new Error("Professora já tem turma nesse horário");
+    if (await haAtendimentoNoHorario(tx, professoraId, h.diaSemana, h.inicio, h.fim, hojeISO())) {
+      throw new Error("Professora tem atendimento de fisio nesse horário");
+    }
   }
 }
 

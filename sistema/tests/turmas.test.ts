@@ -1,8 +1,9 @@
-import { beforeEach, expect, test } from "vitest";
+import { beforeEach, describe, expect, test } from "vitest";
 import type { Db } from "@/db";
 import { eq } from "drizzle-orm";
-import { aulas, matriculas, reposicoes, usuarios } from "@/db/schema";
+import { atendimentos, aulas, matriculas, reposicoes, usuarios } from "@/db/schema";
 import { criarCliente } from "@/lib/clientes";
+import { hojeISO, segundaDaSemana, somarDias } from "@/lib/datas";
 import { criarUsuario } from "@/lib/usuarios";
 import {
   adicionarHorario, buscarHorario, buscarTurma, criarTurma, definirTurmaAtiva, editarTurma,
@@ -146,4 +147,43 @@ test("podeAcessarTurma", () => {
   expect(podeAcessarTurma({ id: "x", papeis: ["professora"] }, { professoraId: "x" })).toBe(true);
   expect(podeAcessarTurma({ id: "x", papeis: ["professora"] }, { professoraId: "y" })).toBe(false);
   expect(podeAcessarTurma({ id: "x", papeis: ["admin"] }, { professoraId: "y" })).toBe(true);
+});
+
+// Rute é fisio e professora; datas derivadas do "hoje" real
+describe("horário de turma contra atendimento de fisio", () => {
+  const segFutura = () => somarDias(segundaDaSemana(hojeISO()), 7);
+  const segPassada = () => somarDias(segundaDaSemana(hojeISO()), -7);
+  const MSG = "Professora tem atendimento de fisio nesse horário";
+  let rute: { id: string };
+  let cli: { id: string };
+
+  beforeEach(async () => {
+    rute = await criarUsuario(db, { nome: "Rute", email: "rute@x.com", senha: "12345678", crefito: "2-2", papeis: ["fisioterapeuta", "professora"] });
+    cli = await criarCliente(db, { nome: "Paciente", telefone: "11999990001", aceitaWhatsapp: false, consentimento: true });
+  });
+  const atender = (data: string, status = "agendado") =>
+    db.insert(atendimentos).values({ clienteId: cli.id, profissionalId: rute.id, data, inicio: "08:30", fim: "09:00", tipo: "sessao", status });
+
+  test("horário de turma sobre atendimento futuro da professora é recusado", async () => {
+    await atender(segFutura());
+    const t = await criarTurma(db, { nome: "T", professoraId: rute.id, capacidade: 4 });
+    await expect(adicionarHorario(db, t.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" })).rejects.toThrow(MSG);
+    await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "09:00", fim: "10:00" }); // encostado pode
+    await adicionarHorario(db, t.id, { diaSemana: 2, inicio: "08:00", fim: "09:00" }); // outro dia pode
+  });
+  test("atendimento passado ou cancelado não bloqueia", async () => {
+    await atender(segPassada());
+    await atender(segFutura(), "cancelado");
+    const t = await criarTurma(db, { nome: "T", professoraId: rute.id, capacidade: 4 });
+    await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" });
+  });
+  test("reativar turma e trocar professora também checam a agenda de fisio", async () => {
+    const t = await criarTurma(db, { nome: "T", professoraId: prof.id, capacidade: 4 });
+    await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" });
+    await atender(segFutura());
+    await expect(editarTurma(db, t.id, { nome: "T", professoraId: rute.id, capacidade: 4 })).rejects.toThrow(MSG);
+    await definirTurmaAtiva(db, t.id, false);
+    await editarTurma(db, t.id, { nome: "T", professoraId: rute.id, capacidade: 4 }); // inativa: sem checagem
+    await expect(definirTurmaAtiva(db, t.id, true)).rejects.toThrow(MSG);
+  });
 });

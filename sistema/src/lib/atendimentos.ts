@@ -88,6 +88,32 @@ async function conflita(tx: Tx, profissionalId: string, data: string, inicio: st
   }
 }
 
+/** Há atendimento não cancelado da profissional, de aPartirDe em diante, no mesmo dia da semana e sobreposto ao horário? */
+export async function haAtendimentoNoHorario(
+  tx: Tx,
+  profissionalId: string,
+  diaSemana: number,
+  inicio: string,
+  fim: string,
+  aPartirDe: string,
+): Promise<boolean> {
+  const [x] = await tx
+    .select({ id: atendimentos.id })
+    .from(atendimentos)
+    .where(
+      and(
+        eq(atendimentos.profissionalId, profissionalId),
+        ne(atendimentos.status, "cancelado"),
+        gte(atendimentos.data, aPartirDe),
+        sql`extract(isodow from ${atendimentos.data}) = ${diaSemana}`,
+        lt(atendimentos.inicio, fim),
+        gt(atendimentos.fim, inicio),
+      ),
+    )
+    .limit(1);
+  return !!x;
+}
+
 export async function listarFisioterapeutas(db: Db): Promise<{ id: string; nome: string }[]> {
   return db
     .select({ id: usuarios.id, nome: usuarios.nome })

@@ -34,6 +34,7 @@ const CONHECIDAS = new Set([
   "Turma não encontrada",
   "Capacidade menor que o número de alunas matriculadas",
   "Professora já tem turma nesse horário",
+  "Professora tem atendimento de fisio nesse horário",
   "Dia da semana inválido",
   "Horário inválido",
   "Horário não encontrado",
