@@ -490,7 +490,7 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
         const usaPacote = pacote && usadas < 10 && (status === "realizado" || status === "faltou");
         const a = {
           id: randomUUID(), clienteId: c.id, profissionalId: camila.id, data: d, inicio: hora, fim: fimHora(hora), tipo: "sessao",
-          status, pacoteId: usaPacote ? pacote.id : null, observacao: status === "cancelado" ? `${MARCA} Desmarcou por imprevisto no trabalho.` : MARCA,
+          status, pacoteId: usaPacote && pacote ? pacote.id : null, observacao: status === "cancelado" ? `${MARCA} Desmarcou por imprevisto no trabalho.` : MARCA,
           criadoEm: quando(dConsulta, "13:00"),
         };
         atdRows.push(a);
