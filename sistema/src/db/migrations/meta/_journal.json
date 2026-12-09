@@ -127,6 +127,13 @@
       "when": 1796826675368,
       "tag": "0017_interessados_experimental",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796827615417,
+      "tag": "0018_lgpd",
+      "breakpoints": true
     }
   ]
 }

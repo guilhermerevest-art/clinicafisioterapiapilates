@@ -43,6 +43,8 @@ export const clientes = pgTable("clientes", {
   gympassId: text("gympass_id").unique(),
   // Etapa 9: prazo de reavaliação só deste aluno, em meses; null = padrão da clínica.
   reavaliacaoMeses: smallint("reavaliacao_meses"),
+  // Etapa 12: dados pessoais apagados a pedido do titular (LGPD art. 18). Cadastro travado depois disso.
+  anonimizadoEm: timestamp("anonimizado_em", { withTimezone: true }),
 });
 
 export const turmas = pgTable(
@@ -734,6 +736,8 @@ export const exportacoes = pgTable(
     tipo: text("tipo").notNull(),
     de: date("de").notNull(),
     ate: date("ate").notNull(),
+    // Etapa 12: exportação dos dados de um cliente (direito de acesso do titular).
+    clienteId: uuid("cliente_id").references(() => clientes.id),
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("exportacoes_em_idx").on(t.em)],
@@ -785,5 +789,26 @@ export const aulasExperimentais = pgTable(
     index("aulas_experimentais_horario_data_idx").on(t.horarioId, t.data),
     uniqueIndex("aulas_experimentais_ativa_unique").on(t.interessadoId, t.horarioId, t.data).where(sql`status <> 'cancelada'`),
     index("aulas_experimentais_interessado_idx").on(t.interessadoId),
+  ],
+);
+
+// ---------- LGPD (etapa 12) ----------
+
+// Histórico de aceites e revogações: termo de uso de dados, biometria e WhatsApp.
+export const consentimentos = pgTable(
+  "consentimentos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    tipo: text("tipo").notNull(),
+    acao: text("acao").notNull(),
+    versao: text("versao"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("consentimentos_tipo_check", sql`${t.tipo} IN ('termo','biometria','whatsapp')`),
+    check("consentimentos_acao_check", sql`${t.acao} IN ('aceite','revogacao')`),
+    index("consentimentos_cliente_idx").on(t.clienteId, t.em),
   ],
 );

@@ -1,6 +1,6 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { aulas, checkins, checkinsPlataforma, clientes, matriculas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
+import { aulas, checkins, checkinsPlataforma, clientes, consentimentos, matriculas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { marcarPresenca } from "./aulas";
 import { diaDaSemana, hojeISO, minutos } from "./datas";
 import { semAula } from "./feriados";
@@ -29,14 +29,17 @@ export async function salvarBiometria(db: Db, clienteId: string, descritor: unkn
     .where(eq(clientes.id, clienteId))
     .returning({ id: clientes.id });
   if (r.length === 0) throw new Error("Cliente não encontrado");
+  await db.insert(consentimentos).values({ clienteId, tipo: "biometria", acao: "aceite" });
 }
 
 /** Revogação do consentimento: apaga o descritor e a data. */
 export async function revogarBiometria(db: Db, clienteId: string): Promise<void> {
-  await db
+  const r = await db
     .update(clientes)
     .set({ biometriaDescritor: null, biometriaConsentimentoEm: null })
-    .where(eq(clientes.id, clienteId));
+    .where(and(eq(clientes.id, clienteId), isNotNull(clientes.biometriaConsentimentoEm)))
+    .returning({ id: clientes.id });
+  if (r.length) await db.insert(consentimentos).values({ clienteId, tipo: "biometria", acao: "revogacao" });
 }
 
 const distancia = (a: number[], b: number[]) => Math.sqrt(a.reduce((s, v, i) => s + (v - b[i]) ** 2, 0));

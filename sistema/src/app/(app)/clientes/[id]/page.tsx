@@ -69,6 +69,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <Link href={`/clientes/${id}/horarios`} className="link">
             Cartão de horários
           </Link>
+          {pode(eu.papeis, "usuarios:gerenciar") && (
+            <Link href={`/clientes/${id}/lgpd`} className="link">
+              Dados e LGPD
+            </Link>
+          )}
           {pode(eu.papeis, "agenda:ver") && (
             <Link href={`/agenda/novo?clienteId=${id}`} className="link">
               Agendar atendimento
@@ -76,7 +81,12 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           )}
         </div>
       </div>
-      {pode(eu.papeis, "clientes:editar") ? (
+      {c.anonimizadoEm && (
+        <p role="status" className="mb-4 rounded-lg border border-tinta/20 bg-tinta/5 px-3 py-2 text-sm">
+          Dados pessoais apagados a pedido do cliente em {c.anonimizadoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" })}. O cadastro não pode mais ser editado.
+        </p>
+      )}
+      {pode(eu.papeis, "clientes:editar") && !c.anonimizadoEm ? (
         <div className="cartao p-4 sm:p-6">
           <FormCliente
             action={editarAction.bind(null, id)}
@@ -95,7 +105,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <Dado rotulo="Situação" valor={c.ativo ? "Ativo" : "Inativo"} />
         </dl>
       )}
-      {pode(eu.papeis, "clientes:editar") && (
+      {pode(eu.papeis, "clientes:editar") && !c.anonimizadoEm && (
         <Biometria
           clienteId={c.id}
           cadastrada={c.temBiometria}
