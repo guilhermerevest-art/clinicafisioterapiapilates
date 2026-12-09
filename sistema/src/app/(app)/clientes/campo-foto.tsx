@@ -3,7 +3,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 
 const LADO_MAX = 480;
-const botao = "btn-secundario focus-within:ring-3 focus-within:ring-dourado/40";
+const botao = "btn-secundario focus-within:ring-2 focus-within:ring-dourado-escuro focus-within:ring-offset-2 focus-within:ring-offset-fundo";
 
 // Reduz no navegador (máx. 480 px, JPEG 0,8) e põe o resultado no input "foto" do formulário.
 // O arquivo original da câmera nunca é enviado: os inputs visíveis não têm name.

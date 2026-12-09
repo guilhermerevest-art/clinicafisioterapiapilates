@@ -34,7 +34,7 @@ html {
     @apply rounded-xl border border-tinta/10 bg-white shadow-sm divide-y divide-tinta/10 overflow-hidden;
   }
   .item-lista {
-    @apply flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-fundo motion-reduce:transition-none;
+    @apply flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-fundo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-dourado-escuro motion-reduce:transition-none;
   }
   .campo {
     @apply flex flex-col gap-1.5 text-sm font-medium text-tinta/80;
