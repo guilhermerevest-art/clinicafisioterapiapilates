@@ -23,8 +23,9 @@ Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build
 1. Novo projeto a partir do mesmo repositório.
 2. Root Directory: `sistema`. Região das funções: `gru1` (São Paulo).
 3. Variáveis de ambiente: `DATABASE_URL` (porta 6432 do PgBouncer, `sslmode=require`) e `AUTH_SECRET`.
-4. Rode `npm run db:migrate` e `npm run seed:admin` uma vez, de uma máquina com acesso ao banco.
-   Prefira a porta 5432 (direto) para a migração; o app usa a 6432.
+4. As migrations rodam sozinhas no build de produção da Vercel (`scripts/migrar-no-deploy.mjs`, com a
+   `DATABASE_URL` de lá); preview não mexe no banco. Se a migração falhar, o build falha e a versão anterior
+   continua no ar. `npm run seed:admin` roda uma vez, de uma máquina com acesso ao banco.
 
 ## Checklist da VPS (Postgres)
 
