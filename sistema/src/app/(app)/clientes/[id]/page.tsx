@@ -20,8 +20,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function Dado({ rotulo, valor }: { rotulo: string; valor: string | null }) {
   return (
     <div>
-      <dt className="text-tinta/60">{rotulo}</dt>
-      <dd className="whitespace-pre-wrap">{valor || "—"}</dd>
+      <dt className="texto-suave">{rotulo}</dt>
+      <dd className="whitespace-pre-wrap break-words">{valor || "—"}</dd>
     </div>
   );
 }
@@ -38,29 +38,33 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const pacotes = verPacotes ? await pacotesDoCliente(db, id) : [];
   return (
     <>
-      <div className="flex items-center gap-4">
-        <Avatar clienteId={c.id} nome={c.nome} temFoto={c.temFoto} fotoEm={c.fotoEm} tamanho={96} />
-        <h1 className="min-w-0 break-words font-marca text-3xl">{c.nome}</h1>
-      </div>
-      <Link href={`/clientes/${id}/horarios`} className="mt-4 inline-flex min-h-11 items-center text-sm underline">
-        Cartão de horários
-      </Link>
+      <div className="cabecalho">
+        <div className="flex min-w-0 items-center gap-4">
+          <Avatar clienteId={c.id} nome={c.nome} temFoto={c.temFoto} fotoEm={c.fotoEm} tamanho={96} />
+          <h1 className="titulo min-w-0">{c.nome}</h1>
+        </div>
+        <div className="flex flex-wrap gap-x-4">
+          <Link href={`/clientes/${id}/horarios`} className="link">
+            Cartão de horários
+          </Link>
       {pode(eu.papeis, "agenda:ver") && (
-        <Link href={`/agenda/novo?clienteId=${id}`} className="inline-flex min-h-11 items-center text-sm underline">
+        <Link href={`/agenda/novo?clienteId=${id}`} className="link">
           Agendar atendimento
         </Link>
       )}
+        </div>
+      </div>
       {pode(eu.papeis, "clientes:editar") ? (
-        <>
+        <div className="cartao p-4 sm:p-6">
           <FormCliente
             action={editarAction.bind(null, id)}
             inicial={{ ...c, telefone: formatarTelefone(c.telefone) }}
             fotoAtual={c.temFoto && c.fotoEm ? urlDaFoto(c.id, c.fotoEm) : null}
           />
           <BotaoAtivo action={ativoAction.bind(null, id, !c.ativo)} ativo={c.ativo} />
-        </>
+        </div>
       ) : (
-        <dl className="mt-6 flex max-w-md flex-col gap-3 text-sm">
+        <dl className="cartao grid gap-x-6 gap-y-3 p-4 text-sm sm:grid-cols-2 sm:p-6">
           <Dado rotulo="Telefone" valor={formatarTelefone(c.telefone)} />
           <Dado rotulo="Data de nascimento" valor={nascimento} />
           <Dado rotulo="Contato de emergência" valor={c.contatoEmergencia} />
@@ -70,21 +74,21 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         </dl>
       )}
       {verPacotes && (
-        <section className="mt-8 max-w-md">
-          <h2 className="font-marca text-2xl">Pacotes de fisio</h2>
+        <section className="cartao mt-6 p-4 sm:p-6">
+          <h2 className="subtitulo">Pacotes de fisio</h2>
           {pacotes.length === 0 ? (
-            <p className="mt-2 text-sm text-tinta/60">Nenhum pacote</p>
+            <p className="vazio mt-2">Nenhum pacote</p>
           ) : (
             <ul className="mt-2 flex flex-col gap-2 text-sm">
               {pacotes.map((p) => (
-                <li key={p.id} className="rounded border border-tinta/20 px-3 py-2">
+                <li key={p.id} className="rounded-lg border border-tinta/10 px-3 py-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-medium">
                       {p.saldo} de {p.sessoes} sessões restantes
                     </span>
-                    <span className="rounded bg-tinta/10 px-2 py-0.5 text-xs">{p.vigente ? "Vigente" : p.inicio > hojeISO() ? "A iniciar" : "Encerrado"}</span>
+                    <span className={`selo ${p.vigente ? "selo-ok" : p.inicio > hojeISO() ? "selo-ouro" : "selo-neutro"}`}>{p.vigente ? "Vigente" : p.inicio > hojeISO() ? "A iniciar" : "Encerrado"}</span>
                   </div>
-                  <div className="text-tinta/60">
+                  <div className="texto-suave">
                     {reais(p.valorCentavos)} · início {dataBR(p.inicio)} · {p.validoAte ? "válido até " + dataBR(p.validoAte) : "sem validade"}
                   </div>
                 </li>

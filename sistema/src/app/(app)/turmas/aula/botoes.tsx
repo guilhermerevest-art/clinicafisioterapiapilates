@@ -42,16 +42,21 @@ export function Presenca({
               (tipo === "reposicao" && s === "falta_justificada")
             }
             aria-pressed={marcado === s}
-            className={`min-h-11 rounded border px-2 text-sm font-medium disabled:opacity-40 ${
-              marcado === s ? "border-dourado bg-dourado text-white" : "border-tinta/30 bg-white hover:bg-tinta/5"
+            className={`btn-secundario px-2 disabled:opacity-40 ${
+              marcado === s ? "border-escuro bg-escuro text-fundo hover:bg-escuro" : ""
             }`}
           >
+            {marcado === s && (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4 shrink-0">
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+              </svg>
+            )}
             {rotulo}
           </button>
         ))}
       </div>
       {estado.erro && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro">
           {estado.erro}
         </p>
       )}

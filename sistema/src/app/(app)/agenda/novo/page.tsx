@@ -22,10 +22,10 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
   const duracao = Number(str(b.duracao));
   return (
     <>
-      <Link href="/agenda" className="inline-flex min-h-11 items-center text-sm underline">
+      <Link href="/agenda" className="link text-sm">
         ‹ Agenda
       </Link>
-      <h1 className="font-marca text-3xl">Novo atendimento</h1>
+      <h1 className="titulo">Novo atendimento</h1>
       <FormNovoAtendimento
         action={criarAtendimentoAction}
         clientes={clientes.map((c) => ({ id: c.id, nome: c.nome }))}

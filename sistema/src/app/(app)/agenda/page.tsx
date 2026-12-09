@@ -6,6 +6,7 @@ import { listarAgenda, listarFisioterapeutas, ROTULO_STATUS, type AtendimentoLin
 import { dataBR, dataReal, hojeISO, segundaDaSemana, somarDias } from "@/lib/datas";
 import { ROTULO_DIA } from "@/lib/dias";
 import { pode } from "@/lib/permissoes";
+import { seloStatus } from "./selo-status";
 
 // Parâmetro repetido chega como array: só string vale.
 type Busca = { semana?: unknown; dia?: unknown; profissional?: unknown };
@@ -13,21 +14,21 @@ const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 const rotuloDia = (n: number) => ROTULO_DIA[n] ?? "Dom"; // ROTULO_DIA não tem domingo
 const hm =(t: string) => t.slice(0, 5);
-const botaoSec = "inline-flex min-h-11 items-center rounded border border-tinta/30 px-4 py-2 text-sm hover:bg-tinta/5";
-const campo = "min-h-11 rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado";
+const botaoSec = "btn-secundario";
+const campo = "entrada";
 
 function Item({ a, mostrarProf, className }: { a: AtendimentoLinha; mostrarProf: boolean; className: string }) {
   const apagado = a.status === "cancelado";
   return (
     <Link
       href={`/agenda/${a.id}`}
-      className={`flex min-h-11 min-w-0 break-words flex-col justify-center rounded border border-tinta/10 bg-white hover:bg-fundo ${apagado ? "opacity-50" : ""} ${className}`}
+      className={`cartao flex min-h-11 min-w-0 break-words flex-col justify-center gap-1 transition-colors hover:bg-fundo focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dourado-escuro focus-visible:ring-offset-2 focus-visible:ring-offset-fundo motion-reduce:transition-none ${apagado ? "opacity-50" : ""} ${className}`}
     >
       <span className={`font-medium ${apagado ? "line-through" : ""}`}>
         {hm(a.inicio)}–{hm(a.fim)} · {a.clienteNome} · {a.tipo === "sessao" ? "Sessão" : "Consulta"}
       </span>
-      <span className="text-xs text-tinta/70">
-        {ROTULO_STATUS[a.status as StatusAtendimento]}
+      <span className="flex flex-wrap items-center gap-x-1 text-xs text-tinta/70">
+        <span className={seloStatus(a.status)}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span>
         {mostrarProf && ` · ${a.profissionalNome}`}
       </span>
     </Link>
@@ -66,7 +67,7 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
       {todas && (
         <form action="/agenda" className="mt-4 flex max-w-md items-end gap-2">
           <input type="hidden" name="semana" value={semana} />
-          <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+          <label className="campo min-w-0 flex-1">
             Profissional
             <select name="profissional" defaultValue={escolhido} className={campo}>
               <option value="todas">Todas</option>
@@ -83,7 +84,7 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
         <Link href={href(somarDias(semana, -7))} aria-label="Semana anterior" className={botaoSec}>‹</Link>
         <Link href={`/agenda${todas ? `?profissional=${escolhido}` : ""}`} className={botaoSec}>Hoje</Link>
         <Link href={href(somarDias(semana, 7))} aria-label="Próxima semana" className={botaoSec}>›</Link>
-        <span className="text-sm text-tinta/70">
+        <span className="texto-suave">
           {dataBR(semana)} a {dataBR(dataDo(dias[dias.length - 1]))}
         </span>
       </div>
@@ -96,8 +97,8 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
               key={n}
               href={href(semana, `&dia=${dataDo(n)}`)}
               aria-current={dataDo(n) === dia ? "date" : undefined}
-              className={`flex min-h-11 flex-col items-center justify-center rounded border text-xs ${
-                dataDo(n) === dia ? "border-dourado bg-dourado text-white" : "border-tinta/20 bg-white"
+              className={`btn-secundario min-w-0 flex-col gap-0 px-0 text-xs ${
+                dataDo(n) === dia ? "border-escuro bg-escuro text-fundo hover:bg-escuro" : ""
               }`}
             >
               <span className="font-medium">{rotuloDia(n)}</span>
@@ -111,7 +112,7 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
               <Item a={a} mostrarProf={escolhido === "todas"} className="px-4 py-3" />
             </li>
           ))}
-          {!atendimentos.some((a) => a.data === dia) && <li className="text-sm text-tinta/70">Nenhum atendimento neste dia.</li>}
+          {!atendimentos.some((a) => a.data === dia) && <li className="vazio">Nenhum atendimento neste dia.</li>}
         </ul>
       </div>
 
@@ -119,7 +120,7 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
       <div className="mt-6 hidden gap-2 md:grid" style={{ gridTemplateColumns: `repeat(${dias.length}, minmax(0, 1fr))` }}>
         {dias.map((n) => (
           <section key={n} className="min-w-0">
-            <h2 className={`p-2 text-sm font-medium ${dataDo(n) === hoje ? "text-dourado" : ""}`}>
+            <h2 className={`p-2 text-sm font-medium ${dataDo(n) === hoje ? "text-dourado-escuro" : ""}`}>
               {rotuloDia(n)} {dataDo(n).slice(8)}/{dataDo(n).slice(5, 7)}
             </h2>
             <ul className="flex flex-col gap-1">
@@ -150,8 +151,8 @@ async function Links() {
 export default function Agenda({ searchParams }: PageProps<"/agenda">) {
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-marca text-3xl">Agenda</h1>
+      <div className="cabecalho">
+        <h1 className="titulo">Agenda</h1>
         <Suspense>
           <Links />
         </Suspense>

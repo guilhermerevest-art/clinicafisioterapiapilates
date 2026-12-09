@@ -6,8 +6,8 @@ import type { Estado } from "./actions";
 type Opcao = { id: string; nome: string };
 type Inicial = { clienteId: string; profissionalId: string; data: string; inicio: string; duracaoMin: number };
 
-const campo = "min-h-11 w-full rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado";
-const botao = "min-h-11 rounded bg-dourado px-4 py-2 font-medium text-white hover:bg-dourado-claro disabled:opacity-60";
+const campo = "entrada";
+const botao = "btn-primario";
 
 // profissionais só vem para quem tem agenda:todas; as demais agendam na própria agenda (sem campo).
 export function FormNovoAtendimento({
@@ -30,13 +30,13 @@ export function FormNovoAtendimento({
   const v = estado.valores;
   const t = (k: string, d: string) => (v ? (v[k]?.[0] ?? "") : d);
   return (
-    <form key={estado.k ?? 0} action={formAction} className="mt-6 flex max-w-md flex-col gap-4">
+    <form key={estado.k ?? 0} action={formAction} className="formulario mt-6">
       {estado.erro && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro">
           {estado.erro}
         </p>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Cliente
         <select name="clienteId" required defaultValue={t("clienteId", inicial.clienteId)} className={campo}>
           <option value="" disabled>Escolha…</option>
@@ -46,7 +46,7 @@ export function FormNovoAtendimento({
         </select>
       </label>
       {profissionais && (
-        <label className="flex flex-col gap-1 text-sm">
+        <label className="campo">
           Profissional
           <select name="profissionalId" required defaultValue={t("profissionalId", inicial.profissionalId)} className={campo}>
             <option value="" disabled>Escolha…</option>
@@ -56,16 +56,16 @@ export function FormNovoAtendimento({
           </select>
         </label>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Data
         <input name="data" type="date" required defaultValue={t("data", inicial.data)} className={campo} />
       </label>
       <div className="flex gap-3">
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        <label className="campo min-w-0 flex-1">
           Início
           <input name="inicio" type="time" required defaultValue={t("inicio", inicial.inicio)} className={campo} />
         </label>
-        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm">
+        <label className="campo min-w-0 flex-1">
           Duração
           <select name="duracaoMin" required defaultValue={t("duracaoMin", String(inicial.duracaoMin))} className={campo}>
             {duracoes.map((d) => (
@@ -74,7 +74,7 @@ export function FormNovoAtendimento({
           </select>
         </label>
       </div>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Tipo
         <select name="tipo" required defaultValue={t("tipo", "sessao")} className={campo}>
           {Object.entries(tipos).map(([k, r]) => (
@@ -82,7 +82,7 @@ export function FormNovoAtendimento({
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Observação (opcional)
         <textarea name="observacao" rows={3} defaultValue={t("observacao", "")} className={campo} />
       </label>

@@ -18,6 +18,7 @@ import { pacotesDoCliente } from "@/lib/pacotes";
 import { Avatar } from "../../clientes/avatar";
 import { mudarStatusAction, reagendarAction } from "../actions";
 import { mensagemSegura } from "../erros";
+import { seloStatus } from "../selo-status";
 import { FormReagendar } from "../status";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -37,22 +38,22 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
 
   return (
     <>
-      <Link href={`/agenda?semana=${a.data}`} className="inline-flex min-h-11 items-center text-sm underline">
+      <Link href={`/agenda?semana=${a.data}`} className="link text-sm">
         ‹ Agenda
       </Link>
       <div className="flex items-center gap-4">
         {c && <Avatar clienteId={c.id} nome={c.nome} temFoto={c.temFoto} fotoEm={c.fotoEm} tamanho={64} />}
-        <h1 className="min-w-0 break-words font-marca text-3xl">{a.clienteNome}</h1>
+        <h1 className="titulo min-w-0">{a.clienteNome}</h1>
       </div>
-      <Link href={`/clientes/${a.clienteId}`} className="inline-flex min-h-11 items-center text-sm underline">
+      <Link href={`/clientes/${a.clienteId}`} className="link text-sm">
         Ficha da cliente
       </Link>
-      <dl className="mt-2 flex max-w-md flex-col gap-1 text-sm">
+      <dl className="cartao mt-2 flex max-w-md flex-col gap-1 p-4 text-sm">
         <div><dt className="inline text-tinta/60">Profissional: </dt><dd className="inline">{a.profissionalNome}</dd></div>
         <div><dt className="inline text-tinta/60">Data: </dt><dd className="inline">{dataPorExtenso(a.data)}</dd></div>
         <div><dt className="inline text-tinta/60">Horário: </dt><dd className="inline">{inicio}–{fim}</dd></div>
         <div><dt className="inline text-tinta/60">Tipo: </dt><dd className="inline">{ROTULO_TIPO[a.tipo as keyof typeof ROTULO_TIPO]}</dd></div>
-        <div><dt className="inline text-tinta/60">Status: </dt><dd className="inline font-medium">{ROTULO_STATUS[a.status as StatusAtendimento]}</dd></div>
+        <div><dt className="inline text-tinta/60">Status: </dt><dd className="inline"><span className={seloStatus(a.status)}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span></dd></div>
         {a.observacao && <div className="whitespace-pre-wrap"><dt className="inline text-tinta/60">Observação: </dt><dd className="inline">{a.observacao}</dd></div>}
       </dl>
       {pacote && (
@@ -63,11 +64,11 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
       {!a.pacoteId && a.tipo === "sessao" && a.status === "realizado" && <p className="mt-3 text-sm">Avulso</p>}
 
       {erro && (
-        <p role="alert" className="mt-4 max-w-md rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro mt-4 max-w-md">
           {erro}
         </p>
       )}
-      <h2 className="mt-6 font-marca text-2xl">Status</h2>
+      <h2 className="subtitulo mt-6">Status</h2>
       <div className="mt-3 grid max-w-md grid-cols-2 gap-2">
         {STATUS_ATENDIMENTO.map((s) => (
           <form key={s} action={mudarStatusAction.bind(null, id, s)}>
@@ -75,10 +76,15 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
               type="submit"
               disabled={a.status === s}
               aria-pressed={a.status === s}
-              className={`min-h-11 w-full rounded border px-2 text-sm font-medium disabled:opacity-60 ${
-                a.status === s ? "border-dourado bg-dourado text-white" : "border-tinta/30 bg-white hover:bg-tinta/5"
+              className={`btn-secundario w-full px-2 ${
+                a.status === s ? "border-escuro bg-escuro text-fundo hover:bg-escuro disabled:opacity-100" : ""
               }`}
             >
+              {a.status === s && (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4 shrink-0">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              )}
               {ROTULO_STATUS[s]}
             </button>
           </form>
@@ -87,7 +93,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
 
       {reagendavel && (
         <>
-          <h2 className="mt-8 font-marca text-2xl">Reagendar</h2>
+          <h2 className="subtitulo mt-8">Reagendar</h2>
           <FormReagendar
             action={reagendarAction.bind(null, id)}
             inicial={{ data: a.data, inicio, duracaoMin: minutos(fim) - minutos(inicio) }}

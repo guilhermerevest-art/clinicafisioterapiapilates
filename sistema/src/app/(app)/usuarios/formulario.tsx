@@ -9,7 +9,7 @@ const PAPEIS = [
   ["professora", "Professora de Pilates"],
 ] as const;
 
-const campo = "rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado";
+const campo = "entrada";
 
 export function FormUsuario({
   action,
@@ -23,42 +23,38 @@ export function FormUsuario({
   const t = (k: string, d: string) => (v ? (v[k]?.[0] ?? "") : d);
   const p = (k: string, d: boolean) => (v ? (v.papeis ?? []).includes(k) : d);
   return (
-    <form key={estado.k ?? 0} action={formAction} className="mt-6 flex max-w-md flex-col gap-4">
+    <form key={estado.k ?? 0} action={formAction} className="formulario mt-6">
       {estado.erro && (
-        <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro">
           {estado.erro}
         </p>
       )}
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Nome
         <input name="nome" required defaultValue={t("nome", inicial?.nome ?? "")} className={campo} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         E-mail
         <input name="email" type="email" required defaultValue={t("email", inicial?.email ?? "")} className={campo} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         {inicial ? "Nova senha (deixe em branco para manter)" : "Senha (mínimo 8 caracteres)"}
         <input name="senha" type="password" required={!inicial} minLength={8} autoComplete="new-password" className={campo} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         CREFITO (obrigatório para fisioterapeuta)
         <input name="crefito" defaultValue={t("crefito", inicial?.crefito ?? "")} className={campo} />
       </label>
-      <fieldset className="flex flex-col gap-2 text-sm">
-        <legend className="mb-1">Papéis</legend>
+      <fieldset className="flex flex-col gap-1 text-sm">
+        <legend className="mb-1 font-medium text-tinta/80">Papéis</legend>
         {PAPEIS.map(([valor, rotulo]) => (
-          <label key={valor} className="flex items-center gap-2">
-            <input type="checkbox" name="papeis" value={valor} defaultChecked={p(valor, inicial?.papeis.includes(valor) ?? false)} />
+          <label key={valor} className="flex min-h-11 items-center gap-2">
+            <input type="checkbox" name="papeis" value={valor} defaultChecked={p(valor, inicial?.papeis.includes(valor) ?? false)} className="caixa" />
             {rotulo}
           </label>
         ))}
       </fieldset>
-      <button
-        type="submit"
-        disabled={pendente}
-        className="rounded bg-dourado px-4 py-2 font-medium text-white hover:bg-dourado-claro disabled:opacity-60"
-      >
+      <button type="submit" disabled={pendente} className="btn-primario">
         Salvar
       </button>
     </form>
@@ -76,11 +72,11 @@ export function BotaoAtivo({
   return (
     <form action={formAction} className="mt-8">
       {estado.erro && (
-        <p role="alert" className="mb-2 rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro mb-2">
           {estado.erro}
         </p>
       )}
-      <button type="submit" disabled={pendente} className="rounded border border-tinta/30 px-4 py-2 text-sm hover:bg-tinta/5">
+      <button type="submit" disabled={pendente} className={ativo ? "btn-perigo" : "btn-secundario"}>
         {ativo ? "Desativar usuário" : "Reativar usuário"}
       </button>
     </form>
