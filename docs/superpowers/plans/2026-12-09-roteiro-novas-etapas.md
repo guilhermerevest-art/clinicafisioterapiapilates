@@ -111,6 +111,49 @@ vira cliente.
   financeiros pelo prazo de guarda exigido (COFFITO e fiscal).
 - Tela para a admin com as versões do termo de consentimento aceitas por cliente.
 
+### 13. Exercícios para casa — média, 1 PR (sugestão da pesquisa)
+
+- A fisioterapeuta monta uma lista de exercícios (catálogo próprio com nome,
+  descrição, séries/repetições, foto ou vídeo curto) e envia por link no WhatsApp,
+  com token e prazo, sem login e sem dado de saúde na URL (mesmo padrão da
+  confirmação de presença).
+- O paciente marca "fiz hoje" no link; a profissional vê a frequência na ficha.
+- Fica registrado no prontuário como prescrição, com nome e CREFITO.
+
+### Ajustes pequenos que entram junto das etapas acima
+
+- **Evolução mais rápida (etapa 9):** frases e modelos de texto salvos pela
+  profissional para a evolução do dia, preenchimento pelo celular.
+- **Regra de reposição configurável (etapa 8):** prazo para repor e limite de
+  reposições por mês na tela de configurações.
+- **Gatilhos das faltas configuráveis (etapa 8):** padrão 2 faltas seguidas, 3 no
+  mês ou 14 dias sem vir.
+
+## O que a pesquisa mostrou (2026-12-09)
+
+Pesquisa pedida pelo usuário sobre as dores dos fisioterapeutas com os seus sistemas.
+Fontes são em boa parte blogs de fornecedores de software, então os números são
+indicativos.
+
+| Dor citada | Como o nosso sistema fica |
+| --- | --- |
+| Faltas e aulas vazias (15–25% das aulas no Pilates) | Lembrete com confirmação (etapa 6) + etapa 8 |
+| Reposição de falta difícil de controlar | Já existe; etapa 8 deixa prazo e limite configuráveis |
+| Evasão de alunos sem ninguém perceber | Etapa 8 (sumidos) e etapa 10 (cancelamentos) |
+| Tempo gasto escrevendo evolução | Modelos e frases prontas (ajuste na etapa 9) |
+| Não medir a evolução de forma padronizada | Etapa 9 |
+| Paciente não faz os exercícios em casa | Etapa 13 |
+| Comissão e repasse de profissionais | Já existe (etapa 5b) |
+| Agenda e cobrança desligadas uma da outra | Já integradas (etapas 3 e 5a) |
+| Sistema fora do ar, suporte lento, migração | Sistema próprio; conferir backup e criar alerta de queda |
+| Faturamento de convênio (TISS, glosas) | Fora: a clínica atende particular. Rever se passar a aceitar convênio |
+
+Fontes: clinicaagil.com.br (sistema de gestão para clínicas pequenas de fisioterapia),
+pilatify.com.br (como reduzir faltas no Pilates), vedius.com.br (fisioterapia
+domiciliar), sprypt.com (erros de clínicas com software), physitrack.com (opiniões de
+fisioterapeutas no Reddit), Reclame Aqui (Feegow e Clinicorp: suporte, instabilidade
+e implantação).
+
 ## Para depois (registrado, fora desta rodada)
 
 - Mensagem de aniversário automática pelo WhatsApp e lembrete de reavaliação ao
