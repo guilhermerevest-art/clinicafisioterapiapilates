@@ -74,6 +74,15 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <Link href={`/clientes/${id}/horarios`} className="link">
             Cartão de horários
           </Link>
+          {pode(eu.papeis, "clientes:editar") ? (
+            <Link href={`/clientes/${id}/documentos`} className="link">
+              Documentos
+            </Link>
+          ) : (
+            <Link href={`/clientes/${id}/declaracao`} className="link">
+              Declaração
+            </Link>
+          )}
           {pode(eu.papeis, "usuarios:gerenciar") && (
             <Link href={`/clientes/${id}/lgpd`} className="link">
               Dados e LGPD

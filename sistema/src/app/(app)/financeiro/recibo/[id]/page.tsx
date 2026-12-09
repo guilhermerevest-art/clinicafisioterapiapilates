@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { listarPagamentos, ROTULO_FORMA_RECEBIMENTO, type FormaRecebimento } from "@/lib/cobrancas";
 import { dataBR } from "@/lib/datas";
 import { reais } from "@/lib/dinheiro";
+import { notaDoPagamento, ROTULO_STATUS_NOTA, type StatusNota } from "@/lib/notas-fiscais";
 import { responsavelDaClinica } from "@/lib/usuarios";
 import { BotaoImprimir } from "../../../clientes/[id]/horarios/imprimir";
 import { reciboAction } from "../../../whatsapp/actions";
@@ -17,7 +18,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   await exigirPermissao("financeiro:ver");
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const [[p], resp] = await Promise.all([listarPagamentos(db, { id }), responsavelDaClinica(db)]);
+  const [[p], resp, nota] = await Promise.all([listarPagamentos(db, { id }), responsavelDaClinica(db), notaDoPagamento(db, id)]);
   if (!p) notFound();
   return (
     <>
@@ -73,6 +74,25 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           />
         )}
       </div>
+      <p className="mt-4 text-sm print:hidden">
+        Nota fiscal:{" "}
+        {nota ? (
+          <>
+            {ROTULO_STATUS_NOTA[nota.status as StatusNota]}
+            {nota.numero && ` (nº ${nota.numero})`}
+            {nota.pdfUrl && (
+              <>
+                {" · "}
+                <a href={nota.pdfUrl} target="_blank" rel="noopener noreferrer" className="link">Abrir PDF</a>
+              </>
+            )}
+          </>
+        ) : (
+          "ainda não emitida"
+        )}
+        {" · "}
+        <Link href="/financeiro/notas" className="link">Notas fiscais</Link>
+      </p>
       {!p.estornadoEm && (
         <details className="mt-6 print:hidden">
           <summary className="link cursor-pointer text-sm">Estornar pagamento</summary>

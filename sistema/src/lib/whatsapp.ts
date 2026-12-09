@@ -19,6 +19,7 @@ import {
   turmas,
   usuarios,
 } from "@/db/schema";
+import { criarAceite, ROTULO_DOCUMENTO, type TipoDocumento } from "./aceites";
 import { mudarStatusAtendimento } from "./atendimentos";
 import { alunasDaAula, marcarPresenca } from "./aulas";
 import { listarCobrancas, listarPagamentos, ROTULO_FORMA_RECEBIMENTO, type FormaRecebimento } from "./cobrancas";
@@ -554,6 +555,27 @@ export async function enviarExercicios(db: Db, api: Enviar | null, prescricaoId:
         profissional: primeiroNome(p.prof),
         link: `${base.replace(/\/+$/, "")}/e/${token}`,
         validade: dataBR(p.validaAte),
+      }),
+    }),
+  );
+}
+
+/** Documento para aceite (contrato ou termo): gera o link (substitui o pendente) e envia. */
+export async function enviarDocumento(db: Db, api: Enviar | null, p: { clienteId: string; tipo: unknown; base: string; enviadoPor: string }): Promise<Resultado> {
+  const [c] = await db.select({ nome: clientes.nome, aceita: clientes.aceitaWhatsapp }).from(clientes).where(eq(clientes.id, p.clienteId));
+  if (!c) throw new Error("Cliente não encontrado");
+  if (!c.aceita) throw new Error("Cliente não quer receber WhatsApp");
+  const { token } = await criarAceite(db, { clienteId: p.clienteId, tipo: p.tipo, criadoPor: p.enviadoPor });
+  const ms = await modelos(db);
+  return exigirEnvio(
+    await enviarMensagem(db, api, {
+      clienteId: p.clienteId,
+      tipo: "documento",
+      enviadoPor: p.enviadoPor,
+      texto: renderizar(ms.documento, {
+        nome: primeiroNome(c.nome),
+        documento: ROTULO_DOCUMENTO[p.tipo as TipoDocumento].toLowerCase(),
+        link: `${p.base.replace(/\/+$/, "")}/a/${token}`,
       }),
     }),
   );
