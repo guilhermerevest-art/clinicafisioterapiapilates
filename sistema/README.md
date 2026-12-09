@@ -18,6 +18,32 @@ npm run dev              # http://localhost:3000
 `AUTH_SECRET`: `npx auth secret` (ou qualquer string aleatória longa).
 Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build`.
 
+## Dados fictícios para testes
+
+Cria uma clínica de mentira para testar as telas: 2 profissionais, 40 clientes, 7 turmas de Pilates
+(até 4 alunos), matrículas, chamadas, faltas e reposições, check-ins, agenda de fisio com pacotes e
+prontuário, avaliações do aluno, mensalidades, recebimentos, inadimplência, contas fixas e despesas.
+Cobre de 30 dias atrás a 30 dias à frente da data em que roda.
+
+```bash
+npm run ficticios:criar  -- --confirmar=<host do banco>
+npm run ficticios:apagar -- --confirmar=<host do banco>
+```
+
+O comando mostra o banco do `DATABASE_URL` e só roda se o host for repetido em `--confirmar`.
+Tudo fica marcado: e-mails `@exemplo.test`, telefones com DDD 00 e "(fictício)" em planos, contas
+fixas e despesas. Os clientes fictícios têm WhatsApp desligado e nada vai para o Asaas; os planos
+do catálogo ficam inativos (não mudam preços). As profissionais fictícias (Camila Duarte e Bianca
+Moreira) têm senha aleatória descartada: veja a agenda delas escolhendo o nome em Agenda.
+`ficticios:apagar` remove só isso, inclusive o que o sistema gerou a partir desses dados.
+
+No banco de produção (a VPS só aceita conexão da Vercel), o pedido vai em `ficticios-producao.txt`:
+`criar`, `apagar` ou `nada`. O deploy de produção lê esse arquivo depois das migrations; `criar` não
+duplica se os dados já existirem. Para tirar os dados, troque para `apagar` e publique na main.
+
+**Atenção em produção:** os dados aparecem misturados aos reais nos relatórios e no financeiro até
+serem apagados.
+
 ## Deploy na Vercel
 
 1. Novo projeto a partir do mesmo repositório.
