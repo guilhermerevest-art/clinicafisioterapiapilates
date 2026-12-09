@@ -55,11 +55,16 @@ paciente de Fisio, se a Rute quiser) um acompanhamento estruturado e comparável
 - **Testes e medidas** escolhidos de um catálogo que a admin edita (ex.: dor de 0 a
   10, sentar e alcançar, prancha em segundos, equilíbrio em um pé, amplitude de
   movimento, perimetria). Cada teste tem unidade e, se fizer sentido, lado
-  (direito/esquerdo). A Rute define a lista inicial.
+  (direito/esquerdo). **Tudo configurável na tela de configurações** (decisão do
+  usuário, 2026-12-09): a admin cria, edita, ordena e desativa testes e campos da
+  avaliação (nome, unidade, tipo de valor, se tem lado, se aparece no gráfico).
+  O sistema já vem com uma lista sugerida, que a Rute ajusta quando quiser. Teste
+  desativado some das novas avaliações, mas continua nas antigas.
 - **Gráfico de evolução** de cada teste ao longo das avaliações e linha do tempo com
   objetivos, mudanças de nível e observações da professora.
-- **Reavaliação agendada**: prazo configurável (sugestão: a cada 3 meses); quem
-  está com reavaliação vencida aparece no painel.
+- **Reavaliação agendada**: prazo configurável nas configurações (padrão: 3 meses),
+  com opção de prazo diferente por aluno; quem está com reavaliação vencida
+  aparece no painel.
 - **Relatório de evolução para imprimir/PDF** para entregar ao aluno, com nome e
   CREFITO da profissional e o aviso de que é um registro individual de
   acompanhamento, não promessa de resultado.
@@ -119,5 +124,6 @@ vira cliente.
 ## O que precisa do usuário
 
 - Confirmar a ordem (ou trocar) antes de começar.
-- Etapa 9: a Rute escolhe os testes do catálogo inicial e o prazo da reavaliação.
+- Etapa 9: nada bloqueia. Testes, campos e prazo da reavaliação são configuráveis
+  no sistema; a Rute ajusta depois de pronto.
 - Etapa 8: aprovar o texto do modelo de WhatsApp para quem faltou.
