@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, pgTable, primaryKey, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -35,6 +35,12 @@ export const clientes = pgTable("clientes", {
   foto: bytea("foto"),
   fotoEm: timestamp("foto_em", { withTimezone: true }),
   asaasClienteId: text("asaas_cliente_id").unique(),
+  // Check-in pelo rosto (LGPD art. 11: dado sensível, consentimento próprio e revogável).
+  // Guarda só o descritor numérico (128 números), nunca uma foto; apagado ao revogar.
+  biometriaConsentimentoEm: timestamp("biometria_consentimento_em", { withTimezone: true }),
+  biometriaDescritor: real("biometria_descritor").array(),
+  // ID da aluna no Wellhub (Gympass ID, aparece no app dela). TotalPass identifica pelo CPF.
+  gympassId: text("gympass_id").unique(),
 });
 
 export const turmas = pgTable(
@@ -560,5 +566,53 @@ export const confirmacoes = pgTable(
     check("confirmacoes_alvo_check", sql`(${t.atendimentoId} IS NULL) <> (${t.horarioId} IS NULL)`),
     check("confirmacoes_resposta_check", sql`${t.resposta} IS NULL OR ${t.resposta} IN ('confirmo','remarcar')`),
     index("confirmacoes_atendimento_idx").on(t.atendimentoId),
+  ],
+);
+
+// Chegada da aluna (rosto no tablet ou marcação manual). aulaId null = sem aula no momento: só presença do dia.
+// plataformaStatus: situação do check-in no Wellhub/TotalPass para quem paga por lá.
+export const checkins = pgTable(
+  "checkins",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    data: date("data").notNull(),
+    aulaId: uuid("aula_id").references(() => aulas.id),
+    origem: text("origem").notNull(),
+    plataforma: text("plataforma"),
+    plataformaStatus: text("plataforma_status"),
+    plataformaDetalhe: text("plataforma_detalhe"),
+    registradoPor: uuid("registrado_por").notNull().references(() => usuarios.id),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("checkins_cliente_data_aula_unique").on(t.clienteId, t.data, t.aulaId).nullsNotDistinct(),
+    check("checkins_origem_check", sql`${t.origem} IN ('rosto','manual')`),
+    check("checkins_plataforma_check", sql`${t.plataforma} IS NULL OR ${t.plataforma} IN ('gympass','totalpass')`),
+    check(
+      "checkins_plataforma_status_check",
+      sql`${t.plataformaStatus} IS NULL OR ${t.plataformaStatus} IN ('aguardando_app','validado','erro','sem_credenciais')`,
+    ),
+  ],
+);
+
+// Check-ins que a aluna fez no app do Wellhub/TotalPass, recebidos por webhook e ainda por validar.
+// chave: Gympass ID (Wellhub) ou CPF (TotalPass). confirmacaoUrl: endereço de confirmação do TotalPass.
+export const checkinsPlataforma = pgTable(
+  "checkins_plataforma",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    plataforma: text("plataforma").notNull(),
+    chave: text("chave").notNull(),
+    confirmacaoUrl: text("confirmacao_url"),
+    expiraEm: timestamp("expira_em", { withTimezone: true }),
+    payload: jsonb("payload").notNull(),
+    recebidoEm: timestamp("recebido_em", { withTimezone: true }).notNull().defaultNow(),
+    validadoEm: timestamp("validado_em", { withTimezone: true }),
+    checkinId: uuid("checkin_id").references(() => checkins.id),
+  },
+  (t) => [
+    index("checkins_plataforma_chave_idx").on(t.plataforma, t.chave, t.recebidoEm),
+    check("checkins_plataforma_plataforma_check", sql`${t.plataforma} IN ('gympass','totalpass')`),
   ],
 );

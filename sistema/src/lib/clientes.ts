@@ -9,12 +9,19 @@ import { pode, type Papel } from "./permissoes";
 
 export const TERMO_VERSAO = "2026-12";
 
-// Todas as colunas menos os bytes da foto, que só a rota da foto lê (fotoDoCliente).
+// Todas as colunas menos os bytes da foto (só a rota da foto lê) e o descritor do rosto (só o check-in lê).
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { foto: _foto, ...semFoto } = getTableColumns(clientes);
-const colunas = { ...semFoto, temFoto: sql<boolean>`${clientes.foto} IS NOT NULL` };
+const { foto: _foto, biometriaDescritor: _descritor, ...semFoto } = getTableColumns(clientes);
+const colunas = {
+  ...semFoto,
+  temFoto: sql<boolean>`${clientes.foto} IS NOT NULL`,
+  temBiometria: sql<boolean>`${clientes.biometriaDescritor} IS NOT NULL`,
+};
 
-export type Cliente = Omit<typeof clientes.$inferSelect, "foto"> & { temFoto: boolean };
+export type Cliente = Omit<typeof clientes.$inferSelect, "foto" | "biometriaDescritor"> & {
+  temFoto: boolean;
+  temBiometria: boolean;
+};
 
 export const FOTO_MAX_BYTES = 200 * 1024;
 
@@ -35,6 +42,11 @@ export const clienteSchema = z.object({
   observacoes: opcional,
   anamnesePilates: opcional,
   aceitaWhatsapp: z.boolean(),
+  gympassId: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9-]{4,40}$/, "Gympass ID inválido")
+    .optional(),
   consentimento: z.boolean().optional(),
 });
 
@@ -61,6 +73,7 @@ function validar(dados: unknown, criando: boolean) {
     observacoes: d.observacoes || null,
     anamnesePilates: d.anamnesePilates || null,
     aceitaWhatsapp: d.aceitaWhatsapp,
+    gympassId: d.gympassId || null,
   };
 }
 
@@ -70,9 +83,16 @@ async function cpfEmUso(db: Db, cpf: string | null, exceto?: string) {
   return !!c && c.id !== exceto;
 }
 
+async function gympassEmUso(db: Db, gympassId: string | null, exceto?: string) {
+  if (!gympassId) return false;
+  const [c] = await db.select({ id: clientes.id }).from(clientes).where(eq(clientes.gympassId, gympassId));
+  return !!c && c.id !== exceto;
+}
+
 export async function criarCliente(db: Db, dados: unknown): Promise<Cliente> {
   const d = validar(dados, true);
   if (await cpfEmUso(db, d.cpf)) throw new Error("CPF já cadastrado");
+  if (await gympassEmUso(db, d.gympassId)) throw new Error("Gympass ID já cadastrado");
   try {
     const [c] = await db
       .insert(clientes)
@@ -88,6 +108,7 @@ export async function criarCliente(db: Db, dados: unknown): Promise<Cliente> {
 export async function editarCliente(db: Db, id: string, dados: unknown): Promise<Cliente> {
   const d = validar(dados, false);
   if (await cpfEmUso(db, d.cpf, id)) throw new Error("CPF já cadastrado");
+  if (await gympassEmUso(db, d.gympassId, id)) throw new Error("Gympass ID já cadastrado");
   try {
     const [c] = await db.update(clientes).set(d).where(eq(clientes.id, id)).returning(colunas);
     if (!c) throw new Error("Cliente não encontrado");
@@ -199,6 +220,8 @@ export async function buscarClientes(
 }
 
 export async function definirClienteAtivo(db: Db, id: string, ativo: boolean): Promise<void> {
-  const r = await db.update(clientes).set({ ativo }).where(eq(clientes.id, id)).returning({ id: clientes.id });
+  // Quem sai da clínica perde o cadastro do rosto (LGPD: guardar biometria só enquanto há finalidade).
+  const sair = ativo ? {} : { biometriaDescritor: null, biometriaConsentimentoEm: null };
+  const r = await db.update(clientes).set({ ativo, ...sair }).where(eq(clientes.id, id)).returning({ id: clientes.id });
   if (r.length === 0) throw new Error("Cliente não encontrado");
 }

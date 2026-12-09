@@ -75,3 +75,36 @@ Para liberar na hora, rode no banco da VPS (troque o e-mail, em minúsculas):
 ```sql
 DELETE FROM tentativas_login WHERE chave = 'email:fulana@exemplo.com';
 ```
+
+## Check-in pelo rosto (tablet da recepção)
+
+1. Em **Usuários**, crie um login com o papel "Tablet da recepção (só check-in)". Ele só abre `/checkin`.
+2. No tablet, entre com esse login, permita a câmera e deixe a tela aberta (a tela não apaga sozinha).
+3. Na ficha de cada aluna, em **Check-in pelo rosto**, marque o consentimento e use a foto do cadastro
+   ou tire uma na hora. O sistema guarda só 128 números calculados do rosto, nunca a foto para isso.
+   Revogar apaga esse dado; inativar a cliente também.
+4. Quem não quiser biometria faz check-in com a professora em **Check-ins** (menu), que mostra também o
+   andamento no Gympass/TotalPass.
+
+O reconhecimento roda no navegador (biblioteca `@vladmandic/face-api`); os modelos são copiados para
+`public/modelos-rosto` antes do `dev` e do `build`. Limite conhecido: sem catraca nem detecção de
+"prova de vida", uma foto de uma aluna mostrada para o tablet marcaria a presença dela. O check-in no
+Gympass/TotalPass continua exigindo o check-in no app, no celular da própria aluna.
+
+Regra: a aula do momento é a da matrícula (ou reposição) cujo horário vai de 45 min antes do início até o
+fim. Sem aula nesse intervalo, fica registrada só a presença do dia.
+
+## Wellhub (Gympass) e TotalPass
+
+Desligados até a clínica ser credenciada e receber as credenciais. Com elas, preencha na Vercel:
+
+- **Wellhub:** `WELLHUB_API_KEY`, `WELLHUB_GYM_ID` e `WELLHUB_WEBHOOK_SECRET`. No portal do parceiro, cadastre o
+  webhook de check-in `https://<sistema>/api/webhooks/wellhub` com o mesmo segredo. A aluna precisa ter o
+  **Gympass ID** no cadastro. Confirme com o time de integração o endereço da API (`WELLHUB_API_URL`) e o
+  formato do webhook, porque o código segue a documentação pública.
+- **TotalPass:** `TOTALPASS_API_KEY` e `TOTALPASS_WEBHOOK_SECRET`. Cadastre o webhook
+  `https://<sistema>/api/webhooks/totalpass?chave=<TOTALPASS_WEBHOOK_SECRET>`. A aluna é encontrada pelo **CPF**
+  do cadastro. Confirme com o TotalPass o cabeçalho de autenticação da confirmação (hoje `Authorization: Bearer`).
+
+Fluxo: a aluna faz check-in no app → a plataforma avisa o webhook → quando ela passa no tablet (antes ou
+depois), o sistema valida o check-in na plataforma e marca presença.

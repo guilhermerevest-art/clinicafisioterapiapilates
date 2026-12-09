@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# modelos do reconhecimento facial (copiados de node_modules por scripts/copiar-modelos-rosto.mjs)
+/public/modelos-rosto/

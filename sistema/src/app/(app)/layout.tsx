@@ -1,9 +1,13 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { exigirPermissao } from "@/auth";
+import { exigirPermissao, usuarioAtual } from "@/auth";
 import { pode } from "@/lib/permissoes";
 import { Menu } from "./menu";
 
 async function Shell({ children }: { children: React.ReactNode }) {
+  // Login do tablet da recepção vai direto para a tela de check-in.
+  const atual = await usuarioAtual();
+  if (atual && !pode(atual.papeis, "clientes:ver") && pode(atual.papeis, "checkin:fazer")) redirect("/checkin");
   const usuario = await exigirPermissao("clientes:ver");
   const itens = [
     { href: "/", rotulo: "Início", icone: "inicio" as const },

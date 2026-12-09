@@ -7,6 +7,7 @@ const PAPEIS = [
   ["admin", "Administradora"],
   ["fisioterapeuta", "Fisioterapeuta"],
   ["professora", "Professora de Pilates"],
+  ["recepcao", "Tablet da recepção (só check-in)"],
 ] as const;
 
 const campo = "entrada";

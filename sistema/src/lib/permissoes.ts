@@ -1,4 +1,4 @@
-export type Papel = "admin" | "fisioterapeuta" | "professora";
+export type Papel = "admin" | "fisioterapeuta" | "professora" | "recepcao";
 export type Acao =
   | "usuarios:gerenciar"
   | "clientes:ver"
@@ -11,12 +11,15 @@ export type Acao =
   | "agenda:ver"
   | "agenda:todas"
   | "pacotes:gerenciar"
-  | "whatsapp:gerenciar";
+  | "whatsapp:gerenciar"
+  | "checkin:fazer";
 
 const MATRIZ: Record<Papel, "todas" | Acao[]> = {
   admin: "todas",
   fisioterapeuta: ["clientes:ver", "clientes:editar", "prontuario:ver", "agenda:ver"],
-  professora: ["clientes:ver", "turmas:ver"],
+  professora: ["clientes:ver", "turmas:ver", "checkin:fazer"],
+  // Login do tablet da recepção: só abre a tela de check-in.
+  recepcao: ["checkin:fazer"],
 };
 
 export function pode(papeis: Papel[], acao: Acao): boolean {

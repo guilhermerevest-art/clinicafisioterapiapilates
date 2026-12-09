@@ -15,6 +15,7 @@ type Inicial = {
   observacoes: string | null;
   anamnesePilates: string | null;
   aceitaWhatsapp: boolean;
+  gympassId: string | null;
 };
 
 export function FormCliente({
@@ -53,6 +54,11 @@ export function FormCliente({
       <label className="campo">
         CPF (opcional)
         <input name="cpf" inputMode="numeric" defaultValue={t("cpf", inicial?.cpf ?? "")} className="entrada" />
+      </label>
+      <label className="campo">
+        Gympass ID (opcional)
+        <input name="gympassId" autoComplete="off" defaultValue={t("gympassId", inicial?.gympassId ?? "")} className="entrada" />
+        <span className="texto-suave text-xs">Para alunas do Wellhub: o código aparece no app dela. Alunas do TotalPass são reconhecidas pelo CPF.</span>
       </label>
       <label className="campo">
         Data de nascimento (opcional)
