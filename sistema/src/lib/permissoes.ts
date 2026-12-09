@@ -12,12 +12,13 @@ export type Acao =
   | "agenda:todas"
   | "pacotes:gerenciar"
   | "whatsapp:gerenciar"
-  | "checkin:fazer";
+  | "checkin:fazer"
+  | "interessados:gerenciar";
 
 const MATRIZ: Record<Papel, "todas" | Acao[]> = {
   admin: "todas",
-  fisioterapeuta: ["clientes:ver", "clientes:editar", "prontuario:ver", "agenda:ver"],
-  professora: ["clientes:ver", "turmas:ver", "checkin:fazer"],
+  fisioterapeuta: ["clientes:ver", "clientes:editar", "prontuario:ver", "agenda:ver", "interessados:gerenciar"],
+  professora: ["clientes:ver", "turmas:ver", "checkin:fazer", "interessados:gerenciar"],
   // Login do tablet da recepção: só abre a tela de check-in.
   recepcao: ["checkin:fazer"],
 };

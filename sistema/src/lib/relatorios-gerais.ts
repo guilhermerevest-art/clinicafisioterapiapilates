@@ -3,10 +3,12 @@ import type { Db } from "@/db";
 import {
   atendimentos,
   aulas,
+  aulasExperimentais,
   checkins,
   clientes,
   confirmacoes,
   exportacoes,
+  interessados,
   listaEspera,
   matriculas,
   mensagensWhatsapp,
@@ -191,6 +193,52 @@ export async function relatorioAlunos(db: Db, p: Periodo): Promise<RelatorioAlun
     permanenciaMediaMeses: meses.length ? Math.round((meses.reduce((s, x) => s + x, 0) / meses.length) * 10) / 10 : null,
     listaEspera: espera[0]?.n ?? 0,
   };
+}
+
+// ---------- Interessados e aula experimental (admin) ----------
+
+export type LinhaInteressados = { origem: string; novos: number; experimentais: number; vieram: number; viraramClientes: number; naoSeguiram: number };
+export type RelatorioInteressados = { porOrigem: LinhaInteressados[]; motivos: { motivo: string; quantidade: number }[] };
+
+const diaSP = (col: typeof interessados.criadoEm | typeof interessados.encerradoEm) => sql`(${col} AT TIME ZONE 'America/Sao_Paulo')::date`;
+
+export async function relatorioInteressados(db: Db, p: Periodo): Promise<RelatorioInteressados> {
+  const entre = (col: typeof interessados.criadoEm | typeof interessados.encerradoEm) => sql`${diaSP(col)} BETWEEN ${p.de}::date AND ${p.ate}::date`;
+  const [linhas, exps, motivos] = await Promise.all([
+    db
+      .select({
+        origem: interessados.origem,
+        novos: sql<number>`count(*) FILTER (WHERE ${entre(interessados.criadoEm)})::int`,
+        viraramClientes: sql<number>`count(*) FILTER (WHERE ${interessados.status} = 'virou_cliente' AND ${entre(interessados.encerradoEm)})::int`,
+        naoSeguiram: sql<number>`count(*) FILTER (WHERE ${interessados.status} = 'nao_seguiu' AND ${entre(interessados.encerradoEm)})::int`,
+      })
+      .from(interessados)
+      .groupBy(interessados.origem),
+    db
+      .select({
+        origem: interessados.origem,
+        experimentais: sql<number>`count(*) FILTER (WHERE ${aulasExperimentais.status} <> 'cancelada')::int`,
+        vieram: sql<number>`count(*) FILTER (WHERE ${aulasExperimentais.status} = 'veio')::int`,
+      })
+      .from(aulasExperimentais)
+      .innerJoin(interessados, eq(interessados.id, aulasExperimentais.interessadoId))
+      .where(and(gte(aulasExperimentais.data, p.de), lte(aulasExperimentais.data, p.ate)))
+      .groupBy(interessados.origem),
+    db
+      .select({ motivo: sql<string>`coalesce(nullif(trim(${interessados.motivoNaoSeguiu}), ''), 'Sem motivo informado')`, quantidade: sql<number>`count(*)::int` })
+      .from(interessados)
+      .where(and(eq(interessados.status, "nao_seguiu"), entre(interessados.encerradoEm)))
+      .groupBy(sql`1`)
+      .orderBy(sql`2 DESC`),
+  ]);
+  const porOrigem = linhas
+    .map((l) => {
+      const e = exps.find((x) => x.origem === l.origem);
+      return { ...l, experimentais: e?.experimentais ?? 0, vieram: e?.vieram ?? 0 };
+    })
+    .filter((l) => l.novos + l.experimentais + l.viraramClientes + l.naoSeguiram > 0)
+    .sort((a, b) => b.novos - a.novos || a.origem.localeCompare(b.origem));
+  return { porOrigem, motivos };
 }
 
 // ---------- Fisio ----------
