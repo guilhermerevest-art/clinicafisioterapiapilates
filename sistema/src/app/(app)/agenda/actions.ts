@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { pode } from "@/lib/permissoes";
 import { buscarAtendimento, criarAtendimento, mudarStatusAtendimento, podeAcessarAtendimento, reagendarAtendimento } from "@/lib/atendimentos";
 import { definirExpediente, definirFaltaSemAvisoDesconta } from "@/lib/configuracoes";
+import { criarPacote } from "@/lib/pacotes";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 import { CONHECIDAS, GENERICA } from "./erros";
@@ -102,6 +103,23 @@ export async function salvarExpedienteAction(_: Estado, f: FormData): Promise<Es
   return salvarConfig(f, () =>
     definirExpediente(db, { abre: txt(f, "abre"), fecha: txt(f, "fecha"), dias: f.getAll("dias").map((d) => Number(d)) }),
   );
+}
+
+export async function criarPacoteAction(clienteId: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("pacotes:gerenciar");
+  try {
+    await criarPacote(db, {
+      clienteId,
+      sessoes: Number(txt(f, "sessoes")),
+      valor: txt(f, "valor"),
+      inicio: txt(f, "inicio"),
+      validoAte: txt(f, "validoAte") || undefined,
+    });
+  } catch (e) {
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
+  }
+  revalidatePath("/clientes/" + clienteId);
+  return { ok: true, k: Date.now() };
 }
 
 export async function salvarFaltaAction(_: Estado, f: FormData): Promise<Estado> {
