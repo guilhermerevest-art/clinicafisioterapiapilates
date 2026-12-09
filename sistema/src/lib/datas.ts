@@ -42,3 +42,10 @@ const fmtHora = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo"
 
 /** Hora atual em São Paulo, "HH:MM" (meia-noite = "00:00"). */
 export const agoraHHMM = () => fmtHora.format(new Date());
+
+const fmtDataHora = new Intl.DateTimeFormat("pt-BR", {
+  timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit",
+});
+
+/** Instante em São Paulo: "09/12/2026, 14:30". */
+export const dataHoraBR = (d: Date) => fmtDataHora.format(d);

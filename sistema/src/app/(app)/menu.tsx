@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { BotaoInstalar } from "./botao-instalar";
 import { sair } from "./sair";
 
-type Icone = "inicio" | "clientes" | "pilates" | "checkin" | "agenda" | "usuarios";
+type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "financeiro" | "usuarios";
 type Item = { href: string; rotulo: string; icone: Icone };
 
 const tracos: Record<Icone, React.ReactNode> = {
@@ -31,17 +31,18 @@ const tracos: Record<Icone, React.ReactNode> = {
       <path d="M4 20c1.5-6 4.5-9.5 8-9.5s6.5 3.5 8 9.5" />
     </>
   ),
-  checkin: (
-    <>
-      <path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" />
-      <path d="M9 10v.5M15 10v.5M9.5 15c1.4 1 3.6 1 5 0" />
-    </>
-  ),
   agenda: (
     <>
       <rect x="3.5" y="5" width="17" height="16" rx="2" />
       <path d="M3.5 10h17" />
       <path d="M8 3v4M16 3v4" />
+    </>
+  ),
+  financeiro: (
+    <>
+      <rect x="2.5" y="6" width="19" height="13" rx="2" />
+      <circle cx="12" cy="12.5" r="2.5" />
+      <path d="M6 9.5v6M18 9.5v6" />
     </>
   ),
   usuarios: (
@@ -120,7 +121,7 @@ export function Menu({ itens, nome }: { itens: Item[]; nome: string }) {
                   <Link
                     href={item.href}
                     aria-current={atual ? "page" : undefined}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-none transition-colors motion-reduce:transition-none md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm md:leading-normal md:hover:bg-white/10 ${foco} ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 ${itens.length > 5 ? "text-[10px]" : "text-[11px]"} leading-none transition-colors motion-reduce:transition-none md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm md:leading-normal md:hover:bg-white/10 ${foco} ${
                       atual ? "font-semibold text-dourado" : "text-fundo/70 hover:text-fundo"
                     }`}
                   >

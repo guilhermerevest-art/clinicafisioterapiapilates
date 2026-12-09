@@ -41,8 +41,27 @@ Testes: `npm test` (usa PGlite, não precisa de Postgres). Build: `npm run build
 - [ ] Backup diário com `pg_dump` via `crontab`, enviado para fora da VPS.
 - [ ] Teste de restauração do backup (fazer ao menos uma vez e repetir periodicamente).
 
-Os crons futuros (etapa 6, WhatsApp) também rodam no `crontab` da VPS, chamando as rotas na Vercel com
-`Authorization: Bearer $CRON_SECRET`.
+## Integrações (etapas 5a e 6)
+
+Variáveis na Vercel, além das de cima:
+
+- `CRON_SECRET`: string aleatória longa (16+ caracteres), a mesma do crontab.
+- `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` e `ASAAS_AMBIENTE=producao` (vazio = sandbox). No painel do Asaas,
+  o webhook de cobranças aponta para `https://SEU-SISTEMA/api/webhooks/asaas` com o mesmo token.
+- `EVOLUTION_API_URL`, `EVOLUTION_INSTANCIA`, `EVOLUTION_API_KEY` (Evolution API v2) e `APP_URL`
+  (endereço público do sistema, usado no link de confirmação dos lembretes).
+
+Crontab da VPS (`crontab -e`), chamando as rotas na Vercel:
+
+```
+CRON_TZ=America/Sao_Paulo
+CRON_SECRET=coloque-aqui-o-mesmo-segredo
+0 9 * * *  curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://SEU-SISTEMA/api/cron/cobrancas
+0 18 * * * curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" https://SEU-SISTEMA/api/cron/lembretes
+```
+
+9h: gera mensalidades e contas fixas e manda avisos de vencimento e atraso. 18h: lembretes de amanhã com
+link de confirmação e aviso de vaga à 1ª da lista de espera. As duas são idempotentes.
 
 ## Limite de login
 

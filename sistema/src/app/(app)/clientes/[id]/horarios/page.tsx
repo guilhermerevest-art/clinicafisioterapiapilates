@@ -8,6 +8,9 @@ import { dataBR, hojeISO } from "@/lib/datas";
 import { NOME_DIA } from "@/lib/dias";
 import { horariosDaAluna, ROTULO_FORMA } from "@/lib/matriculas";
 import { Marca } from "@/app/marca";
+import { pode } from "@/lib/permissoes";
+import { cartaoAction } from "../../../whatsapp/actions";
+import { FormFinanceiro } from "../../../financeiro/form";
 import { BotaoImprimir } from "./imprimir";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -46,6 +49,16 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         <p className="texto-suave mt-4 text-xs">Emitido em {dataBR(hoje)}</p>
       </section>
       <BotaoImprimir />
+      {linhas.length > 0 && pode(eu.papeis, "whatsapp:gerenciar") && c.aceitaWhatsapp && (
+        <FormFinanceiro
+          action={cartaoAction.bind(null, id)}
+          campos={[]}
+          botao="Enviar pelo WhatsApp"
+          ok="Cartão enviado pelo WhatsApp."
+          classeBotao="btn-secundario"
+          className="flex flex-col gap-2 print:hidden"
+        />
+      )}
     </div>
   );
 }

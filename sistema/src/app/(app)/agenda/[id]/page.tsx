@@ -15,6 +15,9 @@ import {
 import { buscarCliente } from "@/lib/clientes";
 import { dataPorExtenso, minutos } from "@/lib/datas";
 import { pacotesDoCliente } from "@/lib/pacotes";
+import { pode } from "@/lib/permissoes";
+import { podeVerProntuario, registroDoAtendimento } from "@/lib/prontuario";
+import { respostaDoAtendimento } from "@/lib/whatsapp";
 import { Avatar } from "../../clientes/avatar";
 import { mudarStatusAction, reagendarAction } from "../actions";
 import { mensagemSegura } from "../erros";
@@ -30,7 +33,16 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   if (!UUID.test(id)) notFound();
   const a = await buscarAtendimento(db, id);
   if (!a || !podeAcessarAtendimento(eu, a)) notFound();
-  const [c, pacotes] = await Promise.all([buscarCliente(db, a.clienteId), pacotesDoCliente(db, a.clienteId)]);
+  const [c, pacotes, registro, verProntuario, resposta] = await Promise.all([
+    buscarCliente(db, a.clienteId),
+    pacotesDoCliente(db, a.clienteId),
+    registroDoAtendimento(db, a.id),
+    podeVerProntuario(db, eu, a.clienteId),
+    respostaDoAtendimento(db, a.id, a.data),
+  ]);
+  const podeRegistrar =
+    verProntuario && !registro && a.status === "realizado" && eu.papeis.includes("fisioterapeuta") &&
+    (a.profissionalId === eu.id || pode(eu.papeis, "prontuario:todos"));
   const pacote = a.pacoteId ? pacotes.find((p) => p.id === a.pacoteId) : undefined;
   const inicio = a.inicio.slice(0, 5);
   const fim = a.fim.slice(0, 5);
@@ -56,12 +68,33 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
         <div><dt className="inline text-tinta/60">Status: </dt><dd className="inline"><span className={seloStatus(a.status)}>{ROTULO_STATUS[a.status as StatusAtendimento]}</span></dd></div>
         {a.observacao && <div className="whitespace-pre-wrap"><dt className="inline text-tinta/60">Observação: </dt><dd className="inline">{a.observacao}</dd></div>}
       </dl>
+      {resposta && reagendavel && (
+        <p role="status" className={`mt-3 max-w-md ${resposta.resposta === "remarcar" ? "aviso-erro" : "aviso-ok"}`}>
+          {resposta.resposta === "remarcar"
+            ? "A paciente pediu pelo WhatsApp para remarcar este horário."
+            : "A paciente confirmou pelo link do WhatsApp."}
+        </p>
+      )}
       {pacote && (
         <p className="mt-3 text-sm">
           Descontado do pacote: {pacote.saldo} de {pacote.sessoes} sessões restantes
         </p>
       )}
       {!a.pacoteId && a.tipo === "sessao" && a.status === "realizado" && <p className="mt-3 text-sm">Avulso</p>}
+
+      {verProntuario && (registro || podeRegistrar) && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {registro ? (
+            <Link prefetch={false} href={`/clientes/${a.clienteId}/prontuario`} className="btn-secundario">
+              Ver no prontuário
+            </Link>
+          ) : (
+            <Link href={`/clientes/${a.clienteId}/prontuario/registrar/${a.id}`} className="btn-primario">
+              {a.tipo === "consulta" ? "Registrar avaliação" : "Registrar evolução"}
+            </Link>
+          )}
+        </div>
+      )}
 
       {erro && (
         <p role="alert" className="aviso-erro mt-4 max-w-md">

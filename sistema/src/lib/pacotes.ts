@@ -4,6 +4,7 @@ import type { Db } from "@/db";
 import { atendimentos, clientes, pacotes } from "@/db/schema";
 import { dataISO, hojeISO } from "./datas";
 import { centavos } from "./dinheiro";
+import { cobrarPacote } from "./planos";
 import type { Tx } from "./travas";
 
 export type Pacote = typeof pacotes.$inferSelect;
@@ -18,7 +19,11 @@ const novoSchema = z.object({
   validoAte: z.union([z.literal("").transform(() => undefined), dataISO("Validade inválida")]).optional(),
 });
 
-export async function criarPacote(db: Db, dados: unknown): Promise<Pacote> {
+export async function criarPacote(
+  db: Db,
+  dados: unknown,
+  cobranca?: { parcelas: unknown; primeiroVencimento: unknown },
+): Promise<Pacote> {
   const r = novoSchema.safeParse(dados);
   if (!r.success) throw new Error(r.error.issues[0].message);
   const d = r.data;
@@ -27,11 +32,15 @@ export async function criarPacote(db: Db, dados: unknown): Promise<Pacote> {
   if (d.validoAte && d.validoAte < d.inicio) throw new Error("Validade inválida");
   const [c] = await db.select({ id: clientes.id }).from(clientes).where(eq(clientes.id, d.clienteId));
   if (!c) throw new Error("Cliente não encontrado");
-  const [p] = await db
-    .insert(pacotes)
-    .values({ clienteId: d.clienteId, sessoes: d.sessoes, valorCentavos: valor, inicio: d.inicio, validoAte: d.validoAte ?? null })
-    .returning();
-  return p;
+  return db.transaction(async (tx) => {
+    const [p] = await tx
+      .insert(pacotes)
+      .values({ clienteId: d.clienteId, sessoes: d.sessoes, valorCentavos: valor, inicio: d.inicio, validoAte: d.validoAte ?? null })
+      .returning();
+    // Cobrança na contratação (financeiro): à vista ou parcelado. Sem "parcelas", não gera.
+    if (cobranca) await cobrarPacote(tx, p.id, cobranca);
+    return p;
+  });
 }
 
 const vale = (p: Pacote, data: string) => p.inicio <= data && (p.validoAte === null || p.validoAte >= data);
