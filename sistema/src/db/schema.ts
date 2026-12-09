@@ -25,6 +25,7 @@ export const clientes = pgTable("clientes", {
   endereco: text("endereco"),
   contatoEmergencia: text("contato_emergencia"),
   observacoes: text("observacoes"),
+  // Legado: texto livre de antes da anamnese estruturada (tabela anamneses, migration 0020). Não é mais escrito.
   anamnesePilates: text("anamnese_pilates"),
   aceitaWhatsapp: boolean("aceita_whatsapp").notNull().default(true),
   consentimentoEm: timestamp("consentimento_em", { withTimezone: true }).notNull(),
@@ -671,6 +672,9 @@ export const avaliacoesFuncionais = pgTable(
     objetivos: text("objetivos"),
     observacoes: text("observacoes"),
     proximaReavaliacao: date("proxima_reavaliacao").notNull(),
+    // Migration 0020: avaliação do cliente (Pilates ou Fisio) com exame físico estruturado.
+    tipo: text("tipo").notNull().default("pilates"),
+    exame: jsonb("exame").$type<Record<string, string | number>>(),
     profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
     profissionalNome: text("profissional_nome").notNull(),
     profissionalCrefito: text("profissional_crefito").notNull(),
@@ -679,6 +683,7 @@ export const avaliacoesFuncionais = pgTable(
   (t) => [
     index("avaliacoes_funcionais_cliente_idx").on(t.clienteId, t.data),
     check("avaliacoes_funcionais_nivel_check", sql`${t.nivel} IS NULL OR ${t.nivel} IN ('iniciante','intermediario','avancado')`),
+    check("avaliacoes_funcionais_tipo_check", sql`${t.tipo} IN ('pilates','fisio')`),
   ],
 );
 
@@ -875,4 +880,22 @@ export const feitosExercicio = pgTable(
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("feitos_exercicio_dia_unique").on(t.prescricaoId, t.data)],
+);
+
+// ---------- Anamnese estruturada (migration 0020) ----------
+
+// Cada salvamento é uma versão nova (histórico); a mais recente é a atual. Dado de saúde:
+// acesso pela ficha do cliente com log em acessos_prontuario. autorId nulo = importada do texto antigo.
+export const anamneses = pgTable(
+  "anamneses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    dados: jsonb("dados").$type<Record<string, string | number | string[]>>().notNull(),
+    autorId: uuid("autor_id").references(() => usuarios.id),
+    autorNome: text("autor_nome").notNull(),
+    autorCrefito: text("autor_crefito"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("anamneses_cliente_idx").on(t.clienteId, t.criadoEm)],
 );

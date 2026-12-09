@@ -26,7 +26,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     <div className="max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Link href={`/clientes/${id}/evolucao`} className="link text-sm">
-          ‹ Evolução
+          ‹ Avaliações e evolução
         </Link>
         <BotaoImprimir />
       </div>

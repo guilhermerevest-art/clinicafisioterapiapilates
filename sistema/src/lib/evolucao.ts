@@ -12,6 +12,7 @@ import {
   testesCatalogo,
   usuarios,
 } from "@/db/schema";
+import { CAMPOS_EXAME, imc, TIPOS_AVALIACAO } from "./avaliacao-campos";
 import { daProfessora } from "./clientes";
 import { dataReal, hojeISO, somarDias } from "./datas";
 import { pode, type Papel } from "./permissoes";
@@ -160,8 +161,10 @@ const LIMITE = 5000;
 const opcional = z.string().trim().max(LIMITE, "Texto muito longo").optional();
 const avaliacaoSchema = z.object({
   data: z.string({ error: "Data inválida" }).refine(dataReal, "Data inválida"),
+  tipo: z.enum(TIPOS_AVALIACAO, { error: "Tipo de avaliação inválido" }).optional(),
   nivel: z.enum(NIVEIS, { error: "Nível inválido" }).optional(),
   objetivos: opcional,
+  exame: z.record(z.string(), z.string()).optional(),
   observacoes: opcional,
   medidas: z.record(z.string(), z.string()).optional(),
 });
@@ -175,6 +178,24 @@ function numero(s: string): number | null {
 }
 
 export type Avaliacao = typeof avaliacoesFuncionais.$inferSelect;
+
+/** Exame físico: só campos conhecidos e preenchidos; números com vírgula ou ponto, dentro da faixa do campo. */
+export function validarExame(bruto: Record<string, string> | undefined): Record<string, string | number> | null {
+  const e: Record<string, string | number> = {};
+  for (const c of CAMPOS_EXAME) {
+    const v = bruto?.[c.chave]?.trim() ?? "";
+    if (!v) continue;
+    if (c.tipo === "numero") {
+      const n = numero(v);
+      if (n === null || Number.isNaN(n) || n < c.min || n > c.max) throw new Error(`${c.rotulo}: valor inválido`);
+      e[c.chave] = n;
+    } else {
+      if (v.length > LIMITE) throw new Error(`${c.rotulo}: texto muito longo`);
+      e[c.chave] = v;
+    }
+  }
+  return Object.keys(e).length ? e : null;
+}
 
 export async function registrarAvaliacao(db: Db, autor: Usuario, clienteId: string, dados: unknown, hoje = hojeISO()): Promise<Avaliacao> {
   if (!(await podeVerEvolucao(db, autor, clienteId))) throw new Error("Cliente não encontrado");
@@ -197,7 +218,8 @@ export async function registrarAvaliacao(db: Db, autor: Usuario, clienteId: stri
       }
     }
   }
-  if (!medidas.length && !d.objetivos && !d.observacoes) throw new Error("Preencha ao menos um teste, os objetivos ou as observações");
+  const exame = validarExame(d.exame);
+  if (!medidas.length && !exame && !d.objetivos && !d.observacoes) throw new Error("Preencha ao menos um teste, o exame, os objetivos ou as observações");
   const [c] = await db.select({ meses: clientes.reavaliacaoMeses }).from(clientes).where(eq(clientes.id, clienteId));
   const prazo = c?.meses ?? (await prazoReavaliacaoPadrao(db));
   return db.transaction(async (tx) => {
@@ -206,8 +228,10 @@ export async function registrarAvaliacao(db: Db, autor: Usuario, clienteId: stri
       .values({
         clienteId,
         data: d.data,
+        tipo: d.tipo ?? "pilates",
         nivel: d.nivel ?? null,
         objetivos: d.objetivos || null,
+        exame,
         observacoes: d.observacoes || null,
         proximaReavaliacao: somarMeses(d.data, prazo),
         ...ass,
@@ -279,7 +303,20 @@ export type Serie = { chave: string; nome: string; unidade: string | null; ponto
 /** Uma série por teste numérico (e lado), em ordem de data, para o gráfico. Só entra quem tem 2 pontos ou mais. */
 export function seriesDaEvolucao(avs: AvaliacaoCompleta[]): Serie[] {
   const mapa = new Map<string, Serie & { ordem: number }>();
+  // Do exame: peso, IMC e dor entram antes dos testes do catálogo.
+  const doExame: [string, string, string | null, (a: AvaliacaoCompleta) => number | null][] = [
+    ["exame:peso", "Peso", "kg", (a) => (typeof a.exame?.peso === "number" ? a.exame.peso : null)],
+    ["exame:imc", "IMC", null, (a) => imc(a.exame)],
+    ["exame:eva", "Dor (EVA)", "0 a 10", (a) => (typeof a.exame?.eva === "number" ? a.exame.eva : null)],
+  ];
   for (const a of [...avs].sort((x, y) => x.data.localeCompare(y.data))) {
+    doExame.forEach(([chave, nome, unidade, ler], i) => {
+      const v = ler(a);
+      if (v === null) return;
+      const s = mapa.get(chave) ?? { chave, nome, unidade, ordem: -100 + i, pontos: [] };
+      s.pontos.push({ data: a.data, valor: v });
+      mapa.set(chave, s);
+    });
     for (const m of a.medidas) {
       if (m.valorNumero === null) continue;
       const chave = `${m.testeId}:${m.lado ?? "-"}`;

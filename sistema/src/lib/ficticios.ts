@@ -5,6 +5,7 @@ import {
   acessosProntuario,
   atendimentos,
   aulas,
+  anamneses,
   avaliacoesFuncionais,
   categoriasDespesa,
   checkins,
@@ -222,7 +223,6 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
         email,
         endereco: `Rua ${g.item(["das Acácias", "dos Ipês", "Goiás", "Bahia", "Tiradentes", "XV de Novembro"])}, ${g.int(10, 1900)} · Uberlândia/MG`,
         observacoes: OBS,
-        anamnesePilates: i < N_PILATES ? g.item(["Sem restrições.", "Hérnia de disco L4-L5, evitar flexão com carga.", "Hipertensa controlada.", "Condromalácia patelar leve.", "Gestante de 20 semanas (liberada pelo obstetra)."]) : null,
         aceitaWhatsapp: false,
         consentimentoEm: quando(criado),
         consentimentoVersao: "2026-12",
@@ -289,6 +289,7 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
     const checkRows: (typeof checkins.$inferInsert)[] = [];
     const repRows: (typeof reposicoes.$inferInsert)[] = [];
     const ocupacao = new Map<string, number>(); // aulaId → alunos
+    const repostas = new Set<string>(); // "aulaId|clienteId" das reposições encaixadas
     const aulasPorTurma = new Map<number, { id: string; data: string; fim: string }[]>();
     const ultimasDatas = new Map<number, string[]>(); // cliente → datas de aula (para as sumidas)
     for (const m of mats) ultimasDatas.set(m.clienteIdx, []);
@@ -330,10 +331,20 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
           const rep = { clienteId: c.id, origemAulaId: a.id, validaAte: somarDias(a.data, 30), aulaId: null as string | null, criadoEm: quando(a.data, t.fim) };
           // Metade já foi reposta numa turma com vaga, até 10 dias depois.
           if (g.chance(0.5)) {
+            // Nunca numa aula em que ela já está (matriculada na turma ou com outra reposição lá).
+            const matriculadaEm = (ti2: number, d: string) => mats.some((o) => o.clienteIdx === m.clienteIdx && o.turmaIdx === ti2 && o.inicio <= d && (!o.fim || o.fim >= d));
             const destino = [5, 6]
-              .flatMap((x) => aulasPorTurma.get(x) ?? [])
-              .find((x) => x.data > a.data && x.data <= somarDias(a.data, 10) && (ocupacao.get(x.id) ?? 0) < 4);
+              .flatMap((x) => (aulasPorTurma.get(x) ?? []).map((au) => ({ ...au, ti: x })))
+              .find(
+                (x) =>
+                  x.data > a.data &&
+                  x.data <= somarDias(a.data, 10) &&
+                  (ocupacao.get(x.id) ?? 0) < 4 &&
+                  !matriculadaEm(x.ti, x.data) &&
+                  !repostas.has(`${x.id}|${c.id}`),
+              );
             if (destino) {
+              repostas.add(`${destino.id}|${c.id}`);
               rep.aulaId = destino.id;
               ocupacao.set(destino.id, (ocupacao.get(destino.id) ?? 0) + 1);
               presRows.push({ aulaId: destino.id, clienteId: c.id, status: "presente", registradoPor: bianca.id, registradoEm: quando(destino.data, destino.fim) });
@@ -527,6 +538,23 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
     await inserir("pagamentos", pagamentos, pagRows);
     await inserir("pagamento_cobrancas", pagamentoCobrancas, ligacoes);
 
+    // ---------- Anamnese estruturada ----------
+    const PERFIS: Record<string, string | number | string[]>[] = [
+      { queixaPrincipal: "Quer melhorar a postura e o condicionamento.", objetivos: "Postura e disposição", liberacaoMedica: "Não precisa" },
+      { queixaPrincipal: "Dor lombar ao ficar muito tempo sentada.", dorIntensidade: 6, dorLocal: "Lombar", condicoes: ["Hérnia de disco"], restricoes: "Hérnia L4-L5: evitar flexão com carga.", posturaTrabalho: "Sentado" },
+      { queixaPrincipal: "Indicação do cardiologista para atividade leve.", condicoes: ["Hipertensão"], medicamentos: "Losartana 50 mg", liberacaoMedica: "Tem" },
+      { queixaPrincipal: "Dor no joelho ao subir escada.", dorIntensidade: 4, dorLocal: "Joelho direito", diagnosticoMedico: "Condromalácia patelar leve" },
+      { queixaPrincipal: "Preparação para o parto.", gestante: "Sim", gestacaoDetalhe: "20 semanas", liberacaoMedica: "Tem", restricoes: "Evitar decúbito dorsal prolongado." },
+    ];
+    await inserir("anamneses", anamneses, cls.slice(0, N_PILATES + N_FISIO).map((c, i) => ({
+      clienteId: c.id,
+      dados: { ...g.item(PERFIS), profissao: g.item(["Professora", "Administradora", "Dentista", "Aposentada", "Vendedora", "Engenheira"]), sono: g.item(["Bom", "Regular", "Ruim"]), tabagismo: "Não", observacoes: MARCA },
+      autorId: camila.id,
+      autorNome: camila.nome,
+      autorCrefito: camila.crefito,
+      criadoEm: quando(somarDias(hoje, -g.int(30, 200)), i % 2 ? "09:00" : "15:00"),
+    })));
+
     // ---------- Evolução do aluno (Pilates): avaliações funcionais ----------
     const testes = await tx.select().from(testesCatalogo).where(eq(testesCatalogo.ativo, true)).orderBy(asc(testesCatalogo.ordem));
     const avRows: (typeof avaliacoesFuncionais.$inferInsert & { id: string })[] = [];
@@ -548,7 +576,8 @@ export async function criarFicticios(db: Db, hoje = hojeISO(), semente = 2026120
         const av = {
           id: randomUUID(), clienteId: c.id, data, nivel: a === 0 ? "iniciante" : "intermediario",
           objetivos: g.item(["Fortalecer o core e melhorar a postura", "Aliviar dor lombar", "Ganhar flexibilidade", "Condicionamento e equilíbrio"]),
-          observacoes: MARCA, proximaReavaliacao: prox, profissionalId: camila.id, profissionalNome: camila.nome, profissionalCrefito: camila.crefito,
+          observacoes: MARCA, proximaReavaliacao: prox, tipo: "pilates",
+          exame: { peso: 58 + ((i * 5) % 27) - a, altura: 152 + ((i * 7) % 26), eva: Math.max(0, g.int(2, 6) - a * 2), plano: "Pilates 2x por semana com foco em core e mobilidade.", frequencia: "2x por semana" }, profissionalId: camila.id, profissionalNome: camila.nome, profissionalCrefito: camila.crefito,
           criadoEm: quando(data, "10:00"),
         };
         avRows.push(av);
@@ -675,6 +704,7 @@ const APAGAR: [string, string][] = [
   ["despesas", `observacao LIKE '${MARCA}%' OR recorrente_id IN (SELECT id FROM despesas_recorrentes WHERE descricao LIKE '%${MARCA}') OR comissao_de IN (SELECT id FROM f_u)`],
   ["despesas_recorrentes", `descricao LIKE '%${MARCA}'`],
   ["regras_comissao", `profissional_id IN (SELECT id FROM f_u)`],
+  ["anamneses", `cliente_id IN (SELECT id FROM f_c) OR autor_id IN (SELECT id FROM f_u)`],
   ["clientes", `id IN (SELECT id FROM f_c)`],
   ["usuarios", `id IN (SELECT id FROM f_u)`],
 ];
