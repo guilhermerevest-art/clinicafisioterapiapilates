@@ -64,6 +64,8 @@ export const TIPOS = [
   "vaga_espera",
   "cartao_horarios",
   "recibo",
+  "falta",
+  "sumido",
 ] as const;
 export type TipoMensagem = (typeof TIPOS)[number];
 
@@ -104,6 +106,16 @@ export const MODELOS: Record<TipoMensagem, { rotulo: string; variaveis: string[]
     rotulo: "Recibo de pagamento",
     variaveis: ["nome", "valor", "data", "forma", "referente", "responsavel"],
     padrao: `Olá, {nome}! Recebemos {valor} em {data} ({forma}), referente a: {referente}.\n{responsavel}\nObrigada!`,
+  },
+  falta: {
+    rotulo: "Sentimos sua falta (enviada do painel)",
+    variaveis: ["nome", "data", "aula"],
+    padrao: `Olá, {nome}! Sentimos sua falta em {data} ({aula}). Está tudo bem? Se quiser, vemos um horário para repor. É só responder esta mensagem.\n${ASSINATURA}`,
+  },
+  sumido: {
+    rotulo: "Faz tempo que não vem (enviada do painel)",
+    variaveis: ["nome"],
+    padrao: `Olá, {nome}! Faz alguns dias que não te vemos no Pilates. Está tudo bem? Se precisar, ajustamos seu horário. É só responder esta mensagem.\n${ASSINATURA}`,
   },
 };
 
@@ -551,6 +563,25 @@ export async function enviarRecibo(db: Db, api: Enviar | null, pagamentoId: stri
         responsavel: resp ? `${resp.nome}, fisioterapeuta, CREFITO ${resp.crefito}` : ASSINATURA,
       }),
       enviadoPor,
+    }),
+  );
+}
+
+/** Mensagem manual do bloco de faltas do painel (etapa 8). */
+export async function enviarAvisoFalta(
+  db: Db,
+  api: Enviar | null,
+  p: { clienteId: string; tipo: "falta" | "sumido"; data?: string; aula?: string; enviadoPor: string },
+) {
+  const [c] = await db.select({ nome: clientes.nome }).from(clientes).where(eq(clientes.id, p.clienteId));
+  if (!c) throw new Error("Cliente não encontrado");
+  const ms = await modelos(db);
+  return exigirEnvio(
+    await enviarMensagem(db, api, {
+      clienteId: p.clienteId,
+      tipo: p.tipo,
+      texto: renderizar(ms[p.tipo], { nome: primeiroNome(c.nome), data: p.data ? dataBR(p.data).slice(0, 5) : "", aula: p.aula ?? "" }),
+      enviadoPor: p.enviadoPor,
     }),
   );
 }

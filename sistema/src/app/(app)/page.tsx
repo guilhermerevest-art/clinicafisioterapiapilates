@@ -5,12 +5,14 @@ import { db } from "@/db";
 import { ROTULO_STATUS, type StatusAtendimento } from "@/lib/atendimentos";
 import { listarCobrancas } from "@/lib/cobrancas";
 import { dataBR, dataPorExtenso, hojeISO } from "@/lib/datas";
+import { alunosSumidos, chamadasPendentes, configFaltas, escopoDe, faltasRecentes } from "@/lib/faltas";
 import { reais } from "@/lib/dinheiro";
 import { aniversariantesDaSemana, atendimentosDoDia, aulasDoDia, pacotesAcabando, reposicoesVencendo } from "@/lib/painel";
 import { pode } from "@/lib/permissoes";
 import { pedidosDeRemarcacao } from "@/lib/whatsapp";
 import { seloStatus } from "./agenda/selo-status";
 import { BotaoInstalar } from "./botao-instalar";
+import { AvisoPendencias, ListaFaltosos, ListaSumidos } from "./faltas/lista";
 
 const nada = Promise.resolve(null);
 
@@ -36,7 +38,10 @@ async function Painel() {
   const eu = await exigirPermissao("clientes:ver");
   const hoje = hojeISO();
   const p = (a: Parameters<typeof pode>[1]) => pode(eu.papeis, a);
-  const [aulas, ats, aniversarios, vencidas, pacotes, reposicoes, remarcar] = await Promise.all([
+  const escopo = escopoDe(eu);
+  const veFaltas = Boolean(escopo.pilates || escopo.fisio);
+  const cfg = await configFaltas(db);
+  const [aulas, ats, aniversarios, vencidas, pacotes, reposicoes, remarcar, faltas, sumidosTodos, pendencias] = await Promise.all([
     p("turmas:ver") ? aulasDoDia(db, hoje, p("turmas:gerenciar") ? undefined : eu.id) : nada,
     p("agenda:ver") ? atendimentosDoDia(db, hoje, p("agenda:todas") ? undefined : eu.id) : nada,
     aniversariantesDaSemana(db, hoje, p("clientes:editar") ? undefined : eu.id),
@@ -44,7 +49,11 @@ async function Painel() {
     p("pacotes:gerenciar") ? pacotesAcabando(db, hoje) : nada,
     p("turmas:gerenciar") ? reposicoesVencendo(db, hoje) : nada,
     p("whatsapp:gerenciar") ? pedidosDeRemarcacao(db, hoje) : nada,
+    veFaltas ? faltasRecentes(db, escopo, hoje, cfg) : nada,
+    veFaltas ? alunosSumidos(db, escopo, hoje, cfg) : nada,
+    veFaltas ? chamadasPendentes(db, escopo, hoje) : nada,
   ]);
+  const sumidos = sumidosTodos?.filter((s) => !faltas?.some((f) => f.clienteId === s.clienteId)) ?? null;
   const totalVencido = vencidas?.reduce((s, c) => s + c.saldoCentavos, 0) ?? 0;
 
   return (
@@ -55,7 +64,27 @@ async function Painel() {
           {remarcar.length === 1 ? "1 paciente pediu" : `${remarcar.length} pacientes pediram`} para remarcar pelo WhatsApp. Ver pedidos
         </Link>
       )}
+      {pendencias && <AvisoPendencias itens={pendencias} />}
       <div className="mt-4 grid gap-4 md:grid-cols-2">
+        {faltas && sumidos && (
+          <Bloco titulo="Faltaram" href="/faltas" rotuloLink="Ver lista">
+            {faltas.length + sumidos.length === 0 && <Vazio>Ninguém faltou nos últimos {cfg.janelaDias} dias.</Vazio>}
+            {faltas.length > 0 && <ListaFaltosos itens={faltas.slice(0, 5)} />}
+            {sumidos.length > 0 && faltas.length < 5 && (
+              <>
+                <h3 className={`text-sm font-medium text-tinta/60 ${faltas.length ? "mt-4" : ""}`}>Sem vir há {cfg.sumidoDias} dias</h3>
+                <ListaSumidos itens={sumidos.slice(0, 5 - faltas.length)} />
+              </>
+            )}
+            {faltas.length + sumidos.length > 5 && (
+              <p className="texto-suave mt-2">
+                <Link href="/faltas" className="link">
+                  Mais {faltas.length + sumidos.length - 5} na lista de faltas
+                </Link>
+              </p>
+            )}
+          </Bloco>
+        )}
         {(aulas || ats) && (
           <Bloco titulo="Hoje">
             {(aulas?.length ?? 0) + (ats?.length ?? 0) === 0 && <Vazio>Nada marcado para hoje.</Vazio>}
