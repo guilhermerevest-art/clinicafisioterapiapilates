@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copiar-modelos-rosto.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/copiar-modelos-rosto.mjs",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
@@ -13,6 +15,7 @@
     "seed:admin": "tsx --env-file=.env src/scripts/seed-admin.ts"
   },
   "dependencies": {
+    "@vladmandic/face-api": "^1.7.15",
     "bcryptjs": "^3.0.3",
     "drizzle-orm": "^0.45.4",
     "next": "16.5.1",

@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-// Portão leve: só checa se há cookie de sessão. A checagem real (usuário ativo, papéis) é exigirPermissao.
+// Portão leve: só checa se há cookie de sessão. Webhooks das plataformas têm autenticação própria. A checagem real (usuário ativo, papéis) é exigirPermissao.
 export function proxy(req: NextRequest) {
   const logado =
     req.cookies.has("authjs.session-token") || req.cookies.has("__Secure-authjs.session-token");
@@ -10,6 +10,6 @@ export function proxy(req: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!login(?:/|$)|api/auth(?:/|$)|_next/|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|webp|ico|css|js|txt|woff2?|webmanifest)$).*)",
+    "/((?!login(?:/|$)|api/auth(?:/|$)|api/webhooks(?:/|$)|_next/|favicon\\.ico$|.*\\.(?:svg|png|jpg|jpeg|webp|ico|css|js|txt|woff2?|webmanifest)$).*)",
   ],
 };
