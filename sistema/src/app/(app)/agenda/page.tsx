@@ -7,7 +7,9 @@ import { dataBR, dataReal, hojeISO, segundaDaSemana, somarDias } from "@/lib/dat
 import { ROTULO_DIA } from "@/lib/dias";
 import { pode } from "@/lib/permissoes";
 
-type Busca = { semana?: string; dia?: string; profissional?: string };
+// Parâmetro repetido chega como array: só string vale.
+type Busca = { semana?: unknown; dia?: unknown; profissional?: unknown };
+const str = (v: unknown) => (typeof v === "string" ? v : undefined);
 
 const rotuloDia = (n: number) => ROTULO_DIA[n] ?? "Dom"; // ROTULO_DIA não tem domingo
 const hm =(t: string) => t.slice(0, 5);
@@ -19,7 +21,7 @@ function Item({ a, mostrarProf, className }: { a: AtendimentoLinha; mostrarProf:
   return (
     <Link
       href={`/agenda/${a.id}`}
-      className={`flex min-h-11 flex-col justify-center rounded border border-tinta/10 bg-white hover:bg-fundo ${apagado ? "opacity-50" : ""} ${className}`}
+      className={`flex min-h-11 min-w-0 break-words flex-col justify-center rounded border border-tinta/10 bg-white hover:bg-fundo ${apagado ? "opacity-50" : ""} ${className}`}
     >
       <span className={`font-medium ${apagado ? "line-through" : ""}`}>
         {hm(a.inicio)}–{hm(a.fim)} · {a.clienteNome} · {a.tipo === "sessao" ? "Sessão" : "Consulta"}
@@ -34,7 +36,10 @@ function Item({ a, mostrarProf, className }: { a: AtendimentoLinha; mostrarProf:
 
 async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
   const eu = await exigirPermissao("agenda:ver");
-  const { semana: s, dia: d, profissional: p } = await searchParams;
+  const b = await searchParams;
+  const s = str(b.semana);
+  const d = str(b.dia);
+  const p = str(b.profissional);
   const todas = pode(eu.papeis, "agenda:todas");
   const fisios = todas ? await listarFisioterapeutas(db) : [];
   // Sem agenda:todas o parâmetro é ignorado: nunca chamar listarAgenda sem profissionalId para quem não pode.

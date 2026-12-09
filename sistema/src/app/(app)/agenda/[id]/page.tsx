@@ -17,14 +17,15 @@ import { dataPorExtenso, minutos } from "@/lib/datas";
 import { pacotesDoCliente } from "@/lib/pacotes";
 import { Avatar } from "../../clientes/avatar";
 import { mudarStatusAction, reagendarAction } from "../actions";
+import { mensagemSegura } from "../erros";
 import { FormReagendar } from "../status";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function Conteudo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string }> }) {
+async function Conteudo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: unknown }> }) {
   const eu = await exigirPermissao("agenda:ver");
   const { id } = await params;
-  const { erro } = await searchParams;
+  const erro = mensagemSegura((await searchParams).erro);
   if (!UUID.test(id)) notFound();
   const a = await buscarAtendimento(db, id);
   if (!a || !podeAcessarAtendimento(eu, a)) notFound();
@@ -101,7 +102,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
 export default function Atendimento({ params, searchParams }: PageProps<"/agenda/[id]">) {
   return (
     <Suspense>
-      <Conteudo params={params} searchParams={searchParams as Promise<{ erro?: string }>} />
+      <Conteudo params={params} searchParams={searchParams as Promise<{ erro?: unknown }>} />
     </Suspense>
   );
 }
