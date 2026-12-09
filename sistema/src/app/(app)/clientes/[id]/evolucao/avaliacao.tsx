@@ -72,8 +72,9 @@ export function CartaoAvaliacao({ a, children }: { a: AvaliacaoCompleta; childre
         </div>
       )}
       <Exame exame={a.exame} />
+      {a.medidas.length > 0 && a.exame && <p className="mt-3 text-sm font-medium text-tinta/70">Testes</p>}
       {a.medidas.length > 0 && (
-        <dl className="mt-3 divide-y divide-tinta/5">
+        <dl className={`${a.exame ? "mt-1" : "mt-3"} divide-y divide-tinta/5`}>
           {a.medidas.map((m) => (
             <div key={`${m.testeId}:${m.lado}`} className="flex flex-wrap justify-between gap-x-4 py-1.5">
               <dt className="min-w-0 text-sm">
