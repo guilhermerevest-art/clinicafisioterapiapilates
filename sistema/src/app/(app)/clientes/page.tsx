@@ -21,20 +21,20 @@ async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; ina
           type="search"
           defaultValue={q}
           placeholder="Buscar por nome ou telefone"
-          className="w-72 rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado"
+          className="entrada sm:w-72"
         />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="inativos" value="1" defaultChecked={inativos === "1"} />
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" name="inativos" value="1" defaultChecked={inativos === "1"} className="caixa" />
           Mostrar inativos
         </label>
-        <button type="submit" className="rounded border border-tinta/30 px-4 py-2 text-sm hover:bg-tinta/5">
+        <button type="submit" className="btn-secundario">
           Buscar
         </button>
       </form>
       {lista.length === 0 ? (
-        <p className="mt-6 text-sm text-tinta/70">Nenhum cliente encontrado.</p>
+        <p className="vazio mt-6">Nenhum cliente encontrado.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
+        <ul className="lista mt-6">
           {lista.map((c) => {
             const conteudo = (
               <>
@@ -42,15 +42,15 @@ async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; ina
                 <span className="flex min-w-0 flex-col">
                   <span className="font-medium">
                     {c.nome}
-                    {!c.ativo && <span className="ml-2 text-xs text-tinta/60">(inativo)</span>}
+                    {!c.ativo && <span className="selo selo-neutro ml-2">(inativo)</span>}
                   </span>
-                  <span className="text-sm text-tinta/70">{formatarTelefone(c.telefone)}</span>
+                  <span className="texto-suave">{formatarTelefone(c.telefone)}</span>
                 </span>
               </>
             );
             return (
               <li key={c.id}>
-                <Link href={`/clientes/${c.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-fundo">
+                <Link href={`/clientes/${c.id}`} className="item-lista">
                   {conteudo}
                 </Link>
               </li>
@@ -66,7 +66,7 @@ async function BotaoNovo() {
   const eu = await exigirPermissao("clientes:ver");
   if (!pode(eu.papeis, "clientes:editar")) return null;
   return (
-    <Link href="/clientes/novo" className="rounded bg-dourado px-4 py-2 text-sm font-medium text-white hover:bg-dourado-claro">
+    <Link href="/clientes/novo" className="btn-primario">
       Novo cliente
     </Link>
   );
@@ -75,8 +75,8 @@ async function BotaoNovo() {
 export default function Clientes({ searchParams }: PageProps<"/clientes">) {
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h1 className="font-marca text-3xl">Clientes</h1>
+      <div className="cabecalho">
+        <h1 className="titulo">Clientes</h1>
         <Suspense>
           <BotaoNovo />
         </Suspense>

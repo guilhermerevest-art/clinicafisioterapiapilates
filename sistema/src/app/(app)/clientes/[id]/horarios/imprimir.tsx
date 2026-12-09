@@ -5,7 +5,7 @@ export function BotaoImprimir() {
     <button
       type="button"
       onClick={() => window.print()}
-      className="inline-flex min-h-11 items-center rounded bg-escuro px-4 py-2 text-sm text-fundo print:hidden"
+      className="btn-escuro print:hidden"
     >
       Imprimir / salvar PDF
     </button>
