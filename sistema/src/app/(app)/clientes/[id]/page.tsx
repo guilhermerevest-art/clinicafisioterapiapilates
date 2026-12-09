@@ -56,6 +56,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
               Prontuário
             </Link>
           )}
+          {verProntuario && (
+            <Link prefetch={false} href={`/clientes/${id}/exercicios`} className="link">
+              Exercícios para casa
+            </Link>
+          )}
           {verEvolucao && (
             <Link prefetch={false} href={`/clientes/${id}/evolucao`} className="link">
               Evolução

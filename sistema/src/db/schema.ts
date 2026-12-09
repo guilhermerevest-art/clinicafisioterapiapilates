@@ -812,3 +812,67 @@ export const consentimentos = pgTable(
     index("consentimentos_cliente_idx").on(t.clienteId, t.em),
   ],
 );
+
+// ---------- Exercícios para casa (etapa 13) ----------
+
+// Catálogo da clínica. Vídeo é um link (YouTube, Drive…): o sistema não guarda arquivo.
+export const exerciciosCatalogo = pgTable("exercicios_catalogo", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nome: text("nome").notNull(),
+  descricao: text("descricao"),
+  seriesPadrao: text("series_padrao"),
+  videoUrl: text("video_url"),
+  ativo: boolean("ativo").notNull().default(true),
+  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Prescrição assinada (nome e CREFITO gravados) e não editada: mudar = nova prescrição, que encerra a anterior.
+// O paciente abre pelo link com token (só o hash fica aqui), sem login e sem dado na URL.
+export const prescricoesExercicio = pgTable(
+  "prescricoes_exercicio",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    orientacoes: text("orientacoes"),
+    inicio: date("inicio").notNull(),
+    validaAte: date("valida_ate").notNull(),
+    tokenHash: text("token_hash").unique(),
+    encerradaEm: timestamp("encerrada_em", { withTimezone: true }),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("prescricoes_exercicio_validade_check", sql`${t.validaAte} >= ${t.inicio}`),
+    index("prescricoes_exercicio_cliente_idx").on(t.clienteId, t.criadoEm),
+  ],
+);
+
+// Itens copiados do catálogo na hora da prescrição: editar o catálogo não muda o que foi assinado.
+export const itensPrescricao = pgTable(
+  "itens_prescricao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    prescricaoId: uuid("prescricao_id").notNull().references(() => prescricoesExercicio.id),
+    exercicioId: uuid("exercicio_id").references(() => exerciciosCatalogo.id),
+    nome: text("nome").notNull(),
+    descricao: text("descricao"),
+    series: text("series"),
+    videoUrl: text("video_url"),
+    ordem: integer("ordem").notNull().default(0),
+  },
+  (t) => [index("itens_prescricao_idx").on(t.prescricaoId, t.ordem)],
+);
+
+// "Fiz hoje" do paciente: um por dia.
+export const feitosExercicio = pgTable(
+  "feitos_exercicio",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    prescricaoId: uuid("prescricao_id").notNull().references(() => prescricoesExercicio.id),
+    data: date("data").notNull(),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("feitos_exercicio_dia_unique").on(t.prescricaoId, t.data)],
+);
