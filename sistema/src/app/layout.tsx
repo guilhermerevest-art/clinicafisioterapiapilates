@@ -12,6 +12,8 @@ const cormorant = Cormorant_Garamond({
 export const metadata: Metadata = {
   title: "Rute Barcelos | Sistema",
   description: "Gestão da clínica de Fisioterapia e Pilates",
+  appleWebApp: { capable: true, title: "Rute Barcelos", statusBarStyle: "black" },
+  icons: { apple: "/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = { themeColor: "#1f1f1f" };

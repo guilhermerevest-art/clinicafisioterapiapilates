@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { BotaoInstalar } from "./botao-instalar";
 import { sair } from "./sair";
 
 type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "usuarios";
@@ -125,8 +126,8 @@ export function Menu({ itens, nome }: { itens: Item[]; nome: string }) {
             })}
           </ul>
         </nav>
-        {/* Task 2: BotaoInstalar entra aqui, acima de Sair. */}
         <div className="hidden md:block">
+          <BotaoInstalar className="btn mb-1 w-full border border-fundo/20 text-fundo hover:bg-white/10" />
           <BotaoSair className="w-full" />
         </div>
       </aside>
