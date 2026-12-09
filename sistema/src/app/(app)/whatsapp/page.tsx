@@ -8,7 +8,7 @@ import { listarMensagens, MODELOS, modelos, pedidosDeRemarcacao, TIPOS, whatsapp
 import { FormFinanceiro } from "../financeiro/form";
 import { modeloAction } from "./actions";
 
-const SELO: Record<string, string> = { enviada: "selo-ok", falhou: "selo-alerta", pendente: "selo-neutro" };
+const SELO: Record<string, string> = { enviada: "selo selo-ok", falhou: "selo selo-alerta", pendente: "selo selo-neutro" };
 const ROTULO_STATUS: Record<string, string> = { enviada: "Enviada", falhou: "Falhou", pendente: "Enviando" };
 
 async function Conteudo() {

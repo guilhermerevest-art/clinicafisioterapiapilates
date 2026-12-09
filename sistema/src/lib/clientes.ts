@@ -143,7 +143,7 @@ const escapar = (s: string) => s.replace(/[\\%_]/g, "\\$&");
 
 // Vínculo professora-aluna: matrícula vigente ou futura em turma dela, ou reposição encaixada futura.
 // Conta turma desativada: matrícula ativa nela ainda liga as duas.
-function daProfessora(professoraId: string) {
+export function daProfessora(professoraId: string) {
   const hoje = hojeISO();
   return sql`(EXISTS (
     SELECT 1 FROM ${matriculas} INNER JOIN ${turmas} ON ${turmas.id} = ${matriculas.turmaId}
