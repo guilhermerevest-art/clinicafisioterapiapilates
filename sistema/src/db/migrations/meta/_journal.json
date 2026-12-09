@@ -50,6 +50,20 @@
       "when": 1796770147050,
       "tag": "0006_natural_obadiah_stane",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796807573445,
+      "tag": "0007_prontuario",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796807574175,
+      "tag": "0008_prontuario_imutavel",
+      "breakpoints": true
     }
   ]
 }

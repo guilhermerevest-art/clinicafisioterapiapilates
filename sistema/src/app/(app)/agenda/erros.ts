@@ -22,6 +22,7 @@ export const CONHECIDAS = new Set([
   "Validade inválida",
   "Status inválido",
   "Não dá para marcar atendimento futuro como realizado ou falta",
+  "Atendimento com registro no prontuário continua realizado",
   // configuracoes.ts e horarios-vagos.ts
   "Escolha ao menos um dia",
   "Dia inválido",

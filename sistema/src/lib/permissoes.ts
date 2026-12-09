@@ -4,6 +4,7 @@ export type Acao =
   | "clientes:ver"
   | "clientes:editar"
   | "prontuario:ver"
+  | "prontuario:todos"
   | "financeiro:ver"
   | "turmas:ver"
   | "turmas:gerenciar"

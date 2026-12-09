@@ -207,3 +207,70 @@ export const atendimentos = pgTable(
     index("atendimentos_pacote_idx").on(t.pacoteId),
   ],
 );
+
+// Prontuário (etapa 4). Avaliação liga-se a uma consulta; evolução, a uma sessão (um registro por atendimento).
+// Nome e CREFITO da profissional são copiados na assinatura: o registro não muda se o cadastro mudar.
+// Conteúdo nunca é editado nem apagado (gatilho na migration 0008); correção vira adendo, e o registro só é arquivado.
+export const registrosProntuario = pgTable(
+  "registros_prontuario",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    atendimentoId: uuid("atendimento_id").notNull().references(() => atendimentos.id).unique(),
+    tipo: text("tipo").notNull(),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    // Avaliação
+    queixaPrincipal: text("queixa_principal"),
+    historico: text("historico"),
+    exameFisico: text("exame_fisico"),
+    diagnostico: text("diagnostico"),
+    objetivos: text("objetivos"),
+    planoTratamento: text("plano_tratamento"),
+    // Evolução
+    texto: text("texto"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    arquivadoEm: timestamp("arquivado_em", { withTimezone: true }),
+    arquivadoPor: uuid("arquivado_por").references(() => usuarios.id),
+    motivoArquivo: text("motivo_arquivo"),
+  },
+  (t) => [
+    check("registros_prontuario_tipo_check", sql`${t.tipo} IN ('avaliacao','evolucao')`),
+    check(
+      "registros_prontuario_conteudo_check",
+      sql`(${t.tipo} = 'evolucao' AND ${t.texto} IS NOT NULL) OR (${t.tipo} = 'avaliacao' AND ${t.queixaPrincipal} IS NOT NULL)`,
+    ),
+    check(
+      "registros_prontuario_arquivo_check",
+      sql`(${t.arquivadoEm} IS NULL) = (${t.arquivadoPor} IS NULL) AND (${t.arquivadoEm} IS NULL) = (${t.motivoArquivo} IS NULL)`,
+    ),
+    index("registros_prontuario_cliente_idx").on(t.clienteId, t.criadoEm),
+  ],
+);
+
+export const adendosProntuario = pgTable(
+  "adendos_prontuario",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    registroId: uuid("registro_id").notNull().references(() => registrosProntuario.id),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    texto: text("texto").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("adendos_prontuario_registro_idx").on(t.registroId, t.criadoEm)],
+);
+
+// Cada abertura de prontuário: quem, quando, de qual cliente.
+export const acessosProntuario = pgTable(
+  "acessos_prontuario",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("acessos_prontuario_em_idx").on(t.em), index("acessos_prontuario_cliente_idx").on(t.clienteId, t.em)],
+);

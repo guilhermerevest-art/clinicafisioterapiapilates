@@ -15,6 +15,8 @@ import {
 import { buscarCliente } from "@/lib/clientes";
 import { dataPorExtenso, minutos } from "@/lib/datas";
 import { pacotesDoCliente } from "@/lib/pacotes";
+import { pode } from "@/lib/permissoes";
+import { podeVerProntuario, registroDoAtendimento } from "@/lib/prontuario";
 import { Avatar } from "../../clientes/avatar";
 import { mudarStatusAction, reagendarAction } from "../actions";
 import { mensagemSegura } from "../erros";
@@ -30,7 +32,15 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
   if (!UUID.test(id)) notFound();
   const a = await buscarAtendimento(db, id);
   if (!a || !podeAcessarAtendimento(eu, a)) notFound();
-  const [c, pacotes] = await Promise.all([buscarCliente(db, a.clienteId), pacotesDoCliente(db, a.clienteId)]);
+  const [c, pacotes, registro, verProntuario] = await Promise.all([
+    buscarCliente(db, a.clienteId),
+    pacotesDoCliente(db, a.clienteId),
+    registroDoAtendimento(db, a.id),
+    podeVerProntuario(db, eu, a.clienteId),
+  ]);
+  const podeRegistrar =
+    verProntuario && !registro && a.status === "realizado" && eu.papeis.includes("fisioterapeuta") &&
+    (a.profissionalId === eu.id || pode(eu.papeis, "prontuario:todos"));
   const pacote = a.pacoteId ? pacotes.find((p) => p.id === a.pacoteId) : undefined;
   const inicio = a.inicio.slice(0, 5);
   const fim = a.fim.slice(0, 5);
@@ -62,6 +72,20 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
         </p>
       )}
       {!a.pacoteId && a.tipo === "sessao" && a.status === "realizado" && <p className="mt-3 text-sm">Avulso</p>}
+
+      {verProntuario && (registro || podeRegistrar) && (
+        <div className="mt-4 flex flex-wrap gap-2">
+          {registro ? (
+            <Link prefetch={false} href={`/clientes/${a.clienteId}/prontuario`} className="btn-secundario">
+              Ver no prontuário
+            </Link>
+          ) : (
+            <Link href={`/clientes/${a.clienteId}/prontuario/registrar/${a.id}`} className="btn-primario">
+              {a.tipo === "consulta" ? "Registrar avaliação" : "Registrar evolução"}
+            </Link>
+          )}
+        </div>
+      )}
 
       {erro && (
         <p role="alert" className="aviso-erro mt-4 max-w-md">
