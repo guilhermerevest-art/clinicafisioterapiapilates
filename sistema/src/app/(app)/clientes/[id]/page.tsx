@@ -82,7 +82,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
                     <span className="font-medium">
                       {p.saldo} de {p.sessoes} sessões restantes
                     </span>
-                    <span className="rounded bg-tinta/10 px-2 py-0.5 text-xs">{p.vigente ? "Vigente" : "Encerrado"}</span>
+                    <span className="rounded bg-tinta/10 px-2 py-0.5 text-xs">{p.vigente ? "Vigente" : p.inicio > hojeISO() ? "A iniciar" : "Encerrado"}</span>
                   </div>
                   <div className="text-tinta/60">
                     {reais(p.valorCentavos)} · início {dataBR(p.inicio)} · {p.validoAte ? "válido até " + dataBR(p.validoAte) : "sem validade"}

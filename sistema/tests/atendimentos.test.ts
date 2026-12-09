@@ -213,6 +213,27 @@ test("voltar para agendado ou cancelar devolve a sessão", async () => {
   expect(await saldoDe(p.id)).toBe(10);
 });
 
+test("reativar cancelado recusa horário já ocupado por outro atendimento", async () => {
+  const a = await criarAtendimento(db, novo());
+  await mudarStatusAtendimento(db, a.id, "cancelado", HOJE);
+  await criarAtendimento(db, novo());
+  await expect(mudarStatusAtendimento(db, a.id, "agendado", HOJE)).rejects.toThrow("Profissional já tem atendimento nesse horário");
+});
+
+test("reativar cancelado sem conflito funciona", async () => {
+  const a = await criarAtendimento(db, novo());
+  await mudarStatusAtendimento(db, a.id, "cancelado", HOJE);
+  await mudarStatusAtendimento(db, a.id, "agendado", HOJE);
+  expect((await listarAgenda(db, { de: SEG, ate: SEG }))[0].status).toBe("agendado");
+});
+
+test("reativar cancelado recusa horário da aula de Pilates da profissional", async () => {
+  const a = await criarAtendimento(db, novo({ profissionalId: rute.id, data: TER, inicio: "08:30", duracaoMin: 30 }));
+  await mudarStatusAtendimento(db, a.id, "cancelado", HOJE);
+  await adicionarHorario(db, turmaId, { diaSemana: 2, inicio: "08:00", fim: "09:00" });
+  await expect(mudarStatusAtendimento(db, a.id, "agendado", HOJE)).rejects.toThrow("Profissional tem aula de Pilates nesse horário");
+});
+
 test("realizado duas vezes não desconta duas vezes", async () => {
   const p = await criarPacote(db, pac());
   const x = await criarAtendimento(db, novo());

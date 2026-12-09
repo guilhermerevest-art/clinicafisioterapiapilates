@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { DURACOES, listarFisioterapeutas } from "@/lib/atendimentos";
-import { dataPorExtenso, hojeISO, somarDias } from "@/lib/datas";
+import { dataPorExtenso, dataReal, hojeISO, somarDias } from "@/lib/datas";
 import { horariosVagos } from "@/lib/horarios-vagos";
 import { pode } from "@/lib/permissoes";
 
@@ -20,11 +20,11 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
   const todas = pode(eu.papeis, "agenda:todas");
   const fisios = await listarFisioterapeutas(db);
   // Sem agenda:todas o parâmetro é ignorado: cada uma vê só a própria agenda.
-  const profissionalId = todas
-    ? str(b.profissionalId) || (fisios.some((f) => f.id === eu.id) ? eu.id : (fisios[0]?.id ?? ""))
-    : eu.id;
+  const padrao = fisios.some((f) => f.id === eu.id) ? eu.id : (fisios[0]?.id ?? "");
+  const pedida = str(b.profissionalId);
+  const profissionalId = todas ? (fisios.some((f) => f.id === pedida) ? pedida : padrao) : eu.id;
   const hoje = hojeISO();
-  const de = str(b.de) || hoje;
+  const de = dataReal(str(b.de)) ? str(b.de) : hoje;
   const ate = str(b.ate) || somarDias(de, 6);
   const duracao = DURACOES.includes(Number(str(b.duracao))) ? Number(str(b.duracao)) : 60;
 

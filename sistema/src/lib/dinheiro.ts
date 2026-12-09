@@ -7,7 +7,7 @@ export function centavos(texto: string): number | null {
   const reais = Number(m[1].replaceAll(".", ""));
   const c = Number((m[2] ?? "").padEnd(2, "0"));
   const total = reais * 100 + c;
-  return Number.isSafeInteger(total) ? total : null;
+  return Number.isSafeInteger(total) && total <= 2147483647 ? total : null; // int4 do Postgres
 }
 
 const fmt = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });

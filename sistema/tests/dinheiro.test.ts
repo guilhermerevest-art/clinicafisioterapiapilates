@@ -9,7 +9,12 @@ test("centavos aceita formatos brasileiros", () => {
 });
 
 test("centavos recusa vazio, letras, negativo e mais de 2 casas", () => {
-  for (const t of ["", "abc", "-5", "1,234"]) expect(centavos(t)).toBeNull();
+  for (const t of ["", "abc", "-5", "1,234", "1.2.3", "R$"]) expect(centavos(t)).toBeNull();
+});
+
+test("centavos limita ao int4 do banco", () => {
+  expect(centavos("21.474.836,47")).toBe(2147483647);
+  expect(centavos("21.474.836,48")).toBeNull();
 });
 
 test("reais formata em BRL", () => {

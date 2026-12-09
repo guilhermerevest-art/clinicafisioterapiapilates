@@ -182,6 +182,11 @@ export async function mudarStatusAtendimento(db: Db, id: string, status: unknown
     }
     const desconta = a.tipo === "sessao" && (s === "realizado" || (s === "faltou" && faltaDesconta));
     const pacoteId = !desconta ? null : (a.pacoteId ?? (await pacoteParaDebito(tx, a.clienteId, a.data)));
+    if (a.status === "cancelado" && s !== "cancelado") {
+      // Reativar ocupa o horário de novo: mesma checagem de criarAtendimento (usuarios por último na ordem de travas).
+      await travarUsuarios(tx, [a.profissionalId]);
+      await conflita(tx, a.profissionalId, a.data, a.inicio, a.fim, id);
+    }
     await tx.update(atendimentos).set({ status: s, pacoteId }).where(eq(atendimentos.id, id));
   });
 }
