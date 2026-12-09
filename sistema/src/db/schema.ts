@@ -882,6 +882,31 @@ export const feitosExercicio = pgTable(
   (t) => [unique("feitos_exercicio_dia_unique").on(t.prescricaoId, t.data)],
 );
 
+// Google Agenda (etapa 14). Uma conta Google por usuária; o refresh token fica cifrado (AES-GCM, chave derivada do AUTH_SECRET).
+// agendaId é a agenda secundária que o sistema cria na conta dela; só ela recebe eventos.
+export const googleContas = pgTable("google_contas", {
+  usuarioId: uuid("usuario_id").primaryKey().references(() => usuarios.id, { onDelete: "cascade" }),
+  email: text("email"),
+  refreshTokenCifrado: text("refresh_token_cifrado").notNull(),
+  agendaId: text("agenda_id"),
+  conectadoEm: timestamp("conectado_em", { withTimezone: true }).notNull().defaultNow(),
+  sincronizadoEm: timestamp("sincronizado_em", { withTimezone: true }),
+  erro: text("erro"),
+});
+
+// Evento já enviado: chave "atd:<atendimento>" ou "aula:<horário>:<data>"; hash do conteúdo enviado evita reenvio.
+export const googleEventos = pgTable(
+  "google_eventos",
+  {
+    usuarioId: uuid("usuario_id").notNull().references(() => googleContas.usuarioId, { onDelete: "cascade" }),
+    chave: text("chave").notNull(),
+    eventoId: text("evento_id").notNull(),
+    hash: text("hash").notNull(),
+    data: date("data").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.usuarioId, t.chave] }), index("google_eventos_data_idx").on(t.usuarioId, t.data)],
+);
+
 // ---------- Anamnese estruturada (migration 0020) ----------
 
 // Cada salvamento é uma versão nova (histórico); a mais recente é a atual. Dado de saúde:

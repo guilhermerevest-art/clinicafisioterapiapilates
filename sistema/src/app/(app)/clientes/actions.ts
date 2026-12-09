@@ -16,6 +16,7 @@ import { revogarBiometria, salvarBiometria } from "@/lib/checkin";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 import { marcarVirouCliente } from "@/lib/interessados";
+import { sincronizarGoogleDepois } from "@/lib/google-depois";
 
 // valores/k: o formulário reexibe o que foi digitado após erro (k muda a cada envio e remonta o form).
 export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
@@ -104,6 +105,7 @@ export async function criarDeInteressadoAction(interessadoId: string, _: Estado,
 
 export async function editarAction(id: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("clientes:editar");
+  sincronizarGoogleDepois();
   try {
     const foto = await lerFoto(f);
     await db.transaction(async (tx) => {

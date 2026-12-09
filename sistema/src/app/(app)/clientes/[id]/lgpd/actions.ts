@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { logarErro } from "@/lib/erros-db";
 import { anonimizarCliente, renovarTermo } from "@/lib/lgpd";
 import type { Estado } from "../../../financeiro/form";
+import { sincronizarGoogleDepois } from "@/lib/google-depois";
 
 const CONHECIDAS = new Set(["Cliente não encontrado", "Cliente já anonimizado", "Inative o cliente antes", "Cliente tem atendimento marcado"]);
 const falha = (e: unknown): Estado => {
@@ -28,6 +29,7 @@ export async function renovarTermoAction(clienteId: string): Promise<Estado> {
 
 export async function anonimizarAction(clienteId: string, _: Estado, f: FormData): Promise<Estado> {
   const eu = await exigirPermissao("usuarios:gerenciar");
+  sincronizarGoogleDepois();
   if (f.get("confirmo") !== "on") return { erro: "Marque a confirmação: isso não tem volta.", k: Date.now() };
   try {
     await anonimizarCliente(db, clienteId, eu.id);

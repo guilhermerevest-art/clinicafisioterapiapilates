@@ -10,9 +10,24 @@ import { definirExpediente, definirFaltaSemAvisoDesconta } from "@/lib/configura
 import { criarPacote } from "@/lib/pacotes";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
+import { minutos, paraHHMM } from "@/lib/datas";
+import { apiGoogle, ocupadoNoGoogle } from "@/lib/google-agenda";
+import { sincronizarGoogleDepois } from "@/lib/google-depois";
 import { CONHECIDAS, GENERICA } from "./erros";
 
-export type Estado = { erro?: string; ok?: boolean; valores?: Record<string, string[]>; k?: number };
+export type Estado = { erro?: string; ok?: boolean; valores?: Record<string, string[]>; k?: number; googleOcupado?: boolean };
+
+const OCUPADO_GOOGLE = "Você tem um compromisso no Google Agenda nesse horário. Marque \"Agendar mesmo assim\" para confirmar.";
+
+/** Compromisso no Google da profissional cruza o horário? Só avisa: com "ignorarGoogle" marcado, segue. */
+async function avisoGoogle(f: FormData, profissionalId: string): Promise<Estado | null> {
+  if (f.get("ignorarGoogle") === "on") return null;
+  const inicio = txt(f, "inicio");
+  const dur = Number(txt(f, "duracaoMin"));
+  if (!/^\d\d:\d\d$/.test(inicio) || !Number.isInteger(dur) || dur <= 0 || minutos(inicio) + dur > 1439) return null;
+  const ocupado = await ocupadoNoGoogle(db, apiGoogle(), profissionalId, txt(f, "data"), inicio, paraHHMM(minutos(inicio) + dur));
+  return ocupado ? { erro: OCUPADO_GOOGLE, googleOcupado: true, valores: valoresDe(f), k: Date.now() } : null;
+}
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -44,6 +59,7 @@ export async function mudarStatusAction(id: string, status: string): Promise<voi
   } catch (e) {
     erro = msg(e);
   }
+  sincronizarGoogleDepois();
   atualizar(id);
   if (erro) redirect(`/agenda/${id}?erro=${encodeURIComponent(erro)}`);
   redirect(`/agenda/${id}`);
@@ -53,6 +69,8 @@ export async function criarAtendimentoAction(_: Estado, f: FormData): Promise<Es
   const eu = await exigirPermissao("agenda:ver");
   // Sem agenda:todas o profissionalId enviado é ignorado: ninguém agenda na agenda de outra.
   const profissionalId = pode(eu.papeis, "agenda:todas") ? txt(f, "profissionalId") : eu.id;
+  const aviso = await avisoGoogle(f, profissionalId);
+  if (aviso) return aviso;
   let id: string;
   try {
     const a = await criarAtendimento(db, {
@@ -68,17 +86,21 @@ export async function criarAtendimentoAction(_: Estado, f: FormData): Promise<Es
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
+  sincronizarGoogleDepois();
   revalidatePath("/agenda");
   redirect(`/agenda/${id}`);
 }
 
 export async function reagendarAction(id: string, _: Estado, f: FormData): Promise<Estado> {
-  await acessar(id);
+  const a = await acessar(id);
+  const aviso = await avisoGoogle(f, a.profissionalId);
+  if (aviso) return aviso;
   try {
     await reagendarAtendimento(db, id, { data: txt(f, "data"), inicio: txt(f, "inicio"), duracaoMin: txt(f, "duracaoMin") });
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
+  sincronizarGoogleDepois();
   atualizar(id);
   return {};
 }

@@ -143,6 +143,7 @@ async function Links() {
     <div className="flex flex-wrap gap-2">
       <Link href="/agenda/novo" className={botaoSec}>Novo atendimento</Link>
       <Link href="/agenda/horarios-vagos" className={botaoSec}>Horários vagos</Link>
+      <Link href="/google-agenda" className={botaoSec}>Google Agenda</Link>
       {pode(eu.papeis, "prontuario:ver") && <Link href="/prontuario" className={botaoSec}>{pode(eu.papeis, "prontuario:todos") ? "Pacientes" : "Meus pacientes"}</Link>}
       {pode(eu.papeis, "agenda:todas") && <Link href="/agenda/configuracoes" className={botaoSec}>Configurações</Link>}
     </div>
