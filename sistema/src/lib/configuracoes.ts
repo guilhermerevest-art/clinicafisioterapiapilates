@@ -28,3 +28,37 @@ export async function definirValidadeReposicao(db: Db, dias: unknown): Promise<v
   const valor = String(r.data);
   await db.insert(configuracoes).values({ chave: CHAVE, valor }).onConflictDoUpdate({ target: configuracoes.chave, set: { valor } });
 }
+
+export type Expediente = { abre: string; fecha: string; dias: number[] };
+
+const CHAVE_EXPEDIENTE = "expediente";
+const EXPEDIENTE_PADRAO: Expediente = { abre: "07:00", fecha: "20:00", dias: [1, 2, 3, 4, 5] };
+
+const hhmm = z.string({ error: "Horário inválido" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido");
+const expedienteSchema = z
+  .object({
+    abre: hhmm,
+    fecha: hhmm,
+    dias: z
+      .array(z.number({ error: "Dia inválido" }).int("Dia inválido").min(1, "Dia inválido").max(6, "Dia inválido"), { error: "Escolha ao menos um dia" })
+      .min(1, "Escolha ao menos um dia"),
+  })
+  .refine((e) => e.fecha > e.abre, "Horário inválido");
+
+export async function expediente(db: Db): Promise<Expediente> {
+  const [r] = await db.select({ valor: configuracoes.valor }).from(configuracoes).where(eq(configuracoes.chave, CHAVE_EXPEDIENTE));
+  if (!r) return EXPEDIENTE_PADRAO;
+  try {
+    const p = expedienteSchema.safeParse(JSON.parse(r.valor));
+    return p.success ? p.data : EXPEDIENTE_PADRAO;
+  } catch {
+    return EXPEDIENTE_PADRAO;
+  }
+}
+
+export async function definirExpediente(db: Db, dados: unknown): Promise<void> {
+  const r = expedienteSchema.safeParse(dados);
+  if (!r.success) throw new Error(r.error.issues[0].message);
+  const valor = JSON.stringify({ ...r.data, dias: [...new Set(r.data.dias)].sort((a, b) => a - b) });
+  await db.insert(configuracoes).values({ chave: CHAVE_EXPEDIENTE, valor }).onConflictDoUpdate({ target: configuracoes.chave, set: { valor } });
+}

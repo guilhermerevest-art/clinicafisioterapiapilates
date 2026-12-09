@@ -37,3 +37,8 @@ export const paraHHMM = (min: number) => `${String(Math.floor(min / 60)).padStar
 
 /** "09/12/2026" */
 export const dataBR = (data: string) => data.split("-").reverse().join("/");
+
+const fmtHora = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** Hora atual em São Paulo, "HH:MM" (meia-noite = "00:00"). */
+export const agoraHHMM = () => fmtHora.format(new Date());
