@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { buscarCliente, podeVerCliente } from "@/lib/clientes";
-import { dataBR, dataPorExtenso, hojeISO } from "@/lib/datas";
+import { dataBR, hojeISO } from "@/lib/datas";
 import { comparecimentos, dadosDeclaracao } from "@/lib/declaracoes";
 import { BotaoImprimir } from "../horarios/imprimir";
 
@@ -37,9 +37,9 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
           <p className="mt-6 leading-relaxed">
             Declaro, para os devidos fins, que <strong>{cliente.nome}</strong>
             {cliente.cpf && <>, CPF {cliente.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, "$1.$2.$3-$4")}</>}, esteve presente nesta
-            clínica em {dataPorExtenso(x.data)}, das {x.inicio} às {x.fim}, para {SERVICO[x.servico]}.
+            clínica no dia {dataBR(x.data)}, das {x.inicio} às {x.fim}, para {SERVICO[x.servico]}.
           </p>
-          <p className="mt-8">{dataPorExtenso(hoje)}.</p>
+          <p className="mt-8">Emitida em {dataBR(hoje)}.</p>
           <footer className="mt-14 text-center text-sm">
             <div className="mx-auto w-72 border-t border-tinta/40 pt-2">
               <p>{x.profissionalNome}</p>
