@@ -9,37 +9,46 @@ import {
   podeAcessarAtendimento,
   ROTULO_STATUS,
   ROTULO_TIPO,
+  sessoesDaSerie,
   STATUS_ATENDIMENTO,
   type StatusAtendimento,
 } from "@/lib/atendimentos";
 import { buscarCliente } from "@/lib/clientes";
-import { dataPorExtenso, minutos } from "@/lib/datas";
+import { dataBR, dataPorExtenso, dataReal, minutos } from "@/lib/datas";
 import { pacotesDoCliente } from "@/lib/pacotes";
 import { pode } from "@/lib/permissoes";
 import { podeVerProntuario, registroDoAtendimento } from "@/lib/prontuario";
 import { respostaDoAtendimento } from "@/lib/whatsapp";
 import { Avatar } from "../../clientes/avatar";
-import { mudarStatusAction, reagendarAction } from "../actions";
+import { cancelarSerieAction, mudarStatusAction, reagendarAction } from "../actions";
 import { mensagemSegura } from "../erros";
 import { seloStatus } from "../selo-status";
 import { FormReagendar } from "../status";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-async function Conteudo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: unknown }> }) {
+type Busca = { erro?: unknown; serie?: unknown; pulados?: unknown };
+
+async function Conteudo({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Busca> }) {
   const eu = await exigirPermissao("agenda:ver");
   const { id } = await params;
-  const erro = mensagemSegura((await searchParams).erro);
+  const b = await searchParams;
+  const erro = mensagemSegura(b.erro);
+  const serieNova = b.serie === "1";
+  // Só datas válidas: o resto do parâmetro é ignorado.
+  const pulados = typeof b.pulados === "string" ? b.pulados.split(",").filter(dataReal).slice(0, 40) : [];
   if (!UUID.test(id)) notFound();
   const a = await buscarAtendimento(db, id);
   if (!a || !podeAcessarAtendimento(eu, a)) notFound();
-  const [c, pacotes, registro, verProntuario, resposta] = await Promise.all([
+  const [c, pacotes, registro, verProntuario, resposta, serie] = await Promise.all([
     buscarCliente(db, a.clienteId),
     pacotesDoCliente(db, a.clienteId),
     registroDoAtendimento(db, a.id),
     podeVerProntuario(db, eu, a.clienteId),
     respostaDoAtendimento(db, a.id, a.data),
+    a.serieId ? sessoesDaSerie(db, a.serieId) : Promise.resolve([]),
   ]);
+  const seguintesAbertas = serie.filter((s) => s.data >= a.data && (s.status === "agendado" || s.status === "confirmado")).length;
   const podeRegistrar =
     verProntuario && !registro && a.status === "realizado" && eu.papeis.includes("fisioterapeuta") &&
     (a.profissionalId === eu.id || pode(eu.papeis, "prontuario:todos"));
@@ -96,6 +105,40 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
         </div>
       )}
 
+      {serieNova && (
+        <p role="status" className="aviso-ok mt-4 max-w-md">
+          {serie.length} sessões marcadas.
+          {pulados.length > 0 && ` Não deu para marcar em ${pulados.map((d) => dataBR(d).slice(0, 5)).join(", ")} (conflito na agenda ou feriado).`}
+        </p>
+      )}
+      {serie.length > 0 && (
+        <section className="mt-4 max-w-md">
+          <h2 className="subtitulo">Sessões desta série</h2>
+          <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+            {serie.map((s) => (
+              <li key={s.id}>
+                <Link
+                  href={`/agenda/${s.id}`}
+                  aria-current={s.id === a.id ? "page" : undefined}
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-3 ${s.id === a.id ? "border-escuro bg-escuro text-fundo" : "border-tinta/15"} ${s.status === "cancelado" ? "line-through opacity-60" : ""}`}
+                >
+                  {dataBR(s.data).slice(0, 5)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {seguintesAbertas > 0 && reagendavel && (
+            <details className="mt-3">
+              <summary className="link cursor-pointer text-sm">Cancelar esta e as próximas ({seguintesAbertas})</summary>
+              <form action={cancelarSerieAction.bind(null, id)} className="mt-2">
+                <p className="texto-suave text-sm">Só as sessões agendadas ou confirmadas a partir de {dataBR(a.data)} são canceladas.</p>
+                <button type="submit" className="btn-perigo mt-2">Cancelar {seguintesAbertas} sessões</button>
+              </form>
+            </details>
+          )}
+        </section>
+      )}
+
       {erro && (
         <p role="alert" className="aviso-erro mt-4 max-w-md">
           {erro}
@@ -141,7 +184,7 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
 export default function Atendimento({ params, searchParams }: PageProps<"/agenda/[id]">) {
   return (
     <Suspense>
-      <Conteudo params={params} searchParams={searchParams as Promise<{ erro?: unknown }>} />
+      <Conteudo params={params} searchParams={searchParams as Promise<Busca>} />
     </Suspense>
   );
 }

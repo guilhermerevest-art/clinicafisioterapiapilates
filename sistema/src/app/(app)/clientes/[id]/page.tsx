@@ -91,11 +91,22 @@ async function Conteudo({ params, searchParams }: { params: Promise<{ id: string
             </p>
           </div>
         </div>
+        <div className="flex flex-wrap gap-2">
         {verProntuario && (
           <Link prefetch={false} href={`/clientes/${id}/prontuario`} className="btn-secundario">
             Prontuário
           </Link>
         )}
+        {pode(eu.papeis, "clientes:editar") ? (
+          <Link href={`/clientes/${id}/documentos`} className="btn-secundario">
+            Documentos
+          </Link>
+        ) : (
+          <Link href={`/clientes/${id}/declaracao`} className="btn-secundario">
+            Declaração
+          </Link>
+        )}
+        </div>
       </div>
       {c.anonimizadoEm && (
         <p role="status" className="mb-4 rounded-lg border border-tinta/20 bg-tinta/5 px-3 py-2 text-sm">

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { DURACOES, listarFisioterapeutas, ROTULO_TIPO } from "@/lib/atendimentos";
 import { buscarClientes } from "@/lib/clientes";
 import { hojeISO } from "@/lib/datas";
+import { ROTULO_DIA } from "@/lib/dias";
 import { pode } from "@/lib/permissoes";
 import { criarAtendimentoAction } from "../actions";
 import { FormNovoAtendimento } from "../formulario";
@@ -32,6 +33,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
         profissionais={profissionais}
         duracoes={DURACOES}
         tipos={ROTULO_TIPO}
+        dias={ROTULO_DIA}
         inicial={{
           clienteId: str(b.clienteId),
           profissionalId: str(b.profissionalId),

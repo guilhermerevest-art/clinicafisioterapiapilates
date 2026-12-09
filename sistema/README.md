@@ -75,6 +75,10 @@ Variáveis na Vercel, além das de cima:
 - `CRON_SECRET`: string aleatória longa (16+ caracteres), a mesma do crontab.
 - `ASAAS_API_KEY`, `ASAAS_WEBHOOK_TOKEN` e `ASAAS_AMBIENTE=producao` (vazio = sandbox). No painel do Asaas,
   o webhook de cobranças aponta para `https://SEU-SISTEMA/api/webhooks/asaas` com o mesmo token.
+- **Nota fiscal (NFS-e):** no painel do Asaas, preencha Notas fiscais › Configurações (CNPJ, inscrição municipal,
+  regime e certificado ou senha da prefeitura) e marque os eventos de **nota fiscal** no mesmo webhook. No sistema,
+  Financeiro › Configurações › Nota fiscal: código e nome do serviço (fisioterapia é o item 04.08), ISS e a caixa de
+  emissão automática. A nota é agendada logo após cada pagamento e no cron das 9h; a lista fica em Financeiro › Notas fiscais.
 - `EVOLUTION_API_URL`, `EVOLUTION_INSTANCIA`, `EVOLUTION_API_KEY` (Evolution API v2) e `APP_URL`
   (endereço público do sistema, usado no link de confirmação dos lembretes).
 

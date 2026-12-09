@@ -1,9 +1,9 @@
-import { and, asc, eq, gt, gte, lt, lte, ne, sql } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { atendimentos, clientes, registrosProntuario, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { atendimentos, clientes, diasSemAula, registrosProntuario, turmaHorarios, turmas, usuarios } from "@/db/schema";
 import { faltaSemAvisoDesconta } from "./configuracoes";
-import { dataISO, diaDaSemana, hojeISO, minutos, paraHHMM } from "./datas";
+import { dataISO, diaDaSemana, hojeISO, minutos, paraHHMM, somarDias } from "./datas";
 import { pacoteParaDebito } from "./pacotes";
 import { sincronizarCobrancaDoAtendimento } from "./planos";
 import { semAula } from "./feriados";
@@ -151,6 +151,100 @@ export async function criarAtendimento(db: Db, dados: unknown): Promise<Atendime
       .returning();
     return a;
   });
+}
+
+export const MAX_SESSOES_SERIE = 40;
+const serieSchema = novoSchema.extend({
+  dias: z
+    .array(z.coerce.number({ error: "Dia inválido" }).int().min(1, "Dia inválido").max(7, "Dia inválido"), { error: "Escolha ao menos um dia" })
+    .min(1, "Escolha ao menos um dia"),
+  sessoes: z.coerce
+    .number({ error: "Número de sessões inválido" })
+    .int("Número de sessões inválido")
+    .min(2, "Número de sessões inválido")
+    .max(MAX_SESSOES_SERIE, "Número de sessões inválido"),
+});
+
+export type ResultadoSerie = { serieId: string; criados: Atendimento[]; pulados: { data: string; motivo: string }[] };
+
+/**
+ * Marca várias sessões de uma vez: a partir de "data", nos dias da semana escolhidos, mesmo horário, até
+ * completar "sessoes". Dia com conflito na agenda ou fechado para todas as turmas (feriado) é pulado e a
+ * série segue para o próximo dia. Procura no máximo 1 ano à frente.
+ */
+export async function criarSerieAtendimentos(db: Db, dados: unknown): Promise<ResultadoSerie> {
+  const d = validar(serieSchema, dados);
+  const fim = calcularFim(d.inicio, d.duracaoMin);
+  const dias = new Set(d.dias);
+  const serieId = crypto.randomUUID();
+  return db.transaction(async (tx) => {
+    const [c] = await tx.select({ ativo: clientes.ativo }).from(clientes).where(eq(clientes.id, d.clienteId));
+    if (!c) throw new Error("Cliente não encontrado");
+    if (!c.ativo) throw new Error("Cliente inativo");
+    const [p] = await tx
+      .select({ id: usuarios.id })
+      .from(usuarios)
+      .where(and(eq(usuarios.id, d.profissionalId), eq(usuarios.ativo, true), ehFisio));
+    if (!p) throw new Error("Profissional inválida");
+    await travarUsuarios(tx, [d.profissionalId]);
+    const criados: Atendimento[] = [];
+    const pulados: { data: string; motivo: string }[] = [];
+    for (let i = 0; i < 366 && criados.length < d.sessoes; i++) {
+      const data = somarDias(d.data, i);
+      if (!dias.has(diaDaSemana(data))) continue;
+      const [fechado] = await tx
+        .select({ motivo: diasSemAula.motivo })
+        .from(diasSemAula)
+        .where(and(eq(diasSemAula.data, data), isNull(diasSemAula.turmaId)))
+        .limit(1);
+      if (fechado) {
+        pulados.push({ data, motivo: fechado.motivo });
+        continue;
+      }
+      try {
+        await conflita(tx, d.profissionalId, data, d.inicio, fim);
+      } catch (e) {
+        pulados.push({ data, motivo: e instanceof Error ? e.message : "Conflito" });
+        continue;
+      }
+      const [a] = await tx
+        .insert(atendimentos)
+        .values({
+          clienteId: d.clienteId,
+          profissionalId: d.profissionalId,
+          data,
+          inicio: d.inicio,
+          fim,
+          tipo: d.tipo,
+          observacao: d.observacao || null,
+          serieId,
+        })
+        .returning();
+      criados.push(a);
+    }
+    if (criados.length === 0) throw new Error("Nenhuma sessão pôde ser marcada nesses dias");
+    return { serieId, criados, pulados };
+  });
+}
+
+/** Sessões da mesma série, em ordem de data. */
+export async function sessoesDaSerie(db: Db, serieId: string): Promise<Atendimento[]> {
+  if (!z.uuid().safeParse(serieId).success) return [];
+  return db.select().from(atendimentos).where(eq(atendimentos.serieId, serieId)).orderBy(asc(atendimentos.data));
+}
+
+/** Cancela este atendimento e os seguintes da mesma série que ainda estão agendados ou confirmados. */
+export async function cancelarSerieDaqui(db: Db, id: string): Promise<number> {
+  if (!z.uuid().safeParse(id).success) throw new Error("Atendimento não encontrado");
+  const [a] = await db.select().from(atendimentos).where(eq(atendimentos.id, id));
+  if (!a) throw new Error("Atendimento não encontrado");
+  if (!a.serieId) throw new Error("Atendimento não faz parte de uma série");
+  const alvos = await db
+    .select({ id: atendimentos.id })
+    .from(atendimentos)
+    .where(and(eq(atendimentos.serieId, a.serieId), gte(atendimentos.data, a.data), inArray(atendimentos.status, ["agendado", "confirmado"])));
+  for (const x of alvos) await mudarStatusAtendimento(db, x.id, "cancelado");
+  return alvos.length;
 }
 
 export async function reagendarAtendimento(db: Db, id: string, dados: unknown): Promise<void> {

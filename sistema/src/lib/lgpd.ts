@@ -2,6 +2,7 @@ import { and, asc, desc, eq, getTableColumns, inArray, isNull, ne, sql } from "d
 import { z } from "zod";
 import type { Db } from "@/db";
 import {
+  aceitesDocumento,
   acessosProntuario,
   adendosAvaliacao,
   anamneses,
@@ -270,6 +271,8 @@ export async function anonimizarCliente(db: Db, clienteId: string, usuarioId: st
     await tx.delete(anamneses).where(eq(anamneses.clienteId, clienteId));
     // Link dos exercícios para de funcionar; a prescrição fica (é registro clínico).
     await tx.update(prescricoesExercicio).set({ tokenHash: null, encerradaEm: sql`coalesce(${prescricoesExercicio.encerradaEm}, now())` }).where(eq(prescricoesExercicio.clienteId, clienteId));
+    // Link de documento pendente para de funcionar; o aceite já feito fica (é prova do contrato).
+    await tx.update(aceitesDocumento).set({ tokenHash: null }).where(eq(aceitesDocumento.clienteId, clienteId));
     await tx.update(contatosFalta).set({ observacao: null }).where(eq(contatosFalta.clienteId, clienteId));
     await tx.update(listaEspera).set({ saiuEm: new Date(), motivoSaida: "desistiu" }).where(and(eq(listaEspera.clienteId, clienteId), isNull(listaEspera.saiuEm)));
     await tx.update(interessados).set({ nome: rotulo, telefone: "", observacao: null }).where(eq(interessados.clienteId, clienteId));

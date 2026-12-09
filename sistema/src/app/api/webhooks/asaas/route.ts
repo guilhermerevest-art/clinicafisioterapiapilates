@@ -1,6 +1,7 @@
 import { db } from "@/db";
 import { processarWebhookAsaas, tokenWebhookValido } from "@/lib/asaas";
 import { logarErro } from "@/lib/erros-db";
+import { emitirNotasDepois } from "@/lib/notas-depois";
 
 // Webhook do Asaas. Autenticado pelo token configurado no Asaas (header asaas-access-token), checado antes de ler o corpo.
 export async function POST(req: Request) {
@@ -13,6 +14,7 @@ export async function POST(req: Request) {
   }
   try {
     const r = await processarWebhookAsaas(db, corpo);
+    if (r === "ok") emitirNotasDepois();
     return Response.json({ r });
   } catch (e) {
     // 500 faz o Asaas reenviar; o id do evento evita tratar duas vezes.

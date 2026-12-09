@@ -5,6 +5,10 @@ import {
   atendimentos,
   aulasExperimentais,
   clientes,
+  cobrancas,
+  pacotes,
+  planos,
+  planosCliente,
   configuracoes,
   confirmacoes,
   interessados,
@@ -15,6 +19,7 @@ import {
   turmas,
   usuarios,
 } from "@/db/schema";
+import { criarAceite, ROTULO_DOCUMENTO, type TipoDocumento } from "./aceites";
 import { mudarStatusAtendimento } from "./atendimentos";
 import { alunasDaAula, marcarPresenca } from "./aulas";
 import { listarCobrancas, listarPagamentos, ROTULO_FORMA_RECEBIMENTO, type FormaRecebimento } from "./cobrancas";
@@ -72,6 +77,8 @@ export const TIPOS = [
   "sumido",
   "lembrete_experimental",
   "exercicios",
+  "plano_acabando",
+  "documento",
 ] as const;
 export type TipoMensagem = (typeof TIPOS)[number];
 
@@ -127,6 +134,16 @@ export const MODELOS: Record<TipoMensagem, { rotulo: string; variaveis: string[]
     rotulo: "Exercícios para casa (enviada da ficha)",
     variaveis: ["nome", "profissional", "link", "validade"],
     padrao: `Olá, {nome}! Seus exercícios para fazer em casa, passados por {profissional}, estão neste link (vale até {validade}): {link}\nQuando fizer, toque em "Fiz hoje". Qualquer dúvida ou desconforto, fale com a gente.\n${ASSINATURA}`,
+  },
+  plano_acabando: {
+    rotulo: "Plano ou pacote acabando (9h)",
+    variaveis: ["nome", "detalhe"],
+    padrao: `Olá, {nome}! Passando para avisar que {detalhe}. Se quiser renovar ou tirar alguma dúvida, é só responder esta mensagem.\n${ASSINATURA}`,
+  },
+  documento: {
+    rotulo: "Documento para aceite (enviado da ficha)",
+    variaveis: ["nome", "documento", "link"],
+    padrao: `Olá, {nome}! Segue o {documento} da clínica para você ler e aceitar pelo celular: {link}\nQualquer dúvida, é só responder esta mensagem.\n${ASSINATURA}`,
   },
   lembrete_experimental: {
     rotulo: "Lembrete da aula experimental (véspera, 18h)",
@@ -543,6 +560,27 @@ export async function enviarExercicios(db: Db, api: Enviar | null, prescricaoId:
   );
 }
 
+/** Documento para aceite (contrato ou termo): gera o link (substitui o pendente) e envia. */
+export async function enviarDocumento(db: Db, api: Enviar | null, p: { clienteId: string; tipo: unknown; base: string; enviadoPor: string }): Promise<Resultado> {
+  const [c] = await db.select({ nome: clientes.nome, aceita: clientes.aceitaWhatsapp }).from(clientes).where(eq(clientes.id, p.clienteId));
+  if (!c) throw new Error("Cliente não encontrado");
+  if (!c.aceita) throw new Error("Cliente não quer receber WhatsApp");
+  const { token } = await criarAceite(db, { clienteId: p.clienteId, tipo: p.tipo, criadoPor: p.enviadoPor });
+  const ms = await modelos(db);
+  return exigirEnvio(
+    await enviarMensagem(db, api, {
+      clienteId: p.clienteId,
+      tipo: "documento",
+      enviadoPor: p.enviadoPor,
+      texto: renderizar(ms.documento, {
+        nome: primeiroNome(c.nome),
+        documento: ROTULO_DOCUMENTO[p.tipo as TipoDocumento].toLowerCase(),
+        link: `${p.base.replace(/\/+$/, "")}/a/${token}`,
+      }),
+    }),
+  );
+}
+
 /** Aviso de vaga à pessoa da fila (uma vez por entrada na fila). */
 export async function avisarVaga(db: Db, api: Enviar | null, listaEsperaId: string, ms?: Record<TipoMensagem, string>, enviadoPor?: string) {
   const [f] = await db
@@ -592,6 +630,80 @@ export async function enviarAvisosCobranca(db: Db, api: Enviar | null, hoje = ho
         }),
       );
     }
+  }
+  return cont;
+}
+
+/**
+ * Cron das 9h: avisa o cliente quando o pacote de fisio chega à última sessão ou vence em até 7 dias, e quando o
+ * plano de Pilates com data de término termina em até 7 dias. Cada aviso sai uma vez (chave por pacote/plano).
+ */
+export async function enviarAvisosPlano(db: Db, api: Enviar | null, hoje = hojeISO()): Promise<Contagem> {
+  const ms = await modelos(db);
+  const cont = zerada();
+  const limite = somarDias(hoje, 7);
+  const usadas = sql<number>`(SELECT count(*)::int FROM ${atendimentos} WHERE ${atendimentos.pacoteId} = ${pacotes.id})`;
+  const ps = await db
+    .select({ id: pacotes.id, clienteId: pacotes.clienteId, nome: clientes.nome, sessoes: pacotes.sessoes, usadas, validoAte: pacotes.validoAte })
+    .from(pacotes)
+    .innerJoin(clientes, eq(clientes.id, pacotes.clienteId))
+    .where(and(eq(clientes.ativo, true), sql`${pacotes.inicio} <= ${hoje}`, sql`(${pacotes.validoAte} IS NULL OR ${pacotes.validoAte} >= ${hoje})`, sql`${pacotes.sessoes} - ${usadas} >= 1`));
+  const avisos: { clienteId: string; nome: string; chave: string; detalhe: string }[] = [];
+  for (const p of ps) {
+    const saldo = p.sessoes - p.usadas;
+    if (saldo === 1) {
+      avisos.push({ clienteId: p.clienteId, nome: p.nome, chave: `pacote_ultima:${p.id}`, detalhe: "seu pacote de fisioterapia está na última sessão" });
+    } else if (p.validoAte && p.validoAte <= limite) {
+      avisos.push({
+        clienteId: p.clienteId,
+        nome: p.nome,
+        chave: `pacote_validade:${p.id}`,
+        detalhe: `as ${saldo} sessões que restam no seu pacote de fisioterapia valem até ${dataBR(p.validoAte)}`,
+      });
+    }
+  }
+  // Plano com número de meses: avisa quando a última mensalidade é gerada. Plano com data de término: 7 dias antes.
+  const geradas = sql<number>`(SELECT count(*)::int FROM ${cobrancas} WHERE ${cobrancas.planoClienteId} = ${planosCliente.id} AND ${cobrancas.canceladaEm} IS NULL)`;
+  const ultimoVenc = sql<string | null>`(SELECT max(${cobrancas.vencimento})::text FROM ${cobrancas} WHERE ${cobrancas.planoClienteId} = ${planosCliente.id} AND ${cobrancas.canceladaEm} IS NULL)`;
+  const pcs = await db
+    .select({
+      id: planosCliente.id,
+      clienteId: planosCliente.clienteId,
+      nome: clientes.nome,
+      plano: planos.nome,
+      fim: planosCliente.fim,
+      max: planosCliente.maxCobrancas,
+      geradas,
+      ultimoVenc,
+    })
+    .from(planosCliente)
+    .innerJoin(planos, eq(planos.id, planosCliente.planoId))
+    .innerJoin(clientes, eq(clientes.id, planosCliente.clienteId))
+    .where(
+      and(
+        eq(clientes.ativo, true),
+        eq(planosCliente.status, "ativo"),
+        sql`(${planosCliente.fim} BETWEEN ${hoje} AND ${limite} OR (${planosCliente.maxCobrancas} IS NOT NULL AND ${geradas} >= ${planosCliente.maxCobrancas}))`,
+      ),
+    );
+  for (const pc of pcs) {
+    const detalhe =
+      pc.max !== null && pc.geradas >= pc.max && pc.ultimoVenc
+        ? `a última mensalidade do seu plano ${pc.plano} vence em ${dataBR(pc.ultimoVenc)}`
+        : `seu plano ${pc.plano} termina em ${dataBR(pc.fim!)}`;
+    if (pc.max !== null && pc.geradas >= pc.max && pc.ultimoVenc && pc.ultimoVenc < hoje) continue; // já passou: não avisa tarde
+    avisos.push({ clienteId: pc.clienteId, nome: pc.nome, chave: `plano_fim:${pc.id}`, detalhe });
+  }
+  for (const a of avisos) {
+    somar(
+      cont,
+      await enviarMensagem(db, api, {
+        clienteId: a.clienteId,
+        tipo: "plano_acabando",
+        chave: a.chave,
+        texto: renderizar(ms.plano_acabando, { nome: primeiroNome(a.nome), detalhe: a.detalhe }),
+      }),
+    );
   }
   return cont;
 }

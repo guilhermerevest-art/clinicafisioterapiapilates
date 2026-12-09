@@ -208,6 +208,8 @@ export const atendimentos = pgTable(
     status: text("status").notNull().default("agendado"),
     pacoteId: uuid("pacote_id").references(() => pacotes.id),
     observacao: text("observacao"),
+    // Sessões marcadas juntas ("toda segunda e quarta, 10 sessões") têm o mesmo serie_id.
+    serieId: uuid("serie_id"),
     criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -217,6 +219,7 @@ export const atendimentos = pgTable(
     check("atendimentos_pacote_check", sql`${t.pacoteId} IS NULL OR ${t.status} IN ('realizado','faltou')`),
     index("atendimentos_profissional_data_idx").on(t.profissionalId, t.data),
     index("atendimentos_pacote_idx").on(t.pacoteId),
+    index("atendimentos_serie_idx").on(t.serieId),
   ],
 );
 
@@ -880,6 +883,61 @@ export const feitosExercicio = pgTable(
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique("feitos_exercicio_dia_unique").on(t.prescricaoId, t.data)],
+);
+
+// ---------- Nota fiscal de serviço pelo Asaas ----------
+
+// Uma nota por pagamento. A emissão é assíncrona no Asaas: agendada -> autorizada (ou erro), avisada pelo webhook.
+export const notasFiscais = pgTable(
+  "notas_fiscais",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    pagamentoId: uuid("pagamento_id").notNull().references(() => pagamentos.id).unique(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    valorCentavos: integer("valor_centavos").notNull(),
+    status: text("status").notNull().default("pendente"),
+    asaasNotaId: text("asaas_nota_id").unique(),
+    numero: text("numero"),
+    pdfUrl: text("pdf_url"),
+    xmlUrl: text("xml_url"),
+    erro: text("erro"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    atualizadoEm: timestamp("atualizado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("notas_fiscais_status_check", sql`${t.status} IN ('pendente','agendada','autorizada','erro','cancelando','cancelada')`),
+    index("notas_fiscais_status_idx").on(t.status),
+  ],
+);
+
+// ---------- Aceite eletrônico de documentos ----------
+
+// Contrato ou termo enviado por link. O texto exato fica gravado (com o hash) no momento do envio;
+// o aceite guarda quando, de onde (IP e navegador) e o nome digitado. Nada é editado depois do aceite.
+export const aceitesDocumento = pgTable(
+  "aceites_documento",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    tipo: text("tipo").notNull(),
+    titulo: text("titulo").notNull(),
+    texto: text("texto").notNull(),
+    hash: text("hash").notNull(),
+    tokenHash: text("token_hash").unique(),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+    criadoPor: uuid("criado_por").references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    aceitoEm: timestamp("aceito_em", { withTimezone: true }),
+    aceitoNome: text("aceito_nome"),
+    aceitoIp: text("aceito_ip"),
+    aceitoNavegador: text("aceito_navegador"),
+    substituidoEm: timestamp("substituido_em", { withTimezone: true }),
+  },
+  (t) => [
+    check("aceites_documento_tipo_check", sql`${t.tipo} IN ('contrato','termo')`),
+    check("aceites_documento_aceite_check", sql`(${t.aceitoEm} IS NULL) = (${t.aceitoNome} IS NULL)`),
+    index("aceites_documento_cliente_idx").on(t.clienteId, t.criadoEm),
+  ],
 );
 
 // Google Agenda (etapa 14). Uma conta Google por usuária; o refresh token fica cifrado (AES-GCM, chave derivada do AUTH_SECRET).

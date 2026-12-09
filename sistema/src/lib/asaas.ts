@@ -6,6 +6,7 @@ import { clientes, cobrancas, eventosAsaas, pagamentos, planos, planosCliente } 
 import { buscarCobranca, cancelarCobranca, estornarPagamento, registrarPagamento, type FormaRecebimento } from "./cobrancas";
 import { hojeISO } from "./datas";
 import { logarErro } from "./erros-db";
+import { atualizarNotaPeloEvento, notaAsaas } from "./notas-fiscais";
 import { rotuloMes, vencimentoNaCompetencia } from "./planos";
 import type { Tx } from "./travas";
 
@@ -171,7 +172,7 @@ const pagamentoAsaas = z.object({
 });
 type PagamentoAsaas = z.infer<typeof pagamentoAsaas>;
 
-const eventoSchema = z.object({ id: z.string().min(1), event: z.string(), payment: pagamentoAsaas.optional() });
+const eventoSchema = z.object({ id: z.string().min(1), event: z.string(), payment: pagamentoAsaas.optional(), invoice: z.unknown().optional() });
 
 const FORMA_DO_ASAAS: Record<string, FormaRecebimento> = {
   PIX: "pix",
@@ -238,10 +239,14 @@ export type ResultadoWebhook = "ok" | "repetido" | "ignorado";
 export async function processarWebhookAsaas(db: Db, corpo: unknown, hoje = hojeISO()): Promise<ResultadoWebhook> {
   const ev = eventoSchema.safeParse(corpo);
   if (!ev.success) return "ignorado";
-  const { id, event, payment } = ev.data;
+  const { id, event, payment, invoice } = ev.data;
   return db.transaction(async (tx) => {
     const novo = await tx.insert(eventosAsaas).values({ id, evento: event }).onConflictDoNothing().returning({ id: eventosAsaas.id });
     if (novo.length === 0) return "repetido";
+    if (event.startsWith("INVOICE_")) {
+      const inv = notaAsaas.safeParse(invoice);
+      return inv.success && (await atualizarNotaPeloEvento(tx, event, inv.data)) ? "ok" : "ignorado";
+    }
     if (!payment || !event.startsWith("PAYMENT_")) return "ignorado";
     const cobrancaId = await cobrancaDoPagamento(tx, payment);
     if (!cobrancaId) return "ignorado";
