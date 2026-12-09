@@ -156,9 +156,13 @@ async function Grade({ searchParams }: { searchParams: Promise<Busca> }) {
 
 async function LinksAdmin() {
   const eu = await exigirPermissao("turmas:ver");
-  if (!pode(eu.papeis, "turmas:gerenciar")) return null;
+  const checkins = pode(eu.papeis, "checkin:fazer") && (
+    <Link href="/checkins" className={botaoSec}>Check-ins de hoje</Link>
+  );
+  if (!pode(eu.papeis, "turmas:gerenciar")) return checkins ? <div className="flex flex-wrap gap-2">{checkins}</div> : null;
   return (
     <div className="flex flex-wrap gap-2">
+      {checkins}
       <Link href="/turmas/lista" className={botaoSec}>Gerenciar turmas</Link>
       <Link href="/turmas/reposicoes" className={botaoSec}>Reposições</Link>
       <Link href="/turmas/feriados" className={botaoSec}>Feriados</Link>

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
@@ -11,6 +12,7 @@ import {
   FOTO_MAX_BYTES,
   removerFoto,
 } from "@/lib/clientes";
+import { revogarBiometria, salvarBiometria } from "@/lib/checkin";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 
@@ -30,6 +32,7 @@ const ler = (f: FormData) => ({
   observacoes: txt(f, "observacoes"),
   anamnesePilates: txt(f, "anamnesePilates"),
   aceitaWhatsapp: f.get("aceitaWhatsapp") === "on",
+  gympassId: txt(f, "gympassId"),
   consentimento: f.get("consentimento") === "on",
 });
 
@@ -37,6 +40,8 @@ const ler = (f: FormData) => ({
 const CONHECIDAS = new Set([
   "CPF já cadastrado",
   "CPF inválido",
+  "Gympass ID já cadastrado",
+  "Gympass ID inválido",
   "Cliente não encontrado",
   "É preciso o consentimento do cliente",
   "Telefone inválido",
@@ -99,4 +104,23 @@ export async function ativoAction(id: string, ativo: boolean): Promise<Estado> {
     return { erro: msg(e) };
   }
   redirect("/clientes");
+}
+
+// Cadastro do rosto: o descritor é calculado no navegador; aqui só chegam os 128 números.
+export async function salvarBiometriaAction(id: string, descritor: number[]): Promise<{ erro?: string }> {
+  await exigirPermissao("clientes:editar");
+  try {
+    await salvarBiometria(db, id, descritor);
+  } catch (e) {
+    if (e instanceof Error && e.message === "Descritor do rosto inválido") return { erro: "Não foi possível ler o rosto. Tente outra foto." };
+    return { erro: msg(e) };
+  }
+  revalidatePath(`/clientes/${id}`);
+  return {};
+}
+
+export async function revogarBiometriaAction(id: string): Promise<void> {
+  await exigirPermissao("clientes:editar");
+  await revogarBiometria(db, id);
+  revalidatePath(`/clientes/${id}`);
 }

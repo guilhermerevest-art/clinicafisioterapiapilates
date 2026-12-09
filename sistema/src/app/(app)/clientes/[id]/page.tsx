@@ -14,6 +14,7 @@ import { criarPacoteAction } from "../../agenda/actions";
 import { ativoAction, editarAction } from "../actions";
 import { Avatar, urlDaFoto } from "../avatar";
 import { BotaoAtivo, FormCliente } from "../formulario";
+import { Biometria } from "./biometria";
 import { FormPacote } from "./pacotes";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,6 +87,14 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <Dado rotulo="Anamnese de Pilates" valor={c.anamnesePilates} />
           <Dado rotulo="Situação" valor={c.ativo ? "Ativo" : "Inativo"} />
         </dl>
+      )}
+      {pode(eu.papeis, "clientes:editar") && (
+        <Biometria
+          clienteId={c.id}
+          cadastrada={c.temBiometria}
+          em={c.biometriaConsentimentoEm ? c.biometriaConsentimentoEm.toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" }) : null}
+          fotoUrl={c.temFoto && c.fotoEm ? urlDaFoto(c.id, c.fotoEm) : null}
+        />
       )}
       {verPacotes && (
         <section className="cartao mt-6 p-4 sm:p-6">

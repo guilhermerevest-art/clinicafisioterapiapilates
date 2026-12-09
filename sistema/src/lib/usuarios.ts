@@ -54,7 +54,7 @@ export const usuarioSchema = z.object({
     .optional(),
   crefito: z.string().trim().optional(),
   papeis: z
-    .array(z.enum(["admin", "fisioterapeuta", "professora"]))
+    .array(z.enum(["admin", "fisioterapeuta", "professora", "recepcao"]))
     .min(1, "Escolha ao menos um papel")
     .transform((p) => [...new Set(p)]),
 }).refine((d) => !d.papeis.includes("fisioterapeuta") || !!d.crefito, {
