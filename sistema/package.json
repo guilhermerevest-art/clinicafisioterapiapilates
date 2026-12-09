@@ -12,7 +12,9 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "seed:admin": "tsx --env-file=.env src/scripts/seed-admin.ts"
+    "seed:admin": "tsx --env-file=.env src/scripts/seed-admin.ts",
+    "ficticios:criar": "tsx --env-file-if-exists=.env src/scripts/ficticios.ts criar",
+    "ficticios:apagar": "tsx --env-file-if-exists=.env src/scripts/ficticios.ts apagar"
   },
   "dependencies": {
     "@vladmandic/face-api": "^1.7.15",
