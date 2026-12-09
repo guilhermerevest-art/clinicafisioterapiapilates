@@ -5,20 +5,20 @@ import type { Estado } from "../actions";
 
 type Acao = (e: Estado, f: FormData) => Promise<Estado>;
 
-const campo = "min-h-11 w-full rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado";
-const botao = "min-h-11 rounded bg-dourado px-4 py-2 font-medium text-white hover:bg-dourado-claro disabled:opacity-60";
-const rotuloCheck = "flex min-h-11 items-center gap-2 text-sm";
+const campo = "entrada";
+const botao = "btn-primario";
+const rotuloCheck = "flex min-h-11 items-center gap-2 text-sm font-medium text-tinta/80";
 
 function Aviso({ estado }: { estado: Estado }) {
   if (estado.erro)
     return (
-      <p role="alert" className="rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+      <p role="alert" className="aviso-erro">
         {estado.erro}
       </p>
     );
   if (estado.ok)
     return (
-      <p role="status" className="rounded border border-green-300 bg-green-50 px-3 py-2 text-sm text-green-800">
+      <p role="status" className="aviso-ok">
         Salvo.
       </p>
     );
@@ -40,13 +40,13 @@ export function FormExpediente({
   const t = (k: string, d: string) => (v ? (v[k]?.[0] ?? "") : d);
   const marcado = (n: number) => (v ? (v.dias ?? []).includes(String(n)) : atual.dias.includes(n));
   return (
-    <form key={estado.k ?? 0} action={formAction} className="mt-4 flex max-w-md flex-col gap-3">
+    <form key={estado.k ?? 0} action={formAction} className="formulario mt-4">
       <Aviso estado={estado} />
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Abre
         <input name="abre" type="time" required defaultValue={t("abre", atual.abre)} className={campo} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">
+      <label className="campo">
         Fecha
         <input name="fecha" type="time" required defaultValue={t("fecha", atual.fecha)} className={campo} />
       </label>
@@ -54,7 +54,7 @@ export function FormExpediente({
         <legend className="mb-1 text-sm">Dias de atendimento</legend>
         {dias.map(([n, rotulo]) => (
           <label key={n} className={rotuloCheck}>
-            <input name="dias" type="checkbox" value={n} defaultChecked={marcado(n)} className="size-5" />
+            <input name="dias" type="checkbox" value={n} defaultChecked={marcado(n)} className="caixa" />
             {rotulo}
           </label>
         ))}
@@ -68,10 +68,10 @@ export function FormFalta({ action, desconta }: { action: Acao; desconta: boolea
   const [estado, formAction, pendente] = useActionState(action, {});
   const v = estado.valores;
   return (
-    <form key={estado.k ?? 0} action={formAction} className="mt-4 flex max-w-md flex-col gap-3">
+    <form key={estado.k ?? 0} action={formAction} className="formulario mt-4">
       <Aviso estado={estado} />
       <label className={rotuloCheck}>
-        <input name="desconta" type="checkbox" defaultChecked={v ? "desconta" in v : desconta} className="size-5" />
+        <input name="desconta" type="checkbox" defaultChecked={v ? "desconta" in v : desconta} className="caixa" />
         Falta sem aviso desconta do pacote
       </label>
       <button type="submit" disabled={pendente} className={botao}>Salvar</button>

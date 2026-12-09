@@ -8,16 +8,19 @@ async function Lista() {
   await exigirPermissao("usuarios:gerenciar");
   const lista = await listarUsuarios(db);
   return (
-    <ul className="mt-6 divide-y divide-tinta/10 rounded border border-tinta/10 bg-white">
+    <ul className="lista mt-6">
       {lista.map((u) => (
         <li key={u.id}>
-          <Link href={`/usuarios/${u.id}`} className="flex flex-col px-4 py-3 hover:bg-fundo">
+          <Link href={`/usuarios/${u.id}`} className="item-lista flex-col items-start gap-1">
             <span className="font-medium">
               {u.nome}
-              {!u.ativo && <span className="ml-2 text-xs text-tinta/60">(inativo)</span>}
+              {!u.ativo && <span className="selo selo-neutro ml-2">(inativo)</span>}
             </span>
-            <span className="text-sm text-tinta/70">
-              {u.email} · {u.papeis.join(", ")}
+            <span className="texto-suave">
+              {u.email} ·{" "}
+              {u.papeis.map((p) => (
+                <span key={p} className="selo selo-ouro mr-1">{p}</span>
+              ))}
             </span>
           </Link>
         </li>
@@ -29,9 +32,9 @@ async function Lista() {
 export default function Usuarios() {
   return (
     <>
-      <div className="flex items-center justify-between">
-        <h1 className="font-marca text-3xl">Usuários</h1>
-        <Link href="/usuarios/novo" className="rounded bg-dourado px-4 py-2 text-sm font-medium text-white hover:bg-dourado-claro">
+      <div className="cabecalho">
+        <h1 className="titulo">Usuários</h1>
+        <Link href="/usuarios/novo" className="btn-primario">
           Novo usuário
         </Link>
       </div>

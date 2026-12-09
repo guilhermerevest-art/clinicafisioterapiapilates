@@ -12,7 +12,7 @@ type Busca = { profissionalId?: unknown; duracao?: unknown; de?: unknown; ate?: 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const ERROS = new Set(["Duração inválida", "Período inválido"]);
 
-const campo = "min-h-11 w-full rounded border border-tinta/20 bg-white px-3 py-2 outline-none focus:border-dourado";
+const campo = "entrada";
 
 async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
   const eu = await exigirPermissao("agenda:ver");
@@ -42,16 +42,16 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
 
   return (
     <>
-      <Link href="/agenda" className="inline-flex min-h-11 items-center text-sm underline">
+      <Link href="/agenda" className="link text-sm">
         ‹ Agenda
       </Link>
-      <h1 className="font-marca text-3xl">Horários vagos</h1>
+      <h1 className="titulo">Horários vagos</h1>
       {todas && fisios.length === 0 ? (
-        <p className="mt-4 text-sm">Nenhuma fisioterapeuta ativa.</p>
+        <p className="vazio mt-4 max-w-md">Nenhuma fisioterapeuta ativa.</p>
       ) : (
-        <form method="get" className="mt-4 flex max-w-md flex-col gap-3">
+        <form method="get" className="formulario mt-4">
           {todas && (
-            <label className="flex flex-col gap-1 text-sm">
+            <label className="campo">
               Profissional
               <select name="profissionalId" defaultValue={profissionalId} className={campo}>
                 {fisios.map((f) => (
@@ -60,7 +60,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
               </select>
             </label>
           )}
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="campo">
             Duração
             <select name="duracao" defaultValue={String(duracao)} className={campo}>
               {DURACOES.map((d) => (
@@ -68,28 +68,28 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="campo">
             De
             <input name="de" type="date" required defaultValue={de} className={campo} />
           </label>
-          <label className="flex flex-col gap-1 text-sm">
+          <label className="campo">
             Até
             <input name="ate" type="date" required defaultValue={ate} className={campo} />
           </label>
-          <button type="submit" className="min-h-11 rounded bg-dourado px-4 py-2 font-medium text-white hover:bg-dourado-claro">
+          <button type="submit" className="btn-primario">
             Buscar
           </button>
         </form>
       )}
       {erro && (
-        <p role="alert" className="mt-4 max-w-md rounded border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
+        <p role="alert" className="aviso-erro mt-4 max-w-md">
           {erro}
         </p>
       )}
-      {profissionalId && !erro && vagas.length === 0 && <p className="mt-6 text-sm">Nenhum horário livre no período</p>}
+      {profissionalId && !erro && vagas.length === 0 && <p className="vazio mt-6 max-w-md">Nenhum horário livre no período</p>}
       {[...dias].map(([data, lista]) => (
         <section key={data} className="mt-6">
-          <h2 className="font-marca text-xl">{dataPorExtenso(data)}</h2>
+          <h3 className="font-marca text-xl leading-tight text-tinta">{dataPorExtenso(data)}</h3>
           <ul className="mt-2 flex flex-wrap gap-2">
             {lista.map((v) => {
               const q = new URLSearchParams({ profissionalId, data, inicio: v.inicio, duracao: String(duracao) });
@@ -97,7 +97,7 @@ async function Conteudo({ searchParams }: { searchParams: Promise<Busca> }) {
                 <li key={v.inicio}>
                   <Link
                     href={`/agenda/novo?${q}`}
-                    className="inline-flex min-h-11 min-w-16 items-center justify-center rounded border border-tinta/30 px-3 text-sm hover:bg-tinta/5"
+                    className="btn-secundario min-w-16 px-3"
                   >
                     {v.inicio}
                   </Link>

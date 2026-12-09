@@ -11,7 +11,7 @@ async function Form() {
 export default function NovoUsuario() {
   return (
     <>
-      <h1 className="font-marca text-3xl">Novo usuário</h1>
+      <h1 className="titulo">Novo usuário</h1>
       <Suspense>
         <Form />
       </Suspense>
