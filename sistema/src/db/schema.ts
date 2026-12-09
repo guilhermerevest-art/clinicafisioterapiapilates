@@ -719,3 +719,19 @@ export const frasesProntas = pgTable(
   },
   (t) => [index("frases_prontas_usuario_idx").on(t.usuarioId)],
 );
+
+// ---------- Relatórios (etapa 10) ----------
+
+// Quem baixou qual relatório (CSV com dados de clientes sai do sistema: fica registrado, LGPD).
+export const exportacoes = pgTable(
+  "exportacoes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    tipo: text("tipo").notNull(),
+    de: date("de").notNull(),
+    ate: date("ate").notNull(),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("exportacoes_em_idx").on(t.em)],
+);
