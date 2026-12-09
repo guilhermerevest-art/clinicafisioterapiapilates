@@ -38,6 +38,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       <Link href={`/clientes/${id}/horarios`} className="mt-4 inline-flex min-h-11 items-center text-sm underline">
         Cartão de horários
       </Link>
+      {pode(eu.papeis, "agenda:ver") && (
+        <Link href={`/agenda/novo?clienteId=${id}`} className="inline-flex min-h-11 items-center text-sm underline">
+          Agendar atendimento
+        </Link>
+      )}
       {pode(eu.papeis, "clientes:editar") ? (
         <>
           <FormCliente

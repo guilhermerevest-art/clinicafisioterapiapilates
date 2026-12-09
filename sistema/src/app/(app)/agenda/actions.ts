@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
-import { buscarAtendimento, mudarStatusAtendimento, podeAcessarAtendimento, reagendarAtendimento } from "@/lib/atendimentos";
+import { pode } from "@/lib/permissoes";
+import { buscarAtendimento, criarAtendimento, mudarStatusAtendimento, podeAcessarAtendimento, reagendarAtendimento } from "@/lib/atendimentos";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 import { CONHECIDAS, GENERICA } from "./erros";
@@ -43,6 +44,29 @@ export async function mudarStatusAction(id: string, status: string): Promise<voi
   }
   atualizar(id);
   if (erro) redirect(`/agenda/${id}?erro=${encodeURIComponent(erro)}`);
+  redirect(`/agenda/${id}`);
+}
+
+export async function criarAtendimentoAction(_: Estado, f: FormData): Promise<Estado> {
+  const eu = await exigirPermissao("agenda:ver");
+  // Sem agenda:todas o profissionalId enviado é ignorado: ninguém agenda na agenda de outra.
+  const profissionalId = pode(eu.papeis, "agenda:todas") ? txt(f, "profissionalId") : eu.id;
+  let id: string;
+  try {
+    const a = await criarAtendimento(db, {
+      clienteId: txt(f, "clienteId"),
+      profissionalId,
+      data: txt(f, "data"),
+      inicio: txt(f, "inicio"),
+      duracaoMin: txt(f, "duracaoMin"),
+      tipo: txt(f, "tipo"),
+      observacao: txt(f, "observacao"),
+    });
+    id = a.id;
+  } catch (e) {
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
+  }
+  revalidatePath("/agenda");
   redirect(`/agenda/${id}`);
 }
 
