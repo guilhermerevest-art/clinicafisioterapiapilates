@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { ROTULO_STATUS, type StatusAtendimento } from "@/lib/atendimentos";
 import { listarCobrancas } from "@/lib/cobrancas";
 import { dataBR, dataPorExtenso, hojeISO } from "@/lib/datas";
+import { reavaliacoesPendentes } from "@/lib/evolucao";
 import { alunosSumidos, chamadasPendentes, configFaltas, escopoDe, faltasRecentes } from "@/lib/faltas";
 import { reais } from "@/lib/dinheiro";
 import { aniversariantesDaSemana, atendimentosDoDia, aulasDoDia, pacotesAcabando, reposicoesVencendo } from "@/lib/painel";
@@ -41,7 +42,7 @@ async function Painel() {
   const escopo = escopoDe(eu);
   const veFaltas = Boolean(escopo.pilates || escopo.fisio);
   const cfg = await configFaltas(db);
-  const [aulas, ats, aniversarios, vencidas, pacotes, reposicoes, remarcar, faltas, sumidosTodos, pendencias] = await Promise.all([
+  const [aulas, ats, aniversarios, vencidas, pacotes, reposicoes, remarcar, faltas, sumidosTodos, pendencias, reavaliacoes] = await Promise.all([
     p("turmas:ver") ? aulasDoDia(db, hoje, p("turmas:gerenciar") ? undefined : eu.id) : nada,
     p("agenda:ver") ? atendimentosDoDia(db, hoje, p("agenda:todas") ? undefined : eu.id) : nada,
     aniversariantesDaSemana(db, hoje, p("clientes:editar") ? undefined : eu.id),
@@ -52,6 +53,7 @@ async function Painel() {
     veFaltas ? faltasRecentes(db, escopo, hoje, cfg) : nada,
     veFaltas ? alunosSumidos(db, escopo, hoje, cfg) : nada,
     veFaltas ? chamadasPendentes(db, escopo, hoje) : nada,
+    reavaliacoesPendentes(db, eu, hoje),
   ]);
   const sumidos = sumidosTodos?.filter((s) => !faltas?.some((f) => f.clienteId === s.clienteId)) ?? null;
   const totalVencido = vencidas?.reduce((s, c) => s + c.saldoCentavos, 0) ?? 0;
@@ -128,6 +130,24 @@ async function Painel() {
                 </ul>
               </>
             )}
+          </Bloco>
+        )}
+
+        {reavaliacoes.length > 0 && (
+          <Bloco titulo="Reavaliações">
+            <ul className="flex flex-col">
+              {reavaliacoes.slice(0, 8).map((r) => (
+                <li key={r.clienteId}>
+                  <Link prefetch={false} href={`/clientes/${r.clienteId}/evolucao`} className="flex min-h-11 items-center justify-between gap-3 border-b border-tinta/5 py-1">
+                    <span className="min-w-0 break-words">{r.nome}</span>
+                    <span className={`selo shrink-0 ${r.proxima <= hoje ? "selo-alerta" : "selo-neutro"}`}>
+                      {r.proxima <= hoje ? `Vencida ${dataBR(r.proxima).slice(0, 5)}` : `Até ${dataBR(r.proxima).slice(0, 5)}`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            {reavaliacoes.length > 8 && <p className="texto-suave mt-2">E mais {reavaliacoes.length - 8}.</p>}
           </Bloco>
         )}
 

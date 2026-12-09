@@ -6,9 +6,10 @@ import { db } from "@/db";
 import { buscarAtendimento } from "@/lib/atendimentos";
 import { dataPorExtenso } from "@/lib/datas";
 import { pode } from "@/lib/permissoes";
+import { listarFrases } from "@/lib/evolucao";
 import { CAMPOS_AVALIACAO, podeVerProntuario, registroDoAtendimento } from "@/lib/prontuario";
-import { registrarAction } from "../../../../../prontuario/actions";
-import { FormRegistro } from "../../../../../prontuario/formularios";
+import { adicionarFraseAction, registrarAction, removerFraseAction } from "../../../../../prontuario/actions";
+import { FormRegistro, GerenciarFrases } from "../../../../../prontuario/formularios";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,6 +23,8 @@ async function Conteudo({ params }: { params: Promise<{ id: string; atendimentoI
   if (a.profissionalId !== eu.id && !pode(eu.papeis, "prontuario:todos")) notFound();
   if (await registroDoAtendimento(db, atendimentoId)) redirect(`/clientes/${id}/prontuario`);
   const tipo = a.tipo === "consulta" ? "avaliacao" : "evolucao";
+  const caminho = `/clientes/${id}/prontuario/registrar/${atendimentoId}`;
+  const frases = tipo === "evolucao" ? await listarFrases(db, eu.id) : [];
 
   return (
     <>
@@ -50,7 +53,14 @@ async function Conteudo({ params }: { params: Promise<{ id: string; atendimentoI
           <p className="texto-suave mb-4">
             Assina: {eu.nome} · CREFITO {eu.crefito}
           </p>
-          <FormRegistro action={registrarAction.bind(null, id, atendimentoId)} tipo={tipo} campos={CAMPOS_AVALIACAO} />
+          <FormRegistro action={registrarAction.bind(null, id, atendimentoId)} tipo={tipo} campos={CAMPOS_AVALIACAO} frases={frases} />
+          {tipo === "evolucao" && (
+            <GerenciarFrases
+              frases={frases}
+              adicionar={adicionarFraseAction.bind(null, caminho)}
+              remover={Object.fromEntries(frases.map((fr) => [fr.id, removerFraseAction.bind(null, caminho, fr.id)]))}
+            />
+          )}
         </>
       )}
     </>
