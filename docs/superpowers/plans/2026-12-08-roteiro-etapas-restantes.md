@@ -62,6 +62,18 @@ Vem antes do prontuário porque o prontuário guarda dado sensível de saúde.
 - Permissões novas para a agenda (fisioterapeuta e admin).
 - A cobrança do pacote entra no Financeiro (5a), ligada ao pacote criado aqui.
 
+### 3.5. Redesenho do sistema (pedido do usuário, 2026-12-08)
+
+- Novo design de todas as telas do sistema, com aparência profissional e
+  totalmente responsivo no celular (375 px sem rolagem lateral, toque `min-h-11`).
+- **A logo não muda** (monograma, nome, linha, "Fisioterapia & Pilates", CREFITO).
+- Feito com a skill `ui-ux-pro-max` (apoio: `frontend-design`), dentro da identidade
+  do DESIGN.md: padrão único de cabeçalho, menu, cartões, botões, formulários, listas
+  que viram cartões no celular, estados vazios e de erro.
+- Só visual: nenhuma regra, consulta ou migration muda. Conferência por capturas
+  em 375 px e desktop (logado só em banco de teste, nunca no de produção).
+- Depois do merge da etapa 3, para as telas da agenda já entrarem no padrão.
+
 ### 4. Prontuário e log de acesso (desenho 7.6)
 
 - Avaliação ligada à consulta; evolução por sessão com nome e CREFITO da profissional.
