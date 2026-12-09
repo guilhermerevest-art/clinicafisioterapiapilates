@@ -52,6 +52,7 @@ const CONHECIDAS = new Set([
   "Foto inválida",
   "Foto muito grande",
   "Interessado não encontrado",
+  "Cliente anonimizado: cadastro travado",
 ]);
 
 // Arquivo vazio = sem mudança. Tamanho checado antes de ler os bytes.

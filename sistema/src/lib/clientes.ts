@@ -1,7 +1,7 @@
 import { and, asc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { aulas, clientes, matriculas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
+import { aulas, clientes, consentimentos, matriculas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { cpfValido, normalizarTelefone, semAcento } from "./texto";
 import { violacaoUnica } from "./erros-db";
 import { dataReal, hojeISO } from "./datas";
@@ -98,6 +98,10 @@ export async function criarCliente(db: Db, dados: unknown): Promise<Cliente> {
       .insert(clientes)
       .values({ ...d, consentimentoEm: new Date(), consentimentoVersao: TERMO_VERSAO })
       .returning(colunas);
+    await db.insert(consentimentos).values([
+      { clienteId: c.id, tipo: "termo", acao: "aceite", versao: TERMO_VERSAO, em: c.consentimentoEm },
+      ...(c.aceitaWhatsapp ? [{ clienteId: c.id, tipo: "whatsapp", acao: "aceite", em: c.consentimentoEm }] : []),
+    ]);
     return c;
   } catch (e) {
     if (violacaoUnica(e)) throw new Error("CPF já cadastrado");
@@ -109,9 +113,14 @@ export async function editarCliente(db: Db, id: string, dados: unknown): Promise
   const d = validar(dados, false);
   if (await cpfEmUso(db, d.cpf, id)) throw new Error("CPF já cadastrado");
   if (await gympassEmUso(db, d.gympassId, id)) throw new Error("Gympass ID já cadastrado");
+  const [antes] = await db.select({ zap: clientes.aceitaWhatsapp, anon: clientes.anonimizadoEm }).from(clientes).where(eq(clientes.id, id));
+  if (!antes) throw new Error("Cliente não encontrado");
+  if (antes.anon) throw new Error("Cliente anonimizado: cadastro travado");
   try {
     const [c] = await db.update(clientes).set(d).where(eq(clientes.id, id)).returning(colunas);
     if (!c) throw new Error("Cliente não encontrado");
+    if (antes.zap !== c.aceitaWhatsapp)
+      await db.insert(consentimentos).values({ clienteId: id, tipo: "whatsapp", acao: c.aceitaWhatsapp ? "aceite" : "revogacao" });
     return c;
   } catch (e) {
     if (violacaoUnica(e)) throw new Error("CPF já cadastrado");
@@ -222,6 +231,9 @@ export async function buscarClientes(
 export async function definirClienteAtivo(db: Db, id: string, ativo: boolean): Promise<void> {
   // Quem sai da clínica perde o cadastro do rosto (LGPD: guardar biometria só enquanto há finalidade).
   const sair = ativo ? {} : { biometriaDescritor: null, biometriaConsentimentoEm: null };
-  const r = await db.update(clientes).set({ ativo, ...sair }).where(eq(clientes.id, id)).returning({ id: clientes.id });
-  if (r.length === 0) throw new Error("Cliente não encontrado");
+  const [antes] = await db.select({ bio: clientes.biometriaConsentimentoEm, anon: clientes.anonimizadoEm }).from(clientes).where(eq(clientes.id, id));
+  if (!antes) throw new Error("Cliente não encontrado");
+  if (ativo && antes.anon) throw new Error("Cliente anonimizado: cadastro travado");
+  await db.update(clientes).set({ ativo, ...sair }).where(eq(clientes.id, id));
+  if (!ativo && antes.bio) await db.insert(consentimentos).values({ clienteId: id, tipo: "biometria", acao: "revogacao" });
 }

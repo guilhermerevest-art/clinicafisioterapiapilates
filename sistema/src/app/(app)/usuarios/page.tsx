@@ -41,6 +41,9 @@ export default function Usuarios() {
           <Link href="/whatsapp" className="btn-secundario">
             WhatsApp
           </Link>
+          <Link href="/lgpd" className="btn-secundario">
+            LGPD
+          </Link>
         </div>
       </div>
       <Suspense>
