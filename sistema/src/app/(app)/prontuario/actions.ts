@@ -6,6 +6,7 @@ import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { buscarAtendimento } from "@/lib/atendimentos";
 import { logarErro } from "@/lib/erros-db";
+import { adicionarFrase, removerFrase } from "@/lib/evolucao";
 import { valoresDe } from "@/lib/form";
 import { adicionarAdendo, arquivarRegistro, CAMPOS_AVALIACAO, podeVerProntuario, registrarNoProntuario } from "@/lib/prontuario";
 import { CONHECIDAS, GENERICA } from "./erros";
@@ -62,4 +63,22 @@ export async function arquivarAction(clienteId: string, registroId: string, _: E
   }
   revalidatePath(`/clientes/${clienteId}/prontuario`);
   return { ok: true, k: Date.now() };
+}
+
+// Frases prontas: cada profissional mexe só nas próprias.
+export async function adicionarFraseAction(caminho: string, _: Estado, f: FormData): Promise<Estado> {
+  const eu = await exigirPermissao("prontuario:ver");
+  try {
+    await adicionarFrase(db, eu.id, txt(f, "frase"));
+  } catch (e) {
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
+  }
+  if (caminho.startsWith("/clientes/")) revalidatePath(caminho);
+  return { ok: true, k: Date.now() };
+}
+
+export async function removerFraseAction(caminho: string, id: string): Promise<void> {
+  const eu = await exigirPermissao("prontuario:ver");
+  await removerFrase(db, eu.id, id);
+  if (caminho.startsWith("/clientes/")) revalidatePath(caminho);
 }

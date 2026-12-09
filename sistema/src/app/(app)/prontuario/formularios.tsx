@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import type { Estado } from "./actions";
 
 type Acao = (e: Estado, f: FormData) => Promise<Estado>;
@@ -27,22 +27,47 @@ export function FormRegistro({
   action,
   tipo,
   campos,
+  frases = [],
 }: {
   action: Acao;
   tipo: "avaliacao" | "evolucao";
   campos: readonly (readonly [string, string])[];
+  frases?: { id: string; texto: string }[];
 }) {
   const [estado, formAction, pendente] = useActionState(action, {});
+  const area = useRef<HTMLTextAreaElement>(null);
+  const inserir = (frase: string) => {
+    const el = area.current;
+    if (!el) return;
+    const antes = el.value.trimEnd();
+    el.value = antes ? `${antes}\n${frase}` : frase;
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  };
   const v = estado.valores;
   const t = (k: string) => v?.[k]?.[0] ?? "";
   return (
     <form key={estado.k ?? 0} action={formAction} className="formulario max-w-2xl">
       <Aviso estado={estado} />
       {tipo === "evolucao" ? (
-        <label className="campo">
-          Evolução da sessão
-          <textarea name="texto" required rows={8} defaultValue={t("texto")} className="entrada" />
-        </label>
+        <>
+          {frases.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-medium text-tinta/80">Frases prontas (toque para inserir)</span>
+              <div className="flex flex-wrap gap-2">
+                {frases.map((fr) => (
+                  <button key={fr.id} type="button" onClick={() => inserir(fr.texto)} className="btn-secundario max-w-full text-left font-normal">
+                    <span className="line-clamp-2 break-words">{fr.texto}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <label className="campo">
+            Evolução da sessão
+            <textarea ref={area} name="texto" required rows={8} defaultValue={t("texto")} className="entrada" />
+          </label>
+        </>
       ) : (
         campos.map(([k, rotulo], i) => (
           <label key={k} className="campo">
@@ -94,6 +119,50 @@ export function FormArquivar({ action }: { action: Acao }) {
           Arquivar registro
         </button>
       </form>
+    </details>
+  );
+}
+
+/** Cadastro das frases prontas da própria profissional. */
+export function GerenciarFrases({
+  frases,
+  adicionar,
+  remover,
+}: {
+  frases: { id: string; texto: string }[];
+  adicionar: Acao;
+  remover: Record<string, () => Promise<void>>;
+}) {
+  const [estado, formAction, pendente] = useActionState(adicionar, {});
+  return (
+    <details className="mt-8 max-w-2xl">
+      <summary className="link cursor-pointer">Minhas frases prontas ({frases.length})</summary>
+      <div className="mt-3 flex flex-col gap-3">
+        {frases.length > 0 && (
+          <ul className="lista">
+            {frases.map((fr) => (
+              <li key={fr.id} className="flex items-center justify-between gap-3 px-4 py-2">
+                <span className="min-w-0 text-sm break-words">{fr.texto}</span>
+                <form action={remover[fr.id]}>
+                  <button type="submit" className="btn-secundario shrink-0">
+                    Remover
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form key={estado.k ?? 0} action={formAction} className="formulario">
+          <Aviso estado={estado} ok="Frase salva." />
+          <label className="campo">
+            Nova frase
+            <textarea name="frase" required rows={2} maxLength={500} defaultValue={estado.ok ? "" : (estado.valores?.frase?.[0] ?? "")} className="entrada" />
+          </label>
+          <button type="submit" disabled={pendente} className="btn-secundario">
+            Salvar frase
+          </button>
+        </form>
+      </div>
     </details>
   );
 }

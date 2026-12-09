@@ -17,4 +17,7 @@ export const CONHECIDAS = new Set([
   "Motivo muito longo",
   "Só a autora arquiva o registro",
   "Registro já arquivado",
+  "Escreva a frase",
+  "Frase muito longa",
+  "Limite de 50 frases",
 ]);

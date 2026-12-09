@@ -41,6 +41,8 @@ export const clientes = pgTable("clientes", {
   biometriaDescritor: real("biometria_descritor").array(),
   // ID da aluna no Wellhub (Gympass ID, aparece no app dela). TotalPass identifica pelo CPF.
   gympassId: text("gympass_id").unique(),
+  // Etapa 9: prazo de reavaliação só deste aluno, em meses; null = padrão da clínica.
+  reavaliacaoMeses: smallint("reavaliacao_meses"),
 });
 
 export const turmas = pgTable(
@@ -633,4 +635,87 @@ export const contatosFalta = pgTable(
     index("contatos_falta_cliente_idx").on(t.clienteId, t.em),
     check("contatos_falta_meio_check", sql`${t.meio} IN ('whatsapp','manual')`),
   ],
+);
+
+// ---------- Evolução do aluno (etapa 9) ----------
+
+// Catálogo editável pela admin. Teste desativado some das novas avaliações e continua nas antigas.
+export const testesCatalogo = pgTable(
+  "testes_catalogo",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nome: text("nome").notNull(),
+    unidade: text("unidade"),
+    tipo: text("tipo").notNull().default("numero"),
+    temLado: boolean("tem_lado").notNull().default(false),
+    ordem: integer("ordem").notNull().default(0),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("testes_catalogo_tipo_check", sql`${t.tipo} IN ('numero','texto')`)],
+);
+
+// Avaliação assinada (nome e CREFITO gravados). Não é editada: correção vira adendo.
+export const avaliacoesFuncionais = pgTable(
+  "avaliacoes_funcionais",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    data: date("data").notNull(),
+    nivel: text("nivel"),
+    objetivos: text("objetivos"),
+    observacoes: text("observacoes"),
+    proximaReavaliacao: date("proxima_reavaliacao").notNull(),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("avaliacoes_funcionais_cliente_idx").on(t.clienteId, t.data),
+    check("avaliacoes_funcionais_nivel_check", sql`${t.nivel} IS NULL OR ${t.nivel} IN ('iniciante','intermediario','avancado')`),
+  ],
+);
+
+export const medidasAvaliacao = pgTable(
+  "medidas_avaliacao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    avaliacaoId: uuid("avaliacao_id").notNull().references(() => avaliacoesFuncionais.id),
+    testeId: uuid("teste_id").notNull().references(() => testesCatalogo.id),
+    lado: text("lado"),
+    valorNumero: real("valor_numero"),
+    valorTexto: text("valor_texto"),
+  },
+  (t) => [
+    unique("medidas_avaliacao_unique").on(t.avaliacaoId, t.testeId, t.lado).nullsNotDistinct(),
+    check("medidas_avaliacao_lado_check", sql`${t.lado} IS NULL OR ${t.lado} IN ('direito','esquerdo')`),
+    check("medidas_avaliacao_valor_check", sql`${t.valorNumero} IS NOT NULL OR ${t.valorTexto} IS NOT NULL`),
+  ],
+);
+
+export const adendosAvaliacao = pgTable(
+  "adendos_avaliacao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    avaliacaoId: uuid("avaliacao_id").notNull().references(() => avaliacoesFuncionais.id),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    texto: text("texto").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("adendos_avaliacao_idx").on(t.avaliacaoId, t.criadoEm)],
+);
+
+// Frases prontas da profissional para escrever a evolução da Fisio mais rápido.
+export const frasesProntas = pgTable(
+  "frases_prontas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    texto: text("texto").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("frases_prontas_usuario_idx").on(t.usuarioId)],
 );

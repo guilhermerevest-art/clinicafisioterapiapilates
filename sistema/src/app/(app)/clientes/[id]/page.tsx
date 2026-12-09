@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { buscarCliente, podeVerCliente } from "@/lib/clientes";
 import { dataBR, hojeISO } from "@/lib/datas";
 import { reais } from "@/lib/dinheiro";
+import { podeVerEvolucao } from "@/lib/evolucao";
 import { pacotesDoCliente } from "@/lib/pacotes";
 import { pode } from "@/lib/permissoes";
 import { podeVerProntuario } from "@/lib/prontuario";
@@ -37,9 +38,10 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   if (!c) notFound();
   const nascimento = c.nascimento ? c.nascimento.split("-").reverse().join("/") : null;
   const verPacotes = pode(eu.papeis, "agenda:ver");
-  const [pacotes, verProntuario] = await Promise.all([
+  const [pacotes, verProntuario, verEvolucao] = await Promise.all([
     verPacotes ? pacotesDoCliente(db, id) : Promise.resolve([]),
     podeVerProntuario(db, eu, id),
+    podeVerEvolucao(db, eu, id),
   ]);
   return (
     <>
@@ -52,6 +54,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           {verProntuario && (
             <Link prefetch={false} href={`/clientes/${id}/prontuario`} className="link">
               Prontuário
+            </Link>
+          )}
+          {verEvolucao && (
+            <Link prefetch={false} href={`/clientes/${id}/evolucao`} className="link">
+              Evolução
             </Link>
           )}
           {pode(eu.papeis, "financeiro:ver") && (
