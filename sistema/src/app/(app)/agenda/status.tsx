@@ -40,6 +40,12 @@ export function FormReagendar({
           ))}
         </select>
       </label>
+      {estado.googleOcupado && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" name="ignorarGoogle" className="caixa" />
+          Agendar mesmo assim
+        </label>
+      )}
       <button
         type="submit"
         disabled={pendente}

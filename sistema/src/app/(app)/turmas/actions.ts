@@ -21,6 +21,7 @@ import {
   podeAcessarTurma,
   removerHorario,
 } from "@/lib/turmas";
+import { sincronizarGoogleDepois } from "@/lib/google-depois";
 
 export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
 
@@ -102,6 +103,7 @@ const dadosTurma = (f: FormData) => ({
 
 export async function criarTurmaAction(_: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   let id: string;
   try {
     id = (await criarTurma(db, dadosTurma(f))).id;
@@ -113,16 +115,19 @@ export async function criarTurmaAction(_: Estado, f: FormData): Promise<Estado> 
 
 export async function editarTurmaAction(id: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   return rodar(`/turmas/${id}`, f, () => editarTurma(db, id, dadosTurma(f)));
 }
 
 export async function turmaAtivaAction(id: string, ativa: boolean): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   return rodar(`/turmas/${id}`, null, () => definirTurmaAtiva(db, id, ativa));
 }
 
 export async function adicionarHorarioAction(turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   return rodar(`/turmas/${turmaId}`, f, () =>
     adicionarHorario(db, turmaId, { diaSemana: txt(f, "diaSemana"), inicio: txt(f, "inicio"), fim: txt(f, "fim") }),
   );
@@ -130,6 +135,7 @@ export async function adicionarHorarioAction(turmaId: string, _: Estado, f: Form
 
 export async function removerHorarioAction(horarioId: string, turmaId: string): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   return rodar(`/turmas/${turmaId}`, null, () => removerHorario(db, horarioId));
 }
 
@@ -202,6 +208,7 @@ const caminhoFeriados = "/turmas/feriados";
 
 export async function adicionarDiaSemAulaAction(_: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   return rodar(caminhoFeriados, f, () =>
     adicionarDiaSemAula(db, { data: txt(f, "data"), turmaId: txt(f, "turmaId"), motivo: txt(f, "motivo") }),
   );
@@ -209,12 +216,14 @@ export async function adicionarDiaSemAulaAction(_: Estado, f: FormData): Promise
 
 export async function removerDiaSemAulaAction(id: string): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   if (!UUID.test(id)) return {};
   return rodar(caminhoFeriados, null, () => removerDiaSemAula(db, id));
 }
 
 export async function carregarFeriadosAction(ano: number): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
+  sincronizarGoogleDepois();
   if (!Number.isInteger(ano) || ano < 2000 || ano > 2100) return { erro: "Data inválida" };
   return rodar(caminhoFeriados, null, () => carregarFeriadosNacionais(db, ano));
 }

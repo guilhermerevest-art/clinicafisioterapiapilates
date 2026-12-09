@@ -94,6 +94,30 @@ CRON_SECRET=coloque-aqui-o-mesmo-segredo
 9h: gera mensalidades e contas fixas e manda avisos de vencimento e atraso. 18h: lembretes de amanhã com
 link de confirmação e aviso de vaga à 1ª da lista de espera. As duas são idempotentes.
 
+## Google Agenda (etapa 14)
+
+Mão única: o sistema escreve numa agenda secundária "Clínica Rute Barcelos" que ele cria na conta Google de
+cada profissional (atendimentos de Fisio e aulas de Pilates, próximos 90 dias) e só lê "livre/ocupado" da
+agenda principal dela para avisar ao marcar Fisio. No evento vai só nome do cliente e tipo (LGPD).
+Cada profissional conecta a própria conta em **Agenda › Google Agenda** (ou **Pilates › Google Agenda**).
+
+Configuração única no [Google Cloud Console](https://console.cloud.google.com/):
+
+1. Crie um projeto (ex.: "Rute Barcelos Sistema") e ative a **Google Calendar API**.
+2. **Tela de consentimento OAuth** (Google Auth Platform): tipo **Externo**, nome do app, e-mail de suporte.
+   Em **Escopos de dados**, adicione `.../auth/calendar.app.created` e `.../auth/calendar.freebusy`.
+3. Em **Público-alvo**, clique em **Publicar app** (status "Em produção"). Em "Teste" o Google derruba a
+   conexão a cada 7 dias. Sem verificação, o Google mostra "app não verificado" no primeiro acesso:
+   clique em "Avançado › Acessar". Vale para até 100 contas, suficiente para a clínica.
+4. **Clientes › Criar cliente**: tipo **Aplicativo da Web**; URI de redirecionamento autorizado:
+   `https://SEU-SISTEMA/api/google/retorno` (o mesmo endereço do `APP_URL`).
+5. Na Vercel: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (do cliente criado). O refresh token de cada
+   profissional fica cifrado no banco com chave derivada do `AUTH_SECRET`: trocar o `AUTH_SECRET` obriga
+   todas a conectar de novo.
+
+A sincronização roda depois de cada mudança na agenda, turmas, feriados ou nome de cliente, e de novo no cron
+das 9h (que também anda a janela de 90 dias). Mudanças feitas direto no Google não voltam para o sistema.
+
 ## Limite de login
 
 5 falhas por e-mail ou 20 por IP em 15 minutos bloqueiam novas tentativas até a janela passar

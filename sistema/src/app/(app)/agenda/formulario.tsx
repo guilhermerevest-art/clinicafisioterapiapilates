@@ -107,6 +107,12 @@ export function FormNovoAtendimento({
         </label>
         <p className="texto-suave mt-2 text-sm">Começa na data acima. Dia com conflito na agenda ou feriado é pulado, e a série segue até completar o total.</p>
       </details>
+      {estado.googleOcupado && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" name="ignorarGoogle" className="caixa" />
+          Agendar mesmo assim
+        </label>
+      )}
       <button type="submit" disabled={pendente} className={botao}>Agendar</button>
     </form>
   );

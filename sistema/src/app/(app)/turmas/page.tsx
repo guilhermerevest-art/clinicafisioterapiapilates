@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { gradeDaSemana, type CelulaGrade } from "@/lib/aulas";
 import { dataBR, dataReal, hojeISO, segundaDaSemana, somarDias } from "@/lib/datas";
 import { ROTULO_DIA } from "@/lib/dias";
+import { podeUsarGoogle } from "@/lib/google-agenda";
 import { pode } from "@/lib/permissoes";
 
 type Busca = { semana?: string; dia?: string };
@@ -159,13 +160,16 @@ async function LinksAdmin() {
   const checkins = pode(eu.papeis, "checkin:fazer") && (
     <Link href="/checkins" className={botaoSec}>Check-ins de hoje</Link>
   );
-  if (!pode(eu.papeis, "turmas:gerenciar")) return checkins ? <div className="flex flex-wrap gap-2">{checkins}</div> : null;
+  const google = podeUsarGoogle(eu.papeis) && <Link href="/google-agenda" className={botaoSec}>Google Agenda</Link>;
+  if (!pode(eu.papeis, "turmas:gerenciar"))
+    return checkins || google ? <div className="flex flex-wrap gap-2">{checkins}{google}</div> : null;
   return (
     <div className="flex flex-wrap gap-2">
       {checkins}
       <Link href="/turmas/lista" className={botaoSec}>Gerenciar turmas</Link>
       <Link href="/turmas/reposicoes" className={botaoSec}>Reposições</Link>
       <Link href="/turmas/feriados" className={botaoSec}>Feriados</Link>
+      {google}
     </div>
   );
 }
