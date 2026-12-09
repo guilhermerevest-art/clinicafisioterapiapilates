@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { BotaoInstalar } from "./botao-instalar";
 import { sair } from "./sair";
 
-type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "usuarios";
+type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "financeiro" | "usuarios";
 type Item = { href: string; rotulo: string; icone: Icone };
 
 const tracos: Record<Icone, React.ReactNode> = {
@@ -36,6 +36,13 @@ const tracos: Record<Icone, React.ReactNode> = {
       <rect x="3.5" y="5" width="17" height="16" rx="2" />
       <path d="M3.5 10h17" />
       <path d="M8 3v4M16 3v4" />
+    </>
+  ),
+  financeiro: (
+    <>
+      <rect x="2.5" y="6" width="19" height="13" rx="2" />
+      <circle cx="12" cy="12.5" r="2.5" />
+      <path d="M6 9.5v6M18 9.5v6" />
     </>
   ),
   usuarios: (
@@ -114,7 +121,7 @@ export function Menu({ itens, nome }: { itens: Item[]; nome: string }) {
                   <Link
                     href={item.href}
                     aria-current={atual ? "page" : undefined}
-                    className={`flex min-h-14 flex-col items-center justify-center gap-1 px-1 text-[11px] leading-none transition-colors motion-reduce:transition-none md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm md:leading-normal md:hover:bg-white/10 ${foco} ${
+                    className={`flex min-h-14 flex-col items-center justify-center gap-1 px-0.5 ${itens.length > 5 ? "text-[10px]" : "text-[11px]"} leading-none transition-colors motion-reduce:transition-none md:min-h-11 md:flex-row md:justify-start md:gap-3 md:rounded-lg md:px-3 md:text-sm md:leading-normal md:hover:bg-white/10 ${foco} ${
                       atual ? "font-semibold text-dourado" : "text-fundo/70 hover:text-fundo"
                     }`}
                   >

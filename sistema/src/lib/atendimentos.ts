@@ -1,10 +1,11 @@
 import { and, asc, eq, gt, gte, lt, lte, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { atendimentos, clientes, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { atendimentos, clientes, registrosProntuario, turmaHorarios, turmas, usuarios } from "@/db/schema";
 import { faltaSemAvisoDesconta } from "./configuracoes";
 import { dataISO, diaDaSemana, hojeISO, minutos, paraHHMM } from "./datas";
 import { pacoteParaDebito } from "./pacotes";
+import { sincronizarCobrancaDoAtendimento } from "./planos";
 import { semAula } from "./feriados";
 import { pode, type Papel } from "./permissoes";
 import { travarUsuarios, type Tx } from "./travas";
@@ -177,6 +178,10 @@ export async function mudarStatusAtendimento(db: Db, id: string, status: unknown
   await db.transaction(async (tx) => {
     const [a] = await tx.select().from(atendimentos).where(eq(atendimentos.id, id)).for("update");
     if (!a) throw new Error("Atendimento não encontrado");
+    if (a.status === "realizado" && s !== "realizado") {
+      const [r] = await tx.select({ id: registrosProntuario.id }).from(registrosProntuario).where(eq(registrosProntuario.atendimentoId, id));
+      if (r) throw new Error("Atendimento com registro no prontuário continua realizado");
+    }
     if ((s === "realizado" || s === "faltou") && a.data > hoje) {
       throw new Error("Não dá para marcar atendimento futuro como realizado ou falta");
     }
@@ -188,6 +193,7 @@ export async function mudarStatusAtendimento(db: Db, id: string, status: unknown
       await conflita(tx, a.profissionalId, a.data, a.inicio, a.fim, id);
     }
     await tx.update(atendimentos).set({ status: s, pacoteId }).where(eq(atendimentos.id, id));
+    await sincronizarCobrancaDoAtendimento(tx, id);
   });
 }
 

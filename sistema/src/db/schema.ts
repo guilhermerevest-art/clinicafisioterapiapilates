@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, pgTable, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, customType, date, index, integer, pgTable, primaryKey, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -34,6 +34,7 @@ export const clientes = pgTable("clientes", {
   // Foto para reconhecimento na recepção; listas nunca selecionam esta coluna (ver lib/clientes.ts).
   foto: bytea("foto"),
   fotoEm: timestamp("foto_em", { withTimezone: true }),
+  asaasClienteId: text("asaas_cliente_id").unique(),
 });
 
 export const turmas = pgTable(
@@ -205,5 +206,359 @@ export const atendimentos = pgTable(
     check("atendimentos_pacote_check", sql`${t.pacoteId} IS NULL OR ${t.status} IN ('realizado','faltou')`),
     index("atendimentos_profissional_data_idx").on(t.profissionalId, t.data),
     index("atendimentos_pacote_idx").on(t.pacoteId),
+  ],
+);
+
+// Prontuário (etapa 4). Avaliação liga-se a uma consulta; evolução, a uma sessão (um registro por atendimento).
+// Nome e CREFITO da profissional são copiados na assinatura: o registro não muda se o cadastro mudar.
+// Conteúdo nunca é editado nem apagado (gatilho na migration 0008); correção vira adendo, e o registro só é arquivado.
+export const registrosProntuario = pgTable(
+  "registros_prontuario",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    atendimentoId: uuid("atendimento_id").notNull().references(() => atendimentos.id).unique(),
+    tipo: text("tipo").notNull(),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    // Avaliação
+    queixaPrincipal: text("queixa_principal"),
+    historico: text("historico"),
+    exameFisico: text("exame_fisico"),
+    diagnostico: text("diagnostico"),
+    objetivos: text("objetivos"),
+    planoTratamento: text("plano_tratamento"),
+    // Evolução
+    texto: text("texto"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    arquivadoEm: timestamp("arquivado_em", { withTimezone: true }),
+    arquivadoPor: uuid("arquivado_por").references(() => usuarios.id),
+    motivoArquivo: text("motivo_arquivo"),
+  },
+  (t) => [
+    check("registros_prontuario_tipo_check", sql`${t.tipo} IN ('avaliacao','evolucao')`),
+    check(
+      "registros_prontuario_conteudo_check",
+      sql`(${t.tipo} = 'evolucao' AND ${t.texto} IS NOT NULL) OR (${t.tipo} = 'avaliacao' AND ${t.queixaPrincipal} IS NOT NULL)`,
+    ),
+    check(
+      "registros_prontuario_arquivo_check",
+      sql`(${t.arquivadoEm} IS NULL) = (${t.arquivadoPor} IS NULL) AND (${t.arquivadoEm} IS NULL) = (${t.motivoArquivo} IS NULL)`,
+    ),
+    index("registros_prontuario_cliente_idx").on(t.clienteId, t.criadoEm),
+  ],
+);
+
+export const adendosProntuario = pgTable(
+  "adendos_prontuario",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    registroId: uuid("registro_id").notNull().references(() => registrosProntuario.id),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    texto: text("texto").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("adendos_prontuario_registro_idx").on(t.registroId, t.criadoEm)],
+);
+
+// Cada abertura de prontuário: quem, quando, de qual cliente.
+export const acessosProntuario = pgTable(
+  "acessos_prontuario",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    usuarioId: uuid("usuario_id").notNull().references(() => usuarios.id),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("acessos_prontuario_em_idx").on(t.em), index("acessos_prontuario_cliente_idx").on(t.clienteId, t.em)],
+);
+
+// ---------- Financeiro (etapa 5a) ----------
+
+// Catálogo. Mudar o preço daqui não muda plano já contratado (o valor fica em planos_cliente).
+// avulso: servico = consulta | sessao (preço do atendimento avulso de fisio) | aula | outro.
+export const planos = pgTable(
+  "planos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nome: text("nome").notNull(),
+    tipo: text("tipo").notNull(),
+    valorCentavos: integer("valor_centavos").notNull(),
+    vezesSemana: smallint("vezes_semana"),
+    sessoes: integer("sessoes"),
+    validadeDias: integer("validade_dias"),
+    servico: text("servico"),
+    ativo: boolean("ativo").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("planos_tipo_check", sql`${t.tipo} IN ('mensalidade_pilates','pacote_fisio','avulso')`),
+    check("planos_valor_check", sql`${t.valorCentavos} >= 0`),
+    check("planos_servico_check", sql`${t.servico} IS NULL OR ${t.servico} IN ('consulta','sessao','aula','outro')`),
+  ],
+);
+
+// Plano de mensalidade contratado. Um ativo/pausado por aluna (índice parcial).
+export const planosCliente = pgTable(
+  "planos_cliente",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    planoId: uuid("plano_id").notNull().references(() => planos.id),
+    inicio: date("inicio").notNull(),
+    fim: date("fim"),
+    valorCentavos: integer("valor_centavos").notNull(),
+    motivoValor: text("motivo_valor"),
+    diaVencimento: smallint("dia_vencimento").notNull(),
+    formaPilates: text("forma_pilates").notNull().default("mensalidade"),
+    formaPrevista: text("forma_prevista"),
+    maxCobrancas: integer("max_cobrancas"),
+    status: text("status").notNull().default("ativo"),
+    motivoCancelamento: text("motivo_cancelamento"),
+    asaasAssinaturaId: text("asaas_assinatura_id").unique(),
+    asaasTipo: text("asaas_tipo"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("planos_cliente_status_check", sql`${t.status} IN ('ativo','pausado','cancelado','encerrado')`),
+    check("planos_cliente_forma_check", sql`${t.formaPilates} IN ('mensalidade','gympass','totalpass')`),
+    check("planos_cliente_dia_check", sql`${t.diaVencimento} BETWEEN 1 AND 28`),
+    check("planos_cliente_valor_check", sql`${t.valorCentavos} >= 0`),
+    check("planos_cliente_fim_check", sql`${t.fim} IS NULL OR ${t.fim} >= ${t.inicio}`),
+    check("planos_cliente_asaas_check", sql`${t.asaasTipo} IS NULL OR ${t.asaasTipo} IN ('CREDIT_CARD','PIX','BOLETO','UNDEFINED')`),
+    uniqueIndex("planos_cliente_vigente_unique").on(t.clienteId).where(sql`status IN ('ativo','pausado')`),
+  ],
+);
+
+export const pausasPlano = pgTable(
+  "pausas_plano",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    planoClienteId: uuid("plano_cliente_id").notNull().references(() => planosCliente.id),
+    inicio: date("inicio").notNull(),
+    fim: date("fim").notNull(),
+    motivo: text("motivo").notNull(),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [check("pausas_plano_fim_check", sql`${t.fim} >= ${t.inicio}`)],
+);
+
+// Status (em aberto, parcial, pago) é calculado pelos pagamentos não estornados; só o cancelamento é guardado.
+export const cobrancas = pgTable(
+  "cobrancas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    descricao: text("descricao").notNull(),
+    origem: text("origem").notNull(),
+    centroCusto: text("centro_custo").notNull().default("geral"),
+    planoClienteId: uuid("plano_cliente_id").references(() => planosCliente.id),
+    competencia: date("competencia"),
+    pacoteId: uuid("pacote_id").references(() => pacotes.id),
+    parcela: smallint("parcela"),
+    atendimentoId: uuid("atendimento_id").references(() => atendimentos.id).unique(),
+    valorCentavos: integer("valor_centavos").notNull(),
+    descontoCentavos: integer("desconto_centavos").notNull().default(0),
+    vencimento: date("vencimento").notNull(),
+    observacao: text("observacao"),
+    canceladaEm: timestamp("cancelada_em", { withTimezone: true }),
+    motivoCancelamento: text("motivo_cancelamento"),
+    asaasPagamentoId: text("asaas_pagamento_id").unique(),
+    asaasLink: text("asaas_link"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("cobrancas_origem_check", sql`${t.origem} IN ('mensalidade','pacote','atendimento','manual')`),
+    check("cobrancas_centro_check", sql`${t.centroCusto} IN ('pilates','fisio','geral')`),
+    check("cobrancas_valor_check", sql`${t.valorCentavos} > 0 AND ${t.descontoCentavos} >= 0 AND ${t.descontoCentavos} < ${t.valorCentavos}`),
+    check("cobrancas_cancelada_check", sql`(${t.canceladaEm} IS NULL) = (${t.motivoCancelamento} IS NULL)`),
+    unique("cobrancas_plano_competencia_unique").on(t.planoClienteId, t.competencia),
+    unique("cobrancas_pacote_parcela_unique").on(t.pacoteId, t.parcela),
+    index("cobrancas_cliente_idx").on(t.clienteId),
+    index("cobrancas_vencimento_idx").on(t.vencimento),
+  ],
+);
+
+// Recebimento. Estorno marca o pagamento (nada é apagado); pagamento estornado deixa de quitar.
+export const pagamentos = pgTable(
+  "pagamentos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    valorCentavos: integer("valor_centavos").notNull(),
+    data: date("data").notNull(),
+    forma: text("forma").notNull(),
+    observacao: text("observacao"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    asaasPagamentoId: text("asaas_pagamento_id").unique(),
+    estornadoEm: timestamp("estornado_em", { withTimezone: true }),
+    motivoEstorno: text("motivo_estorno"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("pagamentos_valor_check", sql`${t.valorCentavos} > 0`),
+    check("pagamentos_forma_check", sql`${t.forma} IN ('dinheiro','pix','cartao_debito','cartao_credito','transferencia','boleto')`),
+    check("pagamentos_estorno_check", sql`(${t.estornadoEm} IS NULL) = (${t.motivoEstorno} IS NULL)`),
+    index("pagamentos_data_idx").on(t.data),
+  ],
+);
+
+export const pagamentoCobrancas = pgTable(
+  "pagamento_cobrancas",
+  {
+    pagamentoId: uuid("pagamento_id").notNull().references(() => pagamentos.id),
+    cobrancaId: uuid("cobranca_id").notNull().references(() => cobrancas.id),
+    valorCentavos: integer("valor_centavos").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.pagamentoId, t.cobrancaId] }),
+    check("pagamento_cobrancas_valor_check", sql`${t.valorCentavos} > 0`),
+    index("pagamento_cobrancas_cobranca_idx").on(t.cobrancaId),
+  ],
+);
+
+// Webhook do Asaas: entrega pelo menos uma vez; o id do evento garante que cada um é tratado uma vez só.
+export const eventosAsaas = pgTable("eventos_asaas", {
+  id: text("id").primaryKey(),
+  evento: text("evento").notNull(),
+  recebidoEm: timestamp("recebido_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// ---------- Financeiro: despesas e comissões (etapa 5b) ----------
+
+export const categoriasDespesa = pgTable("categorias_despesa", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nome: text("nome").notNull().unique(),
+  ativa: boolean("ativa").notNull().default(true),
+});
+
+// Conta fixa (ex.: aluguel todo dia 5): gera a despesa "a pagar" de cada mês.
+export const despesasRecorrentes = pgTable(
+  "despesas_recorrentes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    descricao: text("descricao").notNull(),
+    categoriaId: uuid("categoria_id").notNull().references(() => categoriasDespesa.id),
+    centroCusto: text("centro_custo").notNull().default("geral"),
+    valorCentavos: integer("valor_centavos").notNull(),
+    dia: smallint("dia").notNull(),
+    inicio: date("inicio").notNull(),
+    fim: date("fim"),
+    ativa: boolean("ativa").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("despesas_recorrentes_centro_check", sql`${t.centroCusto} IN ('pilates','fisio','geral')`),
+    check("despesas_recorrentes_valor_check", sql`${t.valorCentavos} > 0`),
+    check("despesas_recorrentes_dia_check", sql`${t.dia} BETWEEN 1 AND 28`),
+  ],
+);
+
+// Despesa "a pagar" até ter pagoEm. Parcelada: mesmo grupoId, parcela/totalParcelas.
+// Comissão paga: comissaoDe + competencia (uma por profissional e mês).
+export const despesas = pgTable(
+  "despesas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    descricao: text("descricao").notNull(),
+    categoriaId: uuid("categoria_id").notNull().references(() => categoriasDespesa.id),
+    centroCusto: text("centro_custo").notNull().default("geral"),
+    valorCentavos: integer("valor_centavos").notNull(),
+    vencimento: date("vencimento").notNull(),
+    pagoEm: date("pago_em"),
+    forma: text("forma"),
+    recorrenteId: uuid("recorrente_id").references(() => despesasRecorrentes.id),
+    grupoId: uuid("grupo_id"),
+    parcela: smallint("parcela"),
+    totalParcelas: smallint("total_parcelas"),
+    comissaoDe: uuid("comissao_de").references(() => usuarios.id),
+    competencia: date("competencia"),
+    observacao: text("observacao"),
+    canceladaEm: timestamp("cancelada_em", { withTimezone: true }),
+    motivoCancelamento: text("motivo_cancelamento"),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("despesas_centro_check", sql`${t.centroCusto} IN ('pilates','fisio','geral')`),
+    check("despesas_valor_check", sql`${t.valorCentavos} > 0`),
+    check("despesas_forma_check", sql`${t.forma} IS NULL OR ${t.forma} IN ('dinheiro','pix','cartao_debito','cartao_credito','transferencia','boleto')`),
+    check("despesas_pago_check", sql`(${t.pagoEm} IS NULL) = (${t.forma} IS NULL)`),
+    check("despesas_cancelada_check", sql`(${t.canceladaEm} IS NULL) = (${t.motivoCancelamento} IS NULL)`),
+    unique("despesas_recorrente_vencimento_unique").on(t.recorrenteId, t.vencimento),
+    unique("despesas_comissao_unique").on(t.comissaoDe, t.competencia),
+    index("despesas_vencimento_idx").on(t.vencimento),
+    index("despesas_pago_idx").on(t.pagoEm),
+  ],
+);
+
+// Regra de comissão: por aula dada (valor fixo) ou por atendimento realizado (fixo ou % do valor do atendimento).
+export const regrasComissao = pgTable(
+  "regras_comissao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    base: text("base").notNull(),
+    tipo: text("tipo").notNull(),
+    // fixo: centavos; percentual: centésimos de ponto percentual (1500 = 15%).
+    valor: integer("valor").notNull(),
+    ativa: boolean("ativa").notNull().default(true),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("regras_comissao_base_check", sql`${t.base} IN ('aula','atendimento')`),
+    check("regras_comissao_tipo_check", sql`${t.tipo} IN ('fixo','percentual') AND (${t.base} = 'atendimento' OR ${t.tipo} = 'fixo')`),
+    check("regras_comissao_valor_check", sql`${t.valor} > 0 AND (${t.tipo} = 'fixo' OR ${t.valor} <= 10000)`),
+    uniqueIndex("regras_comissao_ativa_unique").on(t.profissionalId, t.base).where(sql`ativa`),
+  ],
+);
+
+// WhatsApp (etapa 6). Toda mensagem fica registrada. "chave" garante que a mesma mensagem automática
+// (ex.: lembrete do atendimento X) não sai duas vezes; envio manual (cartão, recibo) não tem chave.
+export const mensagensWhatsapp = pgTable(
+  "mensagens_whatsapp",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    tipo: text("tipo").notNull(),
+    chave: text("chave").unique(),
+    telefone: text("telefone").notNull(),
+    texto: text("texto").notNull(),
+    status: text("status").notNull().default("pendente"),
+    erro: text("erro"),
+    tentativas: integer("tentativas").notNull().default(1),
+    evolutionId: text("evolution_id"),
+    enviadoPor: uuid("enviado_por").references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    enviadaEm: timestamp("enviada_em", { withTimezone: true }),
+  },
+  (t) => [
+    check("mensagens_whatsapp_status_check", sql`${t.status} IN ('pendente','enviada','falhou')`),
+    index("mensagens_whatsapp_cliente_idx").on(t.clienteId, t.criadoEm),
+    index("mensagens_whatsapp_criado_idx").on(t.criadoEm),
+  ],
+);
+
+// Link de confirmação do lembrete: só o hash do token fica no banco; a URL não leva dado do paciente.
+export const confirmacoes = pgTable(
+  "confirmacoes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tokenHash: text("token_hash").notNull().unique(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    atendimentoId: uuid("atendimento_id").references(() => atendimentos.id),
+    horarioId: uuid("horario_id").references(() => turmaHorarios.id, { onDelete: "cascade" }),
+    data: date("data").notNull(),
+    expiraEm: timestamp("expira_em", { withTimezone: true }).notNull(),
+    resposta: text("resposta"),
+    respondidoEm: timestamp("respondido_em", { withTimezone: true }),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("confirmacoes_alvo_check", sql`(${t.atendimentoId} IS NULL) <> (${t.horarioId} IS NULL)`),
+    check("confirmacoes_resposta_check", sql`${t.resposta} IS NULL OR ${t.resposta} IN ('confirmo','remarcar')`),
+    index("confirmacoes_atendimento_idx").on(t.atendimentoId),
   ],
 );

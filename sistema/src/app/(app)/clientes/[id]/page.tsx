@@ -8,6 +8,7 @@ import { dataBR, hojeISO } from "@/lib/datas";
 import { reais } from "@/lib/dinheiro";
 import { pacotesDoCliente } from "@/lib/pacotes";
 import { pode } from "@/lib/permissoes";
+import { podeVerProntuario } from "@/lib/prontuario";
 import { formatarTelefone } from "@/lib/texto";
 import { criarPacoteAction } from "../../agenda/actions";
 import { ativoAction, editarAction } from "../actions";
@@ -35,7 +36,10 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   if (!c) notFound();
   const nascimento = c.nascimento ? c.nascimento.split("-").reverse().join("/") : null;
   const verPacotes = pode(eu.papeis, "agenda:ver");
-  const pacotes = verPacotes ? await pacotesDoCliente(db, id) : [];
+  const [pacotes, verProntuario] = await Promise.all([
+    verPacotes ? pacotesDoCliente(db, id) : Promise.resolve([]),
+    podeVerProntuario(db, eu, id),
+  ]);
   return (
     <>
       <div className="cabecalho">
@@ -44,14 +48,24 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           <h1 className="titulo min-w-0">{c.nome}</h1>
         </div>
         <div className="flex flex-wrap gap-x-4">
+          {verProntuario && (
+            <Link prefetch={false} href={`/clientes/${id}/prontuario`} className="link">
+              Prontuário
+            </Link>
+          )}
+          {pode(eu.papeis, "financeiro:ver") && (
+            <Link href={`/clientes/${id}/financeiro`} className="link">
+              Financeiro
+            </Link>
+          )}
           <Link href={`/clientes/${id}/horarios`} className="link">
             Cartão de horários
           </Link>
-      {pode(eu.papeis, "agenda:ver") && (
-        <Link href={`/agenda/novo?clienteId=${id}`} className="link">
-          Agendar atendimento
-        </Link>
-      )}
+          {pode(eu.papeis, "agenda:ver") && (
+            <Link href={`/agenda/novo?clienteId=${id}`} className="link">
+              Agendar atendimento
+            </Link>
+          )}
         </div>
       </div>
       {pode(eu.papeis, "clientes:editar") ? (

@@ -147,3 +147,14 @@ export async function definirAtivo(db: Db, quemEdita: string, id: string, ativo:
     await tx.update(usuarios).set({ ativo }).where(eq(usuarios.id, id));
   });
 }
+
+/** Responsável técnica para o recibo: a admin fisioterapeuta ativa mais antiga, com CREFITO. */
+export async function responsavelDaClinica(db: Db): Promise<{ nome: string; crefito: string } | null> {
+  const [u] = await db
+    .select({ nome: usuarios.nome, crefito: usuarios.crefito })
+    .from(usuarios)
+    .where(and(eq(usuarios.ativo, true), sql`'admin' = ANY(${usuarios.papeis})`, sql`'fisioterapeuta' = ANY(${usuarios.papeis})`, sql`${usuarios.crefito} IS NOT NULL`))
+    .orderBy(asc(usuarios.criadoEm))
+    .limit(1);
+  return u?.crefito ? { nome: u.nome, crefito: u.crefito } : null;
+}

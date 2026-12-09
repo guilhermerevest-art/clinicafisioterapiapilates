@@ -50,6 +50,48 @@
       "when": 1796770147050,
       "tag": "0006_natural_obadiah_stane",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796807573445,
+      "tag": "0007_prontuario",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796807574175,
+      "tag": "0008_prontuario_imutavel",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796808209020,
+      "tag": "0009_financeiro_receitas",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796809088984,
+      "tag": "0010_financeiro_despesas",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796809089928,
+      "tag": "0011_categorias_padrao",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796809689153,
+      "tag": "0012_whatsapp",
+      "breakpoints": true
     }
   ]
 }

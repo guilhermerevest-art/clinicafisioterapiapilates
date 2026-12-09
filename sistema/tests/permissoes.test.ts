@@ -29,3 +29,8 @@ test("agenda e pacotes", () => {
   expect(pode(["fisioterapeuta"], "agenda:todas")).toBe(false);
   expect(pode(["fisioterapeuta"], "pacotes:gerenciar")).toBe(false);
 });
+test("WhatsApp é só da admin", () => {
+  expect(pode(["admin"], "whatsapp:gerenciar")).toBe(true);
+  expect(pode(["fisioterapeuta"], "whatsapp:gerenciar")).toBe(false);
+  expect(pode(["professora"], "whatsapp:gerenciar")).toBe(false);
+});
