@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { BotaoInstalar } from "./botao-instalar";
 import { sair } from "./sair";
 
-type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "financeiro" | "usuarios";
+type Icone = "inicio" | "clientes" | "pilates" | "agenda" | "financeiro" | "relatorios" | "usuarios";
 type Item = { href: string; rotulo: string; icone: Icone };
 
 const tracos: Record<Icone, React.ReactNode> = {
@@ -43,6 +43,12 @@ const tracos: Record<Icone, React.ReactNode> = {
       <rect x="2.5" y="6" width="19" height="13" rx="2" />
       <circle cx="12" cy="12.5" r="2.5" />
       <path d="M6 9.5v6M18 9.5v6" />
+    </>
+  ),
+  relatorios: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5M12 16V6M17 16v-8" />
     </>
   ),
   usuarios: (
