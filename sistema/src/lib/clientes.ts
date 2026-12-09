@@ -40,7 +40,6 @@ export const clienteSchema = z.object({
   endereco: opcional,
   contatoEmergencia: opcional,
   observacoes: opcional,
-  anamnesePilates: opcional,
   aceitaWhatsapp: z.boolean(),
   gympassId: z
     .string()
@@ -71,7 +70,6 @@ function validar(dados: unknown, criando: boolean) {
     endereco: d.endereco || null,
     contatoEmergencia: d.contatoEmergencia || null,
     observacoes: d.observacoes || null,
-    anamnesePilates: d.anamnesePilates || null,
     aceitaWhatsapp: d.aceitaWhatsapp,
     gympassId: d.gympassId || null,
   };

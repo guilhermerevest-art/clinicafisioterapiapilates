@@ -28,12 +28,12 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   const vencida = proxima && proxima <= hojeISO();
   return (
     <>
-      <Link href={`/clientes/${id}`} className="link text-sm">
+      <Link href={`/clientes/${id}?aba=avaliacoes`} className="link text-sm">
         ‹ {c.nome}
       </Link>
       <div className="cabecalho">
         <div className="min-w-0">
-          <h1 className="titulo">Evolução</h1>
+          <h1 className="titulo">Avaliações e evolução</h1>
           <p className="texto-suave">{c.nome}</p>
         </div>
         <div className="flex flex-wrap gap-2">

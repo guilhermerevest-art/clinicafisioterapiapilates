@@ -26,7 +26,8 @@ const CONHECIDAS = new Set([
   "Nível inválido",
   "Texto muito longo",
   "A data não pode ser futura",
-  "Preencha ao menos um teste, os objetivos ou as observações",
+  "Preencha ao menos um teste, o exame, os objetivos ou as observações",
+  "Tipo de avaliação inválido",
   "Cadastre o CREFITO antes de registrar",
   "Usuário inativo",
   "Escreva o adendo",
@@ -59,8 +60,11 @@ export async function novaAvaliacaoAction(clienteId: string, _: Estado, f: FormD
   const eu = await exigirAcesso(clienteId);
   try {
     const medidas = Object.fromEntries([...f.entries()].filter(([k]) => k.startsWith("m:")).map(([k, v]) => [k, String(v)]));
+    const exame = Object.fromEntries([...f.entries()].filter(([k]) => k.startsWith("e:")).map(([k, v]) => [k.slice(2), String(v)]));
     await registrarAvaliacao(db, eu, clienteId, {
       data: txt(f, "data"),
+      tipo: txt(f, "tipo") || undefined,
+      exame,
       nivel: txt(f, "nivel") || undefined,
       objetivos: txt(f, "objetivos"),
       observacoes: txt(f, "observacoes"),

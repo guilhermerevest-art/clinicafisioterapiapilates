@@ -141,6 +141,13 @@
       "when": 1796829414460,
       "tag": "0019_exercicios_casa",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796832212604,
+      "tag": "0020_anamnese_avaliacao",
+      "breakpoints": true
     }
   ]
 }
