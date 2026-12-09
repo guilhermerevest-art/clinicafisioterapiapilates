@@ -64,11 +64,19 @@ async function Lista({ searchParams }: { searchParams: Promise<{ q?: string; ina
 
 async function BotaoNovo() {
   const eu = await exigirPermissao("clientes:ver");
-  if (!pode(eu.papeis, "clientes:editar")) return null;
   return (
-    <Link href="/clientes/novo" className="btn-primario">
-      Novo cliente
-    </Link>
+    <span className="flex flex-wrap gap-2">
+      {pode(eu.papeis, "interessados:gerenciar") && (
+        <Link href="/interessados" className="btn-secundario">
+          Interessados
+        </Link>
+      )}
+      {pode(eu.papeis, "clientes:editar") && (
+        <Link href="/clientes/novo" className="btn-primario">
+          Novo cliente
+        </Link>
+      )}
+    </span>
   );
 }
 

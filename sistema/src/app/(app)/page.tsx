@@ -8,6 +8,7 @@ import { dataBR, dataPorExtenso, hojeISO } from "@/lib/datas";
 import { reavaliacoesPendentes } from "@/lib/evolucao";
 import { alunosSumidos, chamadasPendentes, configFaltas, escopoDe, faltasRecentes } from "@/lib/faltas";
 import { reais } from "@/lib/dinheiro";
+import { experimentaisProximas } from "@/lib/interessados";
 import { aniversariantesDaSemana, atendimentosDoDia, aulasDoDia, pacotesAcabando, reposicoesVencendo } from "@/lib/painel";
 import { pode } from "@/lib/permissoes";
 import { pedidosDeRemarcacao } from "@/lib/whatsapp";
@@ -42,7 +43,7 @@ async function Painel() {
   const escopo = escopoDe(eu);
   const veFaltas = Boolean(escopo.pilates || escopo.fisio);
   const cfg = await configFaltas(db);
-  const [aulas, ats, aniversarios, vencidas, pacotes, reposicoes, remarcar, faltas, sumidosTodos, pendencias, reavaliacoes] = await Promise.all([
+  const [aulas, ats, aniversarios, vencidas, pacotes, reposicoes, remarcar, faltas, sumidosTodos, pendencias, reavaliacoes, experimentais] = await Promise.all([
     p("turmas:ver") ? aulasDoDia(db, hoje, p("turmas:gerenciar") ? undefined : eu.id) : nada,
     p("agenda:ver") ? atendimentosDoDia(db, hoje, p("agenda:todas") ? undefined : eu.id) : nada,
     aniversariantesDaSemana(db, hoje, p("clientes:editar") ? undefined : eu.id),
@@ -54,6 +55,7 @@ async function Painel() {
     veFaltas ? alunosSumidos(db, escopo, hoje, cfg) : nada,
     veFaltas ? chamadasPendentes(db, escopo, hoje) : nada,
     reavaliacoesPendentes(db, eu, hoje),
+    experimentaisProximas(db, escopo, hoje, 7),
   ]);
   const sumidos = sumidosTodos?.filter((s) => !faltas?.some((f) => f.clienteId === s.clienteId)) ?? null;
   const totalVencido = vencidas?.reduce((s, c) => s + c.saldoCentavos, 0) ?? 0;
@@ -130,6 +132,23 @@ async function Painel() {
                 </ul>
               </>
             )}
+          </Bloco>
+        )}
+
+        {experimentais.length > 0 && (
+          <Bloco titulo="Aulas experimentais" href={p("interessados:gerenciar") ? "/interessados" : undefined} rotuloLink="Interessados">
+            <ul className="flex flex-col">
+              {experimentais.map((e) => (
+                <li key={e.id}>
+                  <Link prefetch={false} href={`/turmas/aula/${e.horarioId}/${e.data}`} className="flex min-h-11 items-center justify-between gap-3 border-b border-tinta/5 py-1">
+                    <span className="min-w-0 break-words">{e.nome}</span>
+                    <span className={`selo shrink-0 ${e.data === hoje ? "selo-ouro" : "selo-neutro"}`}>
+                      {e.data === hoje ? "Hoje" : dataBR(e.data).slice(0, 5)} {e.inicio.slice(0, 5)} · {e.turma}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </Bloco>
         )}
 

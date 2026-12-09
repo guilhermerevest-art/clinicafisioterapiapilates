@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -529,7 +529,9 @@ export const mensagensWhatsapp = pgTable(
   "mensagens_whatsapp",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    // Cliente ou interessado (aula experimental, etapa 11): sempre um dos dois.
+    clienteId: uuid("cliente_id").references(() => clientes.id),
+    interessadoId: uuid("interessado_id").references((): AnyPgColumn => interessados.id, { onDelete: "cascade" }),
     tipo: text("tipo").notNull(),
     chave: text("chave").unique(),
     telefone: text("telefone").notNull(),
@@ -544,6 +546,7 @@ export const mensagensWhatsapp = pgTable(
   },
   (t) => [
     check("mensagens_whatsapp_status_check", sql`${t.status} IN ('pendente','enviada','falhou')`),
+    check("mensagens_whatsapp_destino_check", sql`(${t.clienteId} IS NULL) <> (${t.interessadoId} IS NULL)`),
     index("mensagens_whatsapp_cliente_idx").on(t.clienteId, t.criadoEm),
     index("mensagens_whatsapp_criado_idx").on(t.criadoEm),
   ],
@@ -734,4 +737,53 @@ export const exportacoes = pgTable(
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("exportacoes_em_idx").on(t.em)],
+);
+
+// ---------- Interessados e aula experimental (etapa 11) ----------
+
+// Quem ainda não é cliente. Quem não vira cliente é apagado depois do prazo configurado (LGPD).
+export const interessados = pgTable(
+  "interessados",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nome: text("nome").notNull(),
+    telefone: text("telefone").notNull(),
+    origem: text("origem").notNull(),
+    interesse: text("interesse").notNull().default("pilates"),
+    observacao: text("observacao"),
+    aceitaWhatsapp: boolean("aceita_whatsapp").notNull().default(true),
+    consentimentoEm: timestamp("consentimento_em", { withTimezone: true }).notNull(),
+    status: text("status").notNull().default("novo"),
+    motivoNaoSeguiu: text("motivo_nao_seguiu"),
+    clienteId: uuid("cliente_id").references(() => clientes.id),
+    criadoPor: uuid("criado_por").notNull().references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    encerradoEm: timestamp("encerrado_em", { withTimezone: true }),
+  },
+  (t) => [
+    check("interessados_origem_check", sql`${t.origem} IN ('instagram','site','indicacao','gympass','totalpass','passou_na_frente','outro')`),
+    check("interessados_interesse_check", sql`${t.interesse} IN ('pilates','fisio','os_dois')`),
+    check("interessados_status_check", sql`${t.status} IN ('novo','virou_cliente','nao_seguiu')`),
+    index("interessados_criado_idx").on(t.criadoEm),
+  ],
+);
+
+// Aula experimental numa aula real da turma: ocupa uma vaga naquela data.
+export const aulasExperimentais = pgTable(
+  "aulas_experimentais",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    interessadoId: uuid("interessado_id").notNull().references(() => interessados.id, { onDelete: "cascade" }),
+    horarioId: uuid("horario_id").notNull().references(() => turmaHorarios.id),
+    data: date("data").notNull(),
+    status: text("status").notNull().default("marcada"),
+    criadoPor: uuid("criado_por").notNull().references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("aulas_experimentais_status_check", sql`${t.status} IN ('marcada','veio','faltou','cancelada')`),
+    index("aulas_experimentais_horario_data_idx").on(t.horarioId, t.data),
+    uniqueIndex("aulas_experimentais_ativa_unique").on(t.interessadoId, t.horarioId, t.data).where(sql`status <> 'cancelada'`),
+    index("aulas_experimentais_interessado_idx").on(t.interessadoId),
+  ],
 );

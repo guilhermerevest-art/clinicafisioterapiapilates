@@ -5,6 +5,7 @@ import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { alunasDaAula, vagasNaData } from "@/lib/aulas";
 import { semAula } from "@/lib/feriados";
+import { experimentaisDaAula, ROTULO_STATUS_EXPERIMENTAL } from "@/lib/interessados";
 import { dataBR, dataPorExtenso, dataReal, diaDaSemana, hojeISO, segundaDaSemana } from "@/lib/datas";
 import { ROTULO_FORMA } from "@/lib/matriculas";
 import { pode } from "@/lib/permissoes";
@@ -14,6 +15,8 @@ import { Avatar } from "../../../../clientes/avatar";
 import { desfazerEncaixeAction, encaixarAction, presencaAction } from "../../../actions";
 import { BotaoAcao, FormEncaixe } from "../../../formulario";
 import { Presenca } from "../../botoes";
+import { FormFinanceiro } from "../../../../financeiro/form";
+import { statusExperimentalAction } from "../../../../interessados/actions";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,11 +31,14 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
   const hoje = hojeISO();
   const admin = pode(eu.papeis, "turmas:gerenciar");
   const verFicha = pode(eu.papeis, "clientes:editar");
-  const [alunas, { capacidade, ocupadas, vagas }, bloqueio] = await Promise.all([
+  const [alunas, { capacidade, ocupadas, vagas }, bloqueio, experimentais] = await Promise.all([
     alunasDaAula(db, horarioId, data),
     vagasNaData(db, horarioId, data),
     semAula(db, h.turmaId, data),
+    experimentaisDaAula(db, horarioId, data),
   ]);
+  const caminho = `/turmas/aula/${horarioId}/${data}`;
+  const verInteressado = pode(eu.papeis, "interessados:gerenciar");
   const podeEncaixar = !bloqueio && admin && h.turma.ativa && vagas > 0 && data >= hoje;
   const creditos = podeEncaixar
     ? (await creditosEmAberto(db, { data })).filter(
@@ -105,6 +111,34 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
             </li>
           ))}
         </ul>
+      )}
+
+      {experimentais.length > 0 && (
+        <>
+          <h2 className="subtitulo mt-8">Aula experimental</h2>
+          <ul className="lista mt-3 max-w-md">
+            {experimentais.map((e) => (
+              <li key={e.id} className="flex flex-col gap-2 px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {verInteressado ? (
+                    <Link href={`/interessados/${e.interessadoId}`} className="link">{e.nome}</Link>
+                  ) : (
+                    <span className="font-medium">{e.nome}</span>
+                  )}
+                  <span className={`selo ${e.status === "veio" ? "selo-ok" : e.status === "faltou" ? "selo-alerta" : "selo-ouro"}`}>
+                    {e.status === "marcada" ? "Experimental" : ROTULO_STATUS_EXPERIMENTAL[e.status]}
+                  </span>
+                </div>
+                {e.status === "marcada" && !bloqueio && data <= hoje && verInteressado && (
+                  <div className="flex flex-wrap gap-2">
+                    <FormFinanceiro action={statusExperimentalAction.bind(null, e.id, "veio", caminho)} campos={[]} botao="Veio" classeBotao="btn-secundario" className="flex" />
+                    <FormFinanceiro action={statusExperimentalAction.bind(null, e.id, "faltou", caminho)} campos={[]} botao="Faltou" classeBotao="btn-secundario" className="flex" />
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {podeEncaixar && (

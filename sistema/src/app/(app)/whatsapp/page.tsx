@@ -78,7 +78,7 @@ async function Conteudo() {
           {log.map((m) => (
             <li key={m.id} className="flex flex-col gap-1 px-4 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Link href={`/clientes/${m.clienteId}`} className="link min-w-0 break-words">
+                <Link href={m.clienteId ? `/clientes/${m.clienteId}` : `/interessados/${m.interessadoId}`} className="link min-w-0 break-words">
                   {m.clienteNome}
                 </Link>
                 <span className={SELO[m.status]}>{ROTULO_STATUS[m.status]}</span>
