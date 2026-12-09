@@ -1,16 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { forbidden, notFound, redirect } from "next/navigation";
 import { exigirPermissao } from "@/auth";
 import { db } from "@/db";
 import { pode } from "@/lib/permissoes";
 import { buscarAtendimento, criarAtendimento, mudarStatusAtendimento, podeAcessarAtendimento, reagendarAtendimento } from "@/lib/atendimentos";
+import { definirExpediente, definirFaltaSemAvisoDesconta } from "@/lib/configuracoes";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
 import { CONHECIDAS, GENERICA } from "./erros";
 
-export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
+export type Estado = { erro?: string; ok?: boolean; valores?: Record<string, string[]>; k?: number };
 
 const txt = (f: FormData, k: string) => String(f.get(k) ?? "");
 
@@ -79,4 +80,31 @@ export async function reagendarAction(id: string, _: Estado, f: FormData): Promi
   }
   atualizar(id);
   return {};
+}
+
+async function exigirAdmin() {
+  const eu = await exigirPermissao("agenda:ver");
+  if (!pode(eu.papeis, "agenda:todas")) forbidden();
+}
+
+async function salvarConfig(f: FormData, fn: () => Promise<void>): Promise<Estado> {
+  try {
+    await fn();
+  } catch (e) {
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
+  }
+  revalidatePath("/agenda/configuracoes");
+  return { ok: true };
+}
+
+export async function salvarExpedienteAction(_: Estado, f: FormData): Promise<Estado> {
+  await exigirAdmin();
+  return salvarConfig(f, () =>
+    definirExpediente(db, { abre: txt(f, "abre"), fecha: txt(f, "fecha"), dias: f.getAll("dias").map((d) => Number(d)) }),
+  );
+}
+
+export async function salvarFaltaAction(_: Estado, f: FormData): Promise<Estado> {
+  await exigirAdmin();
+  return salvarConfig(f, () => definirFaltaSemAvisoDesconta(db, f.get("desconta") === "on"));
 }
