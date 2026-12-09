@@ -3,11 +3,14 @@ import { and, asc, desc, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import {
   atendimentos,
+  aulasExperimentais,
   clientes,
   configuracoes,
   confirmacoes,
+  interessados,
   listaEspera,
   mensagensWhatsapp,
+  prescricoesExercicio,
   turmaHorarios,
   turmas,
   usuarios,
@@ -19,6 +22,7 @@ import { dataBR, dataPorExtenso, diaDaSemana, hojeISO, somarDias } from "./datas
 import { NOME_DIA } from "./dias";
 import { reais } from "./dinheiro";
 import { filaDaTurma } from "./espera";
+import { novoLink } from "./exercicios";
 import { logarErro } from "./erros-db";
 import { semAula } from "./feriados";
 import { horariosDaAluna } from "./matriculas";
@@ -66,6 +70,8 @@ export const TIPOS = [
   "recibo",
   "falta",
   "sumido",
+  "lembrete_experimental",
+  "exercicios",
 ] as const;
 export type TipoMensagem = (typeof TIPOS)[number];
 
@@ -116,6 +122,16 @@ export const MODELOS: Record<TipoMensagem, { rotulo: string; variaveis: string[]
     rotulo: "Faz tempo que não vem (enviada do painel)",
     variaveis: ["nome"],
     padrao: `Olá, {nome}! Faz alguns dias que não te vemos no Pilates. Está tudo bem? Se precisar, ajustamos seu horário. É só responder esta mensagem.\n${ASSINATURA}`,
+  },
+  exercicios: {
+    rotulo: "Exercícios para casa (enviada da ficha)",
+    variaveis: ["nome", "profissional", "link", "validade"],
+    padrao: `Olá, {nome}! Seus exercícios para fazer em casa, passados por {profissional}, estão neste link (vale até {validade}): {link}\nQuando fizer, toque em "Fiz hoje". Qualquer dúvida ou desconforto, fale com a gente.\n${ASSINATURA}`,
+  },
+  lembrete_experimental: {
+    rotulo: "Lembrete da aula experimental (véspera, 18h)",
+    variaveis: ["nome", "data", "hora", "turma"],
+    padrao: `Olá, {nome}! Lembrete da sua aula experimental de Pilates amanhã, {data}, às {hora} ({turma}). Venha com roupa confortável. Se não puder vir, é só responder esta mensagem.\n${ASSINATURA}`,
   },
 };
 
@@ -169,7 +185,9 @@ export type Resultado = "enviada" | "falhou" | "repetida" | "bloqueada";
 const MAX_TENTATIVAS = 3;
 
 type Mensagem = {
-  clienteId: string;
+  /** Cliente ou interessado (aula experimental): um dos dois. */
+  clienteId?: string;
+  interessadoId?: string;
   tipo: TipoMensagem;
   /** Mensagem automática: a mesma chave nunca sai duas vezes (só reenvia se falhou, até 3 tentativas). */
   chave?: string;
@@ -179,14 +197,22 @@ type Mensagem = {
 
 /** Registra e envia. Cliente inativo ou que não quer WhatsApp: não envia nem registra ("bloqueada"). */
 export async function enviarMensagem(db: Db, api: Enviar | null, m: Mensagem): Promise<Resultado> {
-  const [c] = await db
-    .select({ telefone: clientes.telefone, aceita: clientes.aceitaWhatsapp, ativo: clientes.ativo })
-    .from(clientes)
-    .where(eq(clientes.id, m.clienteId));
+  const [c] = m.clienteId
+    ? await db
+        .select({ telefone: clientes.telefone, aceita: clientes.aceitaWhatsapp, ativo: clientes.ativo })
+        .from(clientes)
+        .where(eq(clientes.id, m.clienteId))
+    : m.interessadoId
+      ? await db
+          .select({ telefone: interessados.telefone, aceita: interessados.aceitaWhatsapp, ativo: sql<boolean>`true` })
+          .from(interessados)
+          .where(eq(interessados.id, m.interessadoId))
+      : [];
   if (!c) throw new Error("Cliente não encontrado");
   if (!c.aceita || !c.ativo) return "bloqueada";
 
-  const base = { clienteId: m.clienteId, tipo: m.tipo, telefone: c.telefone, texto: "", enviadoPor: m.enviadoPor ?? null };
+  const destino = m.clienteId ? { clienteId: m.clienteId } : { interessadoId: m.interessadoId! };
+  const base = { ...destino, tipo: m.tipo, telefone: c.telefone, texto: "", enviadoPor: m.enviadoPor ?? null };
   let id: string | undefined;
   if (m.chave) {
     // Reserva a chave antes de enviar: duas rodadas ao mesmo tempo não mandam duas vezes.
@@ -232,11 +258,14 @@ export async function enviarMensagem(db: Db, api: Enviar | null, m: Mensagem): P
 
 export type MensagemLinha = typeof mensagensWhatsapp.$inferSelect & { clienteNome: string };
 
+/** Nome de quem recebeu: cliente ou interessado (aula experimental). */
+
 export async function listarMensagens(db: Db, f: { clienteId?: string; limite?: number } = {}): Promise<MensagemLinha[]> {
   const rs = await db
-    .select({ m: mensagensWhatsapp, clienteNome: clientes.nome })
+    .select({ m: mensagensWhatsapp, clienteNome: sql<string>`coalesce(${clientes.nome}, ${interessados.nome} || ' (interessado)')` })
     .from(mensagensWhatsapp)
-    .innerJoin(clientes, eq(clientes.id, mensagensWhatsapp.clienteId))
+    .leftJoin(clientes, eq(clientes.id, mensagensWhatsapp.clienteId))
+    .leftJoin(interessados, eq(interessados.id, mensagensWhatsapp.interessadoId))
     .where(f.clienteId ? eq(mensagensWhatsapp.clienteId, f.clienteId) : undefined)
     .orderBy(desc(mensagensWhatsapp.criadoEm))
     .limit(f.limite ?? 100);
@@ -458,12 +487,60 @@ export async function enviarLembretes(db: Db, api: Enviar | null, opts: { base: 
     }
   }
 
+  // Aula experimental de amanhã: lembrete para o interessado (sem link; ele responde a mensagem).
+  const exps = await db
+    .select({ id: aulasExperimentais.id, interessadoId: aulasExperimentais.interessadoId, nome: interessados.nome, inicio: turmaHorarios.inicio, turma: turmas.nome, turmaId: turmas.id })
+    .from(aulasExperimentais)
+    .innerJoin(interessados, eq(interessados.id, aulasExperimentais.interessadoId))
+    .innerJoin(turmaHorarios, eq(turmaHorarios.id, aulasExperimentais.horarioId))
+    .innerJoin(turmas, eq(turmas.id, turmaHorarios.turmaId))
+    .where(and(eq(aulasExperimentais.data, amanha), eq(aulasExperimentais.status, "marcada")));
+  for (const e of exps) {
+    if (await semAula(db, e.turmaId, amanha)) continue;
+    somar(
+      cont,
+      await enviarMensagem(db, api, {
+        interessadoId: e.interessadoId,
+        tipo: "lembrete_experimental",
+        chave: `lembrete:experimental:${e.id}:${amanha}`,
+        texto: renderizar(ms.lembrete_experimental, { nome: primeiroNome(e.nome), data: dataPorExtenso(amanha), hora: e.inicio.slice(0, 5), turma: e.turma }),
+      }),
+    );
+  }
+
   for (const t of await listarTurmas(db, {})) {
     if (t.matriculadas >= t.capacidade) continue;
     const [primeira] = await filaDaTurma(db, t.id);
     if (primeira) somar(cont, await avisarVaga(db, api, primeira.id, ms));
   }
   return cont;
+}
+
+/** Exercícios para casa: gera um link novo (o anterior para de valer) e envia. */
+export async function enviarExercicios(db: Db, api: Enviar | null, prescricaoId: string, base: string, enviadoPor: string): Promise<Resultado> {
+  const [p] = await db
+    .select({ clienteId: prescricoesExercicio.clienteId, nome: clientes.nome, prof: prescricoesExercicio.profissionalNome, validaAte: prescricoesExercicio.validaAte })
+    .from(prescricoesExercicio)
+    .innerJoin(clientes, eq(clientes.id, prescricoesExercicio.clienteId))
+    .where(eq(prescricoesExercicio.id, prescricaoId));
+  if (!p) throw new Error("Prescrição não encontrada");
+  const [c] = await db.select({ aceita: clientes.aceitaWhatsapp }).from(clientes).where(eq(clientes.id, p.clienteId));
+  if (!c?.aceita) throw new Error("Cliente não quer receber WhatsApp");
+  const token = await novoLink(db, prescricaoId);
+  const ms = await modelos(db);
+  return exigirEnvio(
+    await enviarMensagem(db, api, {
+      clienteId: p.clienteId,
+      tipo: "exercicios",
+      enviadoPor,
+      texto: renderizar(ms.exercicios, {
+        nome: primeiroNome(p.nome),
+        profissional: primeiroNome(p.prof),
+        link: `${base.replace(/\/+$/, "")}/e/${token}`,
+        validade: dataBR(p.validaAte),
+      }),
+    }),
+  );
 }
 
 /** Aviso de vaga à pessoa da fila (uma vez por entrada na fila). */

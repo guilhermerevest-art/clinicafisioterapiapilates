@@ -7,11 +7,13 @@ import { reais } from "@/lib/dinheiro";
 import { escopoDe, type Escopo } from "@/lib/faltas";
 import { pode } from "@/lib/permissoes";
 import { MODELOS, type TipoMensagem } from "@/lib/whatsapp";
+import { ROTULO_ORIGEM, type Origem } from "@/lib/interessados";
 import {
   frequencia,
   periodoDe,
   relatorioAlunos,
   relatorioFisio,
+  relatorioInteressados,
   relatorioPlataformas,
   relatorioWhatsapp,
   type LinhaFrequencia,
@@ -121,7 +123,8 @@ async function Fisio({ escopo, p }: { escopo: Escopo; p: Periodo }) {
 }
 
 async function Alunos({ p }: { p: Periodo }) {
-  const r = await relatorioAlunos(db, p);
+  const [r, ri] = await Promise.all([relatorioAlunos(db, p), relatorioInteressados(db, p)]);
+  const soma = (k: "novos" | "experimentais" | "vieram" | "viraramClientes") => ri.porOrigem.reduce((s, x) => s + x[k], 0);
   return (
     <>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
@@ -136,6 +139,19 @@ async function Alunos({ p }: { p: Periodo }) {
       <Tabela titulo="Entraram no Pilates" colunas={["Aluna", "Início"]} linhas={r.novos.map((x) => [x.nome, dataBR(x.inicio)])} />
       <Tabela titulo="Saíram do Pilates" colunas={["Aluna", "Última aula"]} linhas={r.saidas.map((x) => [x.nome, dataBR(x.fim)])} />
       <Tabela titulo="Planos cancelados, por motivo" colunas={["Motivo", "Planos"]} linhas={r.cancelamentos.map((x) => [x.motivo, x.quantidade])} />
+
+      <h2 className="subtitulo mt-10">Interessados e aula experimental</h2>
+      <div className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Numero rotulo="Novos interessados" valor={soma("novos")} />
+        <Numero rotulo="Aulas experimentais" valor={soma("experimentais")} detalhe={`${soma("vieram")} vieram`} />
+        <Numero rotulo="Viraram clientes" valor={soma("viraramClientes")} />
+      </div>
+      <Tabela
+        titulo="Por origem"
+        colunas={["Origem", "Novos", "Experimentais", "Vieram", "Viraram clientes", "Não seguiram"]}
+        linhas={ri.porOrigem.map((x) => [ROTULO_ORIGEM[x.origem as Origem] ?? x.origem, x.novos, x.experimentais, x.vieram, x.viraramClientes, x.naoSeguiram])}
+      />
+      <Tabela titulo="Por que não seguiram" colunas={["Motivo", "Pessoas"]} linhas={ri.motivos.map((x) => [x.motivo, x.quantidade])} />
     </>
   );
 }

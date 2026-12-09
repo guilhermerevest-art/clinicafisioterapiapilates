@@ -1,6 +1,6 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import type { Db } from "@/db";
-import { aulas, clientes, matriculas, presencas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
+import { aulas, aulasExperimentais, clientes, matriculas, presencas, reposicoes, turmaHorarios, turmas } from "@/db/schema";
 import { limiteReposicoesMes, validadeReposicaoDias } from "./configuracoes";
 import { dataReal, diaDaSemana, hojeISO, somarDias } from "./datas";
 import { semAula } from "./feriados";
@@ -80,13 +80,17 @@ export async function alunasDaAula(db: Db, horarioId: string, data: string): Pro
   return lista.sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
-/** Vaga = capacidade − matriculadas + faltas justificadas delas − reposições encaixadas. */
+/** Vaga = capacidade − matriculadas + faltas justificadas delas − reposições encaixadas − aulas experimentais. */
 export async function vagasNaData(db: Db, horarioId: string, data: string) {
   const h = await buscarHorario(db, horarioId);
   if (!h) throw new Error("Horário não encontrado");
-  const ocupadas = (await alunasDaAula(db, horarioId, data)).filter(
-    (a) => !(a.tipo === "matricula" && a.status === "falta_justificada"),
-  ).length;
+  const [{ n: experimentais }] = await db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(aulasExperimentais)
+    .where(and(eq(aulasExperimentais.horarioId, horarioId), eq(aulasExperimentais.data, data), sql`${aulasExperimentais.status} IN ('marcada','veio')`));
+  const ocupadas =
+    (await alunasDaAula(db, horarioId, data)).filter((a) => !(a.tipo === "matricula" && a.status === "falta_justificada")).length +
+    experimentais;
   const capacidade = h.turma.capacidade;
   return { capacidade, ocupadas, vagas: capacidade - ocupadas };
 }

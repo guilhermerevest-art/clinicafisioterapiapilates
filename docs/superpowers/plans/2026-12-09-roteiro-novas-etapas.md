@@ -4,7 +4,7 @@ Data: 2026-12-09. Pedido do usuário: "Vamos montar o plano o que podemos fazer 
 nosso sistema, pensei em um plano de evolução do aluno, uma aba de relatórios, na
 página inicial um destaque para quem faltou a aula, e veja outras coisas".
 
-**Status:** ordem confirmada pelo usuário em 2026-12-09 ("Siga o plano"). Etapa 8 no PR #9 e etapa 9 no PR #10 (mergeados). Etapa 10 (Relatórios) no PR seguinte: abas Frequência, Fisio, Alunos, Gympass/TotalPass e WhatsApp; o financeiro continua em /financeiro/relatorio, com atalho na aba. Exportações CSV ficam registradas na tabela `exportacoes` (migration 0016).
+**Status:** ordem confirmada pelo usuário em 2026-12-09 ("Siga o plano"). Etapas 8 a 12 nos PRs #9, #10, #11, #13 e #14 (mergeados). Etapa 13 (exercícios para casa, migration 0019) no PR seguinte: catálogo /exercicios, prescrição na ficha do cliente com validade do link (7 a 90 dias), envio pelo WhatsApp e página pública /e/[token] com "Fiz hoje" e os últimos 7 dias.
 
 Ponto de partida (main em `d5ae0b4`): etapas 1 a 7, check-in pelo rosto com
 Gympass/TotalPass (PR 7) e migrations no deploy (PR 8). O modo de entrega continua o

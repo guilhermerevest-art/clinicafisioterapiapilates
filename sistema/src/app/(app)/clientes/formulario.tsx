@@ -22,10 +22,12 @@ export function FormCliente({
   action,
   inicial,
   fotoAtual = null,
+  criando = !inicial,
 }: {
   action: (e: Estado, f: FormData) => Promise<Estado>;
   inicial?: Inicial;
   fotoAtual?: string | null; // URL da foto gravada
+  criando?: boolean; // cadastro novo (pede o aceite do termo), mesmo vindo com dados preenchidos
 }) {
   const [estado, formAction, pendente] = useActionState(action, {});
   const v = estado.valores; // após erro, reexibe o digitado (o React zera o form depois da ação)
@@ -84,7 +86,7 @@ export function FormCliente({
         Observações (opcional)
         <textarea name="observacoes" rows={3} defaultValue={t("observacoes", inicial?.observacoes ?? "")} className="entrada" />
       </label>
-      {!inicial && (
+      {criando && (
         <label className="flex min-h-11 items-start gap-2 text-sm">
           <input type="checkbox" name="consentimento" required defaultChecked={c("consentimento", false)} className="caixa mt-0.5 shrink-0" />
           O cliente leu e aceitou o termo de uso de dados (LGPD)

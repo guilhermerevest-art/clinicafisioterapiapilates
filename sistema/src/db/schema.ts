@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, boolean, check, customType, date, index, integer, jsonb, pgTable, primaryKey, real, smallint, text, timestamp, unique, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
@@ -43,6 +43,8 @@ export const clientes = pgTable("clientes", {
   gympassId: text("gympass_id").unique(),
   // Etapa 9: prazo de reavaliação só deste aluno, em meses; null = padrão da clínica.
   reavaliacaoMeses: smallint("reavaliacao_meses"),
+  // Etapa 12: dados pessoais apagados a pedido do titular (LGPD art. 18). Cadastro travado depois disso.
+  anonimizadoEm: timestamp("anonimizado_em", { withTimezone: true }),
 });
 
 export const turmas = pgTable(
@@ -529,7 +531,9 @@ export const mensagensWhatsapp = pgTable(
   "mensagens_whatsapp",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    // Cliente ou interessado (aula experimental, etapa 11): sempre um dos dois.
+    clienteId: uuid("cliente_id").references(() => clientes.id),
+    interessadoId: uuid("interessado_id").references((): AnyPgColumn => interessados.id, { onDelete: "cascade" }),
     tipo: text("tipo").notNull(),
     chave: text("chave").unique(),
     telefone: text("telefone").notNull(),
@@ -544,6 +548,7 @@ export const mensagensWhatsapp = pgTable(
   },
   (t) => [
     check("mensagens_whatsapp_status_check", sql`${t.status} IN ('pendente','enviada','falhou')`),
+    check("mensagens_whatsapp_destino_check", sql`(${t.clienteId} IS NULL) <> (${t.interessadoId} IS NULL)`),
     index("mensagens_whatsapp_cliente_idx").on(t.clienteId, t.criadoEm),
     index("mensagens_whatsapp_criado_idx").on(t.criadoEm),
   ],
@@ -731,7 +736,143 @@ export const exportacoes = pgTable(
     tipo: text("tipo").notNull(),
     de: date("de").notNull(),
     ate: date("ate").notNull(),
+    // Etapa 12: exportação dos dados de um cliente (direito de acesso do titular).
+    clienteId: uuid("cliente_id").references(() => clientes.id),
     em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("exportacoes_em_idx").on(t.em)],
+);
+
+// ---------- Interessados e aula experimental (etapa 11) ----------
+
+// Quem ainda não é cliente. Quem não vira cliente é apagado depois do prazo configurado (LGPD).
+export const interessados = pgTable(
+  "interessados",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    nome: text("nome").notNull(),
+    telefone: text("telefone").notNull(),
+    origem: text("origem").notNull(),
+    interesse: text("interesse").notNull().default("pilates"),
+    observacao: text("observacao"),
+    aceitaWhatsapp: boolean("aceita_whatsapp").notNull().default(true),
+    consentimentoEm: timestamp("consentimento_em", { withTimezone: true }).notNull(),
+    status: text("status").notNull().default("novo"),
+    motivoNaoSeguiu: text("motivo_nao_seguiu"),
+    clienteId: uuid("cliente_id").references(() => clientes.id),
+    criadoPor: uuid("criado_por").notNull().references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+    encerradoEm: timestamp("encerrado_em", { withTimezone: true }),
+  },
+  (t) => [
+    check("interessados_origem_check", sql`${t.origem} IN ('instagram','site','indicacao','gympass','totalpass','passou_na_frente','outro')`),
+    check("interessados_interesse_check", sql`${t.interesse} IN ('pilates','fisio','os_dois')`),
+    check("interessados_status_check", sql`${t.status} IN ('novo','virou_cliente','nao_seguiu')`),
+    index("interessados_criado_idx").on(t.criadoEm),
+  ],
+);
+
+// Aula experimental numa aula real da turma: ocupa uma vaga naquela data.
+export const aulasExperimentais = pgTable(
+  "aulas_experimentais",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    interessadoId: uuid("interessado_id").notNull().references(() => interessados.id, { onDelete: "cascade" }),
+    horarioId: uuid("horario_id").notNull().references(() => turmaHorarios.id),
+    data: date("data").notNull(),
+    status: text("status").notNull().default("marcada"),
+    criadoPor: uuid("criado_por").notNull().references(() => usuarios.id),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("aulas_experimentais_status_check", sql`${t.status} IN ('marcada','veio','faltou','cancelada')`),
+    index("aulas_experimentais_horario_data_idx").on(t.horarioId, t.data),
+    uniqueIndex("aulas_experimentais_ativa_unique").on(t.interessadoId, t.horarioId, t.data).where(sql`status <> 'cancelada'`),
+    index("aulas_experimentais_interessado_idx").on(t.interessadoId),
+  ],
+);
+
+// ---------- LGPD (etapa 12) ----------
+
+// Histórico de aceites e revogações: termo de uso de dados, biometria e WhatsApp.
+export const consentimentos = pgTable(
+  "consentimentos",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    tipo: text("tipo").notNull(),
+    acao: text("acao").notNull(),
+    versao: text("versao"),
+    registradoPor: uuid("registrado_por").references(() => usuarios.id),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("consentimentos_tipo_check", sql`${t.tipo} IN ('termo','biometria','whatsapp')`),
+    check("consentimentos_acao_check", sql`${t.acao} IN ('aceite','revogacao')`),
+    index("consentimentos_cliente_idx").on(t.clienteId, t.em),
+  ],
+);
+
+// ---------- Exercícios para casa (etapa 13) ----------
+
+// Catálogo da clínica. Vídeo é um link (YouTube, Drive…): o sistema não guarda arquivo.
+export const exerciciosCatalogo = pgTable("exercicios_catalogo", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  nome: text("nome").notNull(),
+  descricao: text("descricao"),
+  seriesPadrao: text("series_padrao"),
+  videoUrl: text("video_url"),
+  ativo: boolean("ativo").notNull().default(true),
+  criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+});
+
+// Prescrição assinada (nome e CREFITO gravados) e não editada: mudar = nova prescrição, que encerra a anterior.
+// O paciente abre pelo link com token (só o hash fica aqui), sem login e sem dado na URL.
+export const prescricoesExercicio = pgTable(
+  "prescricoes_exercicio",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    clienteId: uuid("cliente_id").notNull().references(() => clientes.id),
+    profissionalId: uuid("profissional_id").notNull().references(() => usuarios.id),
+    profissionalNome: text("profissional_nome").notNull(),
+    profissionalCrefito: text("profissional_crefito").notNull(),
+    orientacoes: text("orientacoes"),
+    inicio: date("inicio").notNull(),
+    validaAte: date("valida_ate").notNull(),
+    tokenHash: text("token_hash").unique(),
+    encerradaEm: timestamp("encerrada_em", { withTimezone: true }),
+    criadoEm: timestamp("criado_em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    check("prescricoes_exercicio_validade_check", sql`${t.validaAte} >= ${t.inicio}`),
+    index("prescricoes_exercicio_cliente_idx").on(t.clienteId, t.criadoEm),
+  ],
+);
+
+// Itens copiados do catálogo na hora da prescrição: editar o catálogo não muda o que foi assinado.
+export const itensPrescricao = pgTable(
+  "itens_prescricao",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    prescricaoId: uuid("prescricao_id").notNull().references(() => prescricoesExercicio.id),
+    exercicioId: uuid("exercicio_id").references(() => exerciciosCatalogo.id),
+    nome: text("nome").notNull(),
+    descricao: text("descricao"),
+    series: text("series"),
+    videoUrl: text("video_url"),
+    ordem: integer("ordem").notNull().default(0),
+  },
+  (t) => [index("itens_prescricao_idx").on(t.prescricaoId, t.ordem)],
+);
+
+// "Fiz hoje" do paciente: um por dia.
+export const feitosExercicio = pgTable(
+  "feitos_exercicio",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    prescricaoId: uuid("prescricao_id").notNull().references(() => prescricoesExercicio.id),
+    data: date("data").notNull(),
+    em: timestamp("em", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique("feitos_exercicio_dia_unique").on(t.prescricaoId, t.data)],
 );

@@ -120,6 +120,27 @@
       "when": 1796825088108,
       "tag": "0016_relatorios_exportacoes",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796826675368,
+      "tag": "0017_interessados_experimental",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796827615417,
+      "tag": "0018_lgpd",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796829414460,
+      "tag": "0019_exercicios_casa",
+      "breakpoints": true
     }
   ]
 }

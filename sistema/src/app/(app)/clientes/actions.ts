@@ -15,6 +15,7 @@ import {
 import { revogarBiometria, salvarBiometria } from "@/lib/checkin";
 import { logarErro } from "@/lib/erros-db";
 import { valoresDe } from "@/lib/form";
+import { marcarVirouCliente } from "@/lib/interessados";
 
 // valores/k: o formulário reexibe o que foi digitado após erro (k muda a cada envio e remonta o form).
 export type Estado = { erro?: string; valores?: Record<string, string[]>; k?: number };
@@ -50,6 +51,8 @@ const CONHECIDAS = new Set([
   "E-mail inválido",
   "Foto inválida",
   "Foto muito grande",
+  "Interessado não encontrado",
+  "Cliente anonimizado: cadastro travado",
 ]);
 
 // Arquivo vazio = sem mudança. Tamanho checado antes de ler os bytes.
@@ -79,6 +82,25 @@ export async function criarAction(_: Estado, f: FormData): Promise<Estado> {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
   redirect("/clientes");
+}
+
+/** Cadastro a partir de um interessado (aula experimental): marca que virou cliente na mesma transação. */
+export async function criarDeInteressadoAction(interessadoId: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("clientes:editar");
+  let clienteId: string;
+  try {
+    const foto = await lerFoto(f);
+    clienteId = await db.transaction(async (tx) => {
+      const c = await criarCliente(tx, ler(f));
+      if (foto) await definirFoto(tx, c.id, foto);
+      await marcarVirouCliente(tx, interessadoId, c.id);
+      return c.id;
+    });
+  } catch (e) {
+    return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
+  }
+  revalidatePath("/interessados");
+  redirect(`/clientes/${clienteId}`);
 }
 
 export async function editarAction(id: string, _: Estado, f: FormData): Promise<Estado> {
