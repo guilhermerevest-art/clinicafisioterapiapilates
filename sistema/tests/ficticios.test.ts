@@ -73,7 +73,17 @@ test("cria a massa de dados, sem mensagens nem cobranças extras, e apaga só o 
   await enviarAvisosCobranca(db, api, HOJE);
   expect(await contar("mensagens_whatsapp")).toBe(0);
 
+  // Coisas que o sistema gera depois (nota fiscal, contrato para aceite) também saem junto.
+  await db.execute(sql`INSERT INTO notas_fiscais (pagamento_id, cliente_id, valor_centavos)
+    SELECT id, cliente_id, 1000 FROM pagamentos WHERE cliente_id IS NOT NULL LIMIT 1`);
+  await db.execute(sql`INSERT INTO aceites_documento (cliente_id, tipo, titulo, texto, hash, expira_em)
+    SELECT id, 'contrato', 'Contrato', 'texto', 'h', now() FROM clientes WHERE email LIKE '%@exemplo.test' LIMIT 1`);
+  expect(await contar("notas_fiscais")).toBe(1);
+  expect(await contar("aceites_documento")).toBe(1);
+
   const apagados = await apagarFicticios(db);
+  expect(apagados.notas_fiscais).toBe(1);
+  expect(apagados.aceites_documento).toBe(1);
   expect(apagados.clientes).toBe(40);
   expect(apagados.registros_prontuario).toBe(r.registros_prontuario);
   expect(await existemFicticios(db)).toBe(false);
