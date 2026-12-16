@@ -32,10 +32,13 @@ export function FormTurma({
   action,
   professoras,
   inicial,
+  comHorario,
 }: {
   action: Acao;
   professoras: { id: string; nome: string }[];
   inicial?: { nome: string; professoraId: string; capacidade: number };
+  /** Turma nova: pede o primeiro dia e hora (obrigatório). */
+  comHorario?: boolean;
 }) {
   const { estado, formAction, pendente, t } = useForm(action);
   return (
@@ -58,16 +61,21 @@ export function FormTurma({
         Capacidade (vagas)
         <input name="capacidade" type="number" inputMode="numeric" min={1} max={50} required defaultValue={t("capacidade", String(inicial?.capacidade ?? ""))} className={campo} />
       </label>
+      {comHorario && (
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-1 font-medium">Primeiro horário</legend>
+          <p className="texto-suave">Toda turma precisa de pelo menos um dia e hora. Depois de salvar dá para adicionar outros.</p>
+          <CamposHorario t={t} />
+        </fieldset>
+      )}
       <button type="submit" disabled={pendente} className={botao}>Salvar</button>
     </form>
   );
 }
 
-export function FormHorario({ action }: { action: Acao }) {
-  const { estado, formAction, pendente, t } = useForm(action);
+function CamposHorario({ t }: { t: (k: string, d: string) => string }) {
   return (
-    <form key={estado.k ?? 0} action={formAction} className="formulario mt-4">
-      <Erro erro={estado.erro} />
+    <>
       <label className="campo">
         Dia
         <select name="diaSemana" required defaultValue={t("diaSemana", "1")} className={campo}>
@@ -86,6 +94,16 @@ export function FormHorario({ action }: { action: Acao }) {
           <input name="fim" type="time" required defaultValue={t("fim", "")} className={campo} />
         </label>
       </div>
+    </>
+  );
+}
+
+export function FormHorario({ action }: { action: Acao }) {
+  const { estado, formAction, pendente, t } = useForm(action);
+  return (
+    <form key={estado.k ?? 0} action={formAction} className="formulario mt-4">
+      <Erro erro={estado.erro} />
+      <CamposHorario t={t} />
       <button type="submit" disabled={pendente} className={botao}>Adicionar horário</button>
     </form>
   );

@@ -44,8 +44,37 @@ async function exigirProfessora(tx: Tx | Db, id: string) {
   if (!p) throw new Error("Professora inválida");
 }
 
-/** Há horário de outra turma ATIVA da professora que se sobrepõe a algum dos intervalos dados? */
-async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { diaSemana: number; inicio: string; fim: string }[]) {
+type Intervalo = { diaSemana: number; inicio: string; fim: string };
+
+/** Um estúdio só: serializa toda checagem de choque entre horários de turmas. */
+async function travarGrade(tx: Tx) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext('turma_horarios:grade'))`);
+}
+
+/** A própria turma já tem horário que se sobrepõe a algum dos dados? (vale também para turma inativa) */
+async function repeteNaTurma(tx: Tx, turmaId: string, hs: Intervalo[]) {
+  for (const h of hs) {
+    const [x] = await tx
+      .select({ id: turmaHorarios.id })
+      .from(turmaHorarios)
+      .where(
+        and(
+          eq(turmaHorarios.turmaId, turmaId),
+          eq(turmaHorarios.diaSemana, h.diaSemana),
+          lt(turmaHorarios.inicio, h.fim),
+          gt(turmaHorarios.fim, h.inicio),
+        ),
+      )
+      .limit(1);
+    if (x) throw new Error("A turma já tem esse horário");
+  }
+}
+
+/**
+ * Algum intervalo choca com horário de outra turma ATIVA (de qualquer professora) ou com
+ * atendimento de fisio da professora? Encostado (fim = início) pode.
+ */
+async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: Intervalo[]) {
   for (const h of hs) {
     const [x] = await tx
       .select({ id: turmaHorarios.id })
@@ -53,7 +82,6 @@ async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { dia
       .innerJoin(turmas, eq(turmas.id, turmaHorarios.turmaId))
       .where(
         and(
-          eq(turmas.professoraId, professoraId),
           eq(turmas.ativa, true),
           ne(turmas.id, turmaId),
           eq(turmaHorarios.diaSemana, h.diaSemana),
@@ -62,7 +90,7 @@ async function conflita(tx: Tx, professoraId: string, turmaId: string, hs: { dia
         ),
       )
       .limit(1);
-    if (x) throw new Error("Professora já tem turma nesse horário");
+    if (x) throw new Error("Já existe outra turma nesse dia e horário");
     if (await haAtendimentoNoHorario(tx, professoraId, h.diaSemana, h.inicio, h.fim, hojeISO())) {
       throw new Error("Professora tem atendimento de fisio nesse horário");
     }
@@ -77,6 +105,22 @@ export async function listarProfessoras(db: Db): Promise<{ id: string; nome: str
     .orderBy(asc(usuarios.nome));
 }
 
+/** Cria a turma já com o primeiro horário (obrigatório). É o caminho usado pela tela. */
+export async function criarTurmaComHorario(db: Db, dados: unknown, horario: unknown): Promise<Turma> {
+  const d = validar(turmaSchema, dados);
+  const h = validar(horarioSchema, horario);
+  await exigirProfessora(db, d.professoraId);
+  return db.transaction(async (tx) => {
+    await travarGrade(tx);
+    await travarUsuarios(tx, [d.professoraId]);
+    await conflita(tx, d.professoraId, "00000000-0000-0000-0000-000000000000", [h]);
+    const [t] = await tx.insert(turmas).values(d).returning();
+    await tx.insert(turmaHorarios).values({ ...h, turmaId: t.id });
+    return t;
+  });
+}
+
+/** Só a turma, sem horário: uso interno e testes. A tela cria por criarTurmaComHorario. */
 export async function criarTurma(db: Db, dados: unknown): Promise<Turma> {
   const d = validar(turmaSchema, dados);
   await exigirProfessora(db, d.professoraId);
@@ -92,6 +136,7 @@ export async function editarTurma(db: Db, id: string, dados: unknown): Promise<T
     const trocou = d.professoraId !== atual.professoraId;
     if (trocou) await exigirProfessora(tx, d.professoraId);
     if (atual.ativa && trocou) {
+      await travarGrade(tx);
       await travarUsuarios(tx, [atual.professoraId, d.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
       await conflita(tx, d.professoraId, id, hs);
@@ -111,8 +156,10 @@ export async function definirTurmaAtiva(db: Db, id: string, ativa: boolean): Pro
     const [t] = await tx.select().from(turmas).where(eq(turmas.id, id)).for("update");
     if (!t) throw new Error("Turma não encontrada");
     if (ativa && !t.ativa) {
+      await travarGrade(tx);
       await travarUsuarios(tx, [t.professoraId]);
       const hs = await tx.select().from(turmaHorarios).where(eq(turmaHorarios.turmaId, id));
+      if (!hs.length) throw new Error("A turma precisa ter pelo menos um horário");
       await conflita(tx, t.professoraId, id, hs);
     }
     if (!ativa && t.ativa) {
@@ -140,6 +187,8 @@ export async function adicionarHorario(db: Db, turmaId: string, dados: unknown):
   return db.transaction(async (tx) => {
     const [t] = await tx.select().from(turmas).where(eq(turmas.id, turmaId)).for("update");
     if (!t) throw new Error("Turma não encontrada");
+    await travarGrade(tx);
+    await repeteNaTurma(tx, turmaId, [d]);
     if (t.ativa) {
       await travarUsuarios(tx, [t.professoraId]);
       await conflita(tx, t.professoraId, turmaId, [d]);
@@ -150,11 +199,17 @@ export async function adicionarHorario(db: Db, turmaId: string, dados: unknown):
 }
 
 export async function removerHorario(db: Db, horarioId: string): Promise<void> {
-  const [h] = await db.select({ id: turmaHorarios.id }).from(turmaHorarios).where(eq(turmaHorarios.id, horarioId));
-  if (!h) throw new Error("Horário não encontrado");
-  const [a] = await db.select({ id: aulas.id }).from(aulas).where(eq(aulas.horarioId, horarioId)).limit(1);
-  if (a) throw new Error("Horário já tem aulas registradas");
-  await db.delete(turmaHorarios).where(eq(turmaHorarios.id, horarioId));
+  await db.transaction(async (tx) => {
+    const [h] = await tx.select({ turmaId: turmaHorarios.turmaId }).from(turmaHorarios).where(eq(turmaHorarios.id, horarioId));
+    if (!h) throw new Error("Horário não encontrado");
+    // Trava a turma: duas remoções ao mesmo tempo não podem deixá-la sem horário.
+    await tx.select({ id: turmas.id }).from(turmas).where(eq(turmas.id, h.turmaId)).for("update");
+    const [a] = await tx.select({ id: aulas.id }).from(aulas).where(eq(aulas.horarioId, horarioId)).limit(1);
+    if (a) throw new Error("Horário já tem aulas registradas");
+    const [{ n }] = await tx.select({ n: count() }).from(turmaHorarios).where(eq(turmaHorarios.turmaId, h.turmaId));
+    if (n <= 1) throw new Error("A turma precisa ter pelo menos um horário");
+    await tx.delete(turmaHorarios).where(eq(turmaHorarios.id, horarioId));
+  });
 }
 
 async function detalhar(db: Db, ts: { turma: Turma; professoraNome: string }[]): Promise<TurmaDetalhe[]> {

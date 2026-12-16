@@ -15,7 +15,7 @@ import { desfazerEncaixe, encaixarReposicao } from "@/lib/reposicoes";
 import {
   adicionarHorario,
   buscarHorario,
-  criarTurma,
+  criarTurmaComHorario,
   definirTurmaAtiva,
   editarTurma,
   podeAcessarTurma,
@@ -34,7 +34,9 @@ const CONHECIDAS = new Set([
   "Capacidade inválida",
   "Turma não encontrada",
   "Capacidade menor que o número de alunas matriculadas",
-  "Professora já tem turma nesse horário",
+  "Já existe outra turma nesse dia e horário",
+  "A turma já tem esse horário",
+  "A turma precisa ter pelo menos um horário",
   "Professora tem atendimento de fisio nesse horário",
   "Dia da semana inválido",
   "Horário inválido",
@@ -102,12 +104,14 @@ const dadosTurma = (f: FormData) => ({
   capacidade: txt(f, "capacidade"),
 });
 
+const dadosHorario = (f: FormData) => ({ diaSemana: txt(f, "diaSemana"), inicio: txt(f, "inicio"), fim: txt(f, "fim") });
+
 export async function criarTurmaAction(_: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
   sincronizarGoogleDepois();
   let id: string;
   try {
-    id = (await criarTurma(db, dadosTurma(f))).id;
+    id = (await criarTurmaComHorario(db, dadosTurma(f), dadosHorario(f))).id;
   } catch (e) {
     return { erro: msg(e), valores: valoresDe(f), k: Date.now() };
   }
@@ -130,7 +134,7 @@ export async function adicionarHorarioAction(turmaId: string, _: Estado, f: Form
   await exigirPermissao("turmas:gerenciar");
   sincronizarGoogleDepois();
   return rodar(`/turmas/${turmaId}`, f, () =>
-    adicionarHorario(db, turmaId, { diaSemana: txt(f, "diaSemana"), inicio: txt(f, "inicio"), fim: txt(f, "fim") }),
+    adicionarHorario(db, turmaId, dadosHorario(f)),
   );
 }
 
