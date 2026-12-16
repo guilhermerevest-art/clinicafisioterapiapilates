@@ -10,7 +10,7 @@ import { adicionarDiaSemAula, carregarFeriadosNacionais, removerDiaSemAula } fro
 import { logarErro } from "@/lib/erros-db";
 import { entrarNaEspera, sairDaEspera } from "@/lib/espera";
 import { valoresDe } from "@/lib/form";
-import { alterarFormaPagamento, encerrarMatricula, matricular } from "@/lib/matriculas";
+import { alterarFormaPagamento, encerrarMatricula, matricular, removerMatricula } from "@/lib/matriculas";
 import { desfazerEncaixe, encaixarReposicao } from "@/lib/reposicoes";
 import {
   adicionarHorario,
@@ -50,6 +50,7 @@ const CONHECIDAS = new Set([
   "Data de início inválida",
   "Data de fim inválida",
   "Matrícula não encontrada",
+  "Matrícula já tem presença registrada; use Encerrar",
   // aulas.ts, reposicoes.ts e configuracoes.ts
   "Data não corresponde ao horário",
   "Status inválido",
@@ -159,6 +160,11 @@ export async function sairDaEsperaAction(id: string, turmaId: string): Promise<E
 export async function encerrarMatriculaAction(id: string, turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
   return rodar(`/turmas/${turmaId}`, f, () => encerrarMatricula(db, id, txt(f, "fim")));
+}
+
+export async function removerMatriculaAction(id: string, turmaId: string): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  return rodar(`/turmas/${turmaId}`, null, () => removerMatricula(db, id));
 }
 
 export async function formaAction(id: string, turmaId: string, _: Estado, f: FormData): Promise<Estado> {

@@ -189,13 +189,14 @@ export function FormaSelect({ action, forma }: { action: Acao; forma: string }) 
   );
 }
 
-export function FormEncerrar({ action, hoje }: { action: Acao; hoje: string }) {
+// "fim" é o último dia em que a aluna ainda está na turma: some da lista no dia seguinte.
+export function FormEncerrar({ action, padrao, minimo }: { action: Acao; padrao: string; minimo: string }) {
   const { estado, formAction, pendente, t } = useForm(action);
   return (
     <form key={estado.k ?? 0} action={formAction} className="flex flex-col gap-2 sm:flex-row sm:items-end">
       <label className="campo">
-        Encerrar em
-        <input name="fim" type="date" required defaultValue={t("fim", hoje)} className={campo} />
+        Último dia na turma
+        <input name="fim" type="date" required min={minimo} defaultValue={t("fim", padrao)} className={campo} />
       </label>
       <button type="submit" disabled={pendente} className={botaoSec}>Encerrar</button>
       <Erro erro={estado.erro} />
