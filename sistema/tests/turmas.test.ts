@@ -6,7 +6,7 @@ import { criarCliente } from "@/lib/clientes";
 import { hojeISO, segundaDaSemana, somarDias } from "@/lib/datas";
 import { criarUsuario } from "@/lib/usuarios";
 import {
-  adicionarHorario, buscarHorario, buscarTurma, criarTurma, definirTurmaAtiva, editarTurma,
+  adicionarHorario, buscarHorario, buscarTurma, criarTurma, criarTurmaComHorario, definirTurmaAtiva, editarTurma,
   listarProfessoras, listarTurmas, podeAcessarTurma, removerHorario,
 } from "@/lib/turmas";
 import { criarDbTeste } from "./helpers/db";
@@ -52,20 +52,55 @@ test("validações", async () => {
   await expect(adicionarHorario(db, t.id, { diaSemana: 1, inicio: "7:00", fim: "08:00" })).rejects.toThrow("Horário inválido");
   await expect(adicionarHorario(db, "00000000-0000-0000-0000-000000000000", { diaSemana: 1, inicio: "07:00", fim: "08:00" })).rejects.toThrow("Turma não encontrada");
 });
-test("professora não pode ter duas turmas sobrepostas", async () => {
+const CHOQUE = "Já existe outra turma nesse dia e horário";
+test("duas turmas não podem ter o mesmo dia e hora (nem sobreposto)", async () => {
   const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
   const b = await criarTurma(db, { nome: "B", professoraId: prof.id, capacidade: 4 });
   await adicionarHorario(db, a.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
-  await expect(adicionarHorario(db, b.id, { diaSemana: 1, inicio: "07:30", fim: "08:30" })).rejects.toThrow("Professora já tem turma nesse horário");
+  await expect(adicionarHorario(db, b.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" })).rejects.toThrow(CHOQUE);
+  await expect(adicionarHorario(db, b.id, { diaSemana: 1, inicio: "07:30", fim: "08:30" })).rejects.toThrow(CHOQUE);
   await adicionarHorario(db, b.id, { diaSemana: 1, inicio: "08:00", fim: "09:00" }); // encostado pode
+  await adicionarHorario(db, b.id, { diaSemana: 2, inicio: "07:00", fim: "08:00" }); // outro dia pode
 });
-test("trocar professora checa conflito nos horários da turma", async () => {
+test("vale também entre professoras diferentes", async () => {
   const outra = await criarUsuario(db, { nome: "Outra", email: "o@x.com", senha: "12345678", papeis: ["professora"] });
   const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
   const b = await criarTurma(db, { nome: "B", professoraId: outra.id, capacidade: 4 });
   await adicionarHorario(db, a.id, { diaSemana: 2, inicio: "09:00", fim: "10:00" });
-  await adicionarHorario(db, b.id, { diaSemana: 2, inicio: "09:00", fim: "10:00" });
-  await expect(editarTurma(db, b.id, { nome: "B", professoraId: prof.id, capacidade: 4 })).rejects.toThrow("Professora já tem turma nesse horário");
+  await expect(adicionarHorario(db, b.id, { diaSemana: 2, inicio: "09:00", fim: "10:00" })).rejects.toThrow(CHOQUE);
+});
+test("a mesma turma não repete horário, mesmo inativa", async () => {
+  const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  await expect(adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" })).rejects.toThrow("A turma já tem esse horário");
+  await definirTurmaAtiva(db, t.id, false);
+  await expect(adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:30", fim: "08:30" })).rejects.toThrow("A turma já tem esse horário");
+});
+test("turma nova nasce com horário obrigatório e checado", async () => {
+  const dados = { nome: "Nova", professoraId: prof.id, capacidade: "4" };
+  await expect(criarTurmaComHorario(db, dados, { diaSemana: "", inicio: "", fim: "" })).rejects.toThrow("Dia da semana inválido");
+  await expect(criarTurmaComHorario(db, dados, { diaSemana: "1", inicio: "", fim: "" })).rejects.toThrow("Horário inválido");
+  const t = await criarTurmaComHorario(db, dados, { diaSemana: "1", inicio: "07:00", fim: "08:00" });
+  expect((await buscarTurma(db, t.id))!.horarios.map((h) => [h.diaSemana, h.inicio, h.fim])).toEqual([[1, "07:00", "08:00"]]);
+  await expect(criarTurmaComHorario(db, { ...dados, nome: "Outra" }, { diaSemana: "1", inicio: "07:00", fim: "08:00" })).rejects.toThrow(CHOQUE);
+  expect((await listarTurmas(db, {})).length).toBe(1); // a recusada não ficou salva
+});
+test("não remove o último horário nem reativa turma sem horário", async () => {
+  const MSG = "A turma precisa ter pelo menos um horário";
+  const t = await criarTurmaComHorario(db, { nome: "A", professoraId: prof.id, capacidade: 4 }, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  const [h] = (await buscarTurma(db, t.id))!.horarios;
+  await expect(removerHorario(db, h.id)).rejects.toThrow(MSG);
+  const vazia = await criarTurma(db, { nome: "Vazia", professoraId: prof.id, capacidade: 4 });
+  await definirTurmaAtiva(db, vazia.id, false);
+  await expect(definirTurmaAtiva(db, vazia.id, true)).rejects.toThrow(MSG);
+});
+test("reativar turma checa choque com as ativas", async () => {
+  const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
+  await adicionarHorario(db, a.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  await definirTurmaAtiva(db, a.id, false);
+  const b = await criarTurmaComHorario(db, { nome: "B", professoraId: prof.id, capacidade: 4 }, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  await expect(definirTurmaAtiva(db, a.id, true)).rejects.toThrow(CHOQUE);
+  expect(b.ativa).toBe(true);
 });
 test("turma inativa não conta para conflito", async () => {
   const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
@@ -89,17 +124,19 @@ test("remover horário sem aulas; com aula registrada recusa", async () => {
   const h2 = await adicionarHorario(db, t.id, { diaSemana: 3, inicio: "07:00", fim: "08:00" });
   await db.insert(aulas).values({ horarioId: h2.id, data: "2026-12-09" });
   await removerHorario(db, h1.id);
+  await adicionarHorario(db, t.id, { diaSemana: 5, inicio: "07:00", fim: "08:00" });
   await expect(removerHorario(db, h2.id)).rejects.toThrow("Horário já tem aulas registradas");
   await expect(removerHorario(db, h1.id)).rejects.toThrow("Horário não encontrado");
 });
-test("adicionarHorario concorrente em turmas da mesma professora: só um passa", async () => {
+test("adicionarHorario concorrente em turmas de professoras diferentes: só um passa", async () => {
+  const outra = await criarUsuario(db, { nome: "Outra", email: "o@x.com", senha: "12345678", papeis: ["professora"] });
   const a = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });
-  const b = await criarTurma(db, { nome: "B", professoraId: prof.id, capacidade: 4 });
+  const b = await criarTurma(db, { nome: "B", professoraId: outra.id, capacidade: 4 });
   const h = { diaSemana: 1, inicio: "07:00", fim: "08:00" };
   const r = await Promise.allSettled([adicionarHorario(db, a.id, h), adicionarHorario(db, b.id, h)]);
   expect(r.filter((x) => x.status === "fulfilled").length).toBe(1);
   const rej = r.find((x) => x.status === "rejected") as PromiseRejectedResult;
-  expect(rej.reason.message).toBe("Professora já tem turma nesse horário");
+  expect(rej.reason.message).toBe(CHOQUE);
 });
 test("renomear turma de professora desativada funciona", async () => {
   const t = await criarTurma(db, { nome: "A", professoraId: prof.id, capacidade: 4 });

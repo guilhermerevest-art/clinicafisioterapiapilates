@@ -75,6 +75,7 @@ test("validações de cliente, turma, forma e datas", async () => {
   expect(await msg(matricular(db, dados(a.id, t.id, { inicio: "2027-02-30" })))).toBe("Data de início inválida");
   await definirTurmaAtiva(db, t.id, false);
   expect(await msg(matricular(db, dados(a.id, t.id)))).toBe("Turma inativa");
+  await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" }); // reativar exige horário
   await definirTurmaAtiva(db, t.id, true);
   await definirClienteAtivo(db, a.id, false);
   expect(await msg(matricular(db, dados(a.id, t.id)))).toBe("Cliente inativo");

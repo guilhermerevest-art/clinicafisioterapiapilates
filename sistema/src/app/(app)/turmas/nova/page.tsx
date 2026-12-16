@@ -9,7 +9,7 @@ async function Conteudo() {
   await exigirPermissao("turmas:gerenciar");
   return (
     <div className="cartao mt-6 max-w-md p-4 sm:p-6">
-      <FormTurma action={criarTurmaAction} professoras={await listarProfessoras(db)} />
+      <FormTurma action={criarTurmaAction} professoras={await listarProfessoras(db)} comHorario />
     </div>
   );
 }

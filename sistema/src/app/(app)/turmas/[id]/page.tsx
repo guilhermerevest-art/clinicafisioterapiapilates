@@ -68,7 +68,9 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
 
       <h2 className={`${h2} mt-10`}>Horários</h2>
       {t.horarios.length === 0 ? (
-        <p className="vazio mt-3 max-w-md">Nenhum horário.</p>
+        <p role="alert" className="aviso-erro mt-3 max-w-md">
+          Esta turma está sem horário. Adicione pelo menos um dia e hora abaixo.
+        </p>
       ) : (
         <ul className="lista mt-3 max-w-md">
           {t.horarios.map((h) => (
@@ -76,7 +78,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
               <span>
                 {ROTULO_DIA[h.diaSemana]} {h.inicio.slice(0, 5)}–{h.fim.slice(0, 5)}
               </span>
-              <BotaoAcao action={removerHorarioAction.bind(null, h.id, id)} rotulo="Remover" />
+              {t.horarios.length > 1 && <BotaoAcao action={removerHorarioAction.bind(null, h.id, id)} rotulo="Remover" />}
             </li>
           ))}
         </ul>
