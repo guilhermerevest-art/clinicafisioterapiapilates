@@ -147,6 +147,16 @@ export async function matricularAction(turmaId: string, _: Estado, f: FormData):
   );
 }
 
+// Matrícula feita direto da tela da aula (grade): atualiza a aula, a página da turma, a lista e a grade.
+export async function matricularDaAulaAction(turmaId: string, horarioId: string, data: string, _: Estado, f: FormData): Promise<Estado> {
+  await exigirPermissao("turmas:gerenciar");
+  const r = await rodar(`/turmas/aula/${horarioId}/${data}`, f, () =>
+    matricular(db, { clienteId: txt(f, "clienteId"), turmaId, inicio: txt(f, "inicio"), formaPagamento: txt(f, "formaPagamento") }),
+  );
+  if (!r.erro) revalidatePath(`/turmas/${turmaId}`);
+  return r;
+}
+
 export async function entrarNaEsperaAction(turmaId: string, _: Estado, f: FormData): Promise<Estado> {
   await exigirPermissao("turmas:gerenciar");
   return rodar(`/turmas/${turmaId}`, f, () => entrarNaEspera(db, txt(f, "clienteId"), turmaId));

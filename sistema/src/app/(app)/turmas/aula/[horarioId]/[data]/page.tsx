@@ -7,13 +7,14 @@ import { alunasDaAula, vagasNaData } from "@/lib/aulas";
 import { semAula } from "@/lib/feriados";
 import { experimentaisDaAula, ROTULO_STATUS_EXPERIMENTAL } from "@/lib/interessados";
 import { dataBR, dataPorExtenso, dataReal, diaDaSemana, hojeISO, segundaDaSemana } from "@/lib/datas";
-import { ROTULO_FORMA } from "@/lib/matriculas";
+import { matriculasVigentes, ROTULO_FORMA } from "@/lib/matriculas";
+import { buscarClientes } from "@/lib/clientes";
 import { pode } from "@/lib/permissoes";
 import { creditosEmAberto } from "@/lib/reposicoes";
 import { buscarHorario, podeAcessarTurma } from "@/lib/turmas";
 import { Avatar } from "../../../../clientes/avatar";
-import { desfazerEncaixeAction, encaixarAction, presencaAction } from "../../../actions";
-import { BotaoAcao, FormEncaixe } from "../../../formulario";
+import { desfazerEncaixeAction, encaixarAction, matricularDaAulaAction, presencaAction } from "../../../actions";
+import { BotaoAcao, FormEncaixe, FormMatricular } from "../../../formulario";
 import { Presenca } from "../../botoes";
 import { FormFinanceiro } from "../../../../financeiro/form";
 import { statusExperimentalAction } from "../../../../interessados/actions";
@@ -45,6 +46,21 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
         (c) => c.turmaOrigemId !== h.turmaId && !alunas.some((a) => a.clienteId === c.clienteId),
       )
     : [];
+
+  // Matricular daqui: a aluna entra na turma (todos os horários dela) a partir da data escolhida.
+  // Início padrão = a data desta aula, ou hoje se a aula já passou.
+  const podeMatricular = admin && h.turma.ativa;
+  const inicioPadrao = data >= hoje ? data : hoje;
+  const { livres, turmaCheia } = podeMatricular
+    ? await (async () => {
+        const [clientes, vigentes] = await Promise.all([buscarClientes(db, {}), matriculasVigentes(db, h.turmaId, inicioPadrao)]);
+        const ja = new Set(vigentes.map((m) => m.clienteId));
+        return {
+          livres: clientes.filter((c) => !ja.has(c.id)).map((c) => ({ id: c.id, nome: c.nome })),
+          turmaCheia: vigentes.length >= h.turma.capacidade,
+        };
+      })()
+    : { livres: [], turmaCheia: false };
 
   return (
     <>
@@ -138,6 +154,29 @@ async function Conteudo({ params }: { params: Promise<{ horarioId: string; data:
               </li>
             ))}
           </ul>
+        </>
+      )}
+
+      {podeMatricular && (
+        <>
+          <h2 className="subtitulo mt-10">Adicionar aluna à turma</h2>
+          <p className="texto-suave mt-1 max-w-md text-sm">
+            Matricula a aluna em {h.turma.nome}: ela passa a aparecer em todas as aulas da turma a partir do início.{" "}
+            <Link href={`/turmas/${h.turmaId}`} className="link">Ver turma</Link>
+          </p>
+          {turmaCheia ? (
+            <p className="vazio mt-3 max-w-md">
+              Turma cheia. Para uma aula só, use o encaixe de reposição; senão, coloque a aluna na lista de espera da turma.
+            </p>
+          ) : livres.length === 0 ? (
+            <p className="vazio mt-3 max-w-md">Nenhuma aluna disponível para matricular.</p>
+          ) : (
+            <FormMatricular
+              action={matricularDaAulaAction.bind(null, h.turmaId, horarioId, data)}
+              clientes={livres}
+              hoje={inicioPadrao}
+            />
+          )}
         </>
       )}
 
