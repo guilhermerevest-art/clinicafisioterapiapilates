@@ -17,6 +17,7 @@ import {
   formaAction,
   matricularAction,
   removerHorarioAction,
+  removerMatriculaAction,
   sairDaEsperaAction,
   turmaAtivaAction,
 } from "../actions";
@@ -99,9 +100,15 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
                   {m.nome}
                 </Link>
                 {m.inicio > hoje && <span className="texto-suave">a partir de {dataBR(m.inicio).slice(0, 5)}</span>}
+                {m.fim && <span className="texto-suave">encerra em {dataBR(m.fim).slice(0, 5)} (último dia)</span>}
               </div>
               <FormaSelect action={formaAction.bind(null, m.id, id)} forma={m.formaPagamento} />
-              <FormEncerrar action={encerrarMatriculaAction.bind(null, m.id, id)} hoje={hoje} />
+              <FormEncerrar
+                action={encerrarMatriculaAction.bind(null, m.id, id)}
+                padrao={m.fim ?? (m.inicio > hoje ? m.inicio : hoje)}
+                minimo={m.inicio}
+              />
+              <BotaoAcao action={removerMatriculaAction.bind(null, m.id, id)} rotulo="Remover (matrícula por engano)" />
             </li>
           ))}
         </ul>

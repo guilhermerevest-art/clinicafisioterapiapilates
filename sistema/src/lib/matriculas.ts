@@ -1,7 +1,7 @@
 import { and, asc, count, eq, gte, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import type { Db } from "@/db";
-import { clientes, listaEspera, matriculas, turmaHorarios, turmas, usuarios } from "@/db/schema";
+import { aulas, clientes, listaEspera, matriculas, presencas, turmaHorarios, turmas, usuarios } from "@/db/schema";
 import { dataISO } from "./datas";
 
 export const FORMAS = ["mensalidade", "gympass", "totalpass"] as const;
@@ -73,6 +73,26 @@ export async function encerrarMatricula(db: Db, id: string, fim: string): Promis
   await db.update(matriculas).set({ fim: f }).where(eq(matriculas.id, id));
 }
 
+/**
+ * Apaga a matrícula feita por engano (ex.: teste). Só vale enquanto não há presença registrada
+ * da aluna nesta turma desde o início; depois disso o histórico conta e o caminho é encerrar.
+ */
+export async function removerMatricula(db: Db, id: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const [m] = await tx.select().from(matriculas).where(eq(matriculas.id, id)).for("update");
+    if (!m) throw new Error("Matrícula não encontrada");
+    const [p] = await tx
+      .select({ id: presencas.id })
+      .from(presencas)
+      .innerJoin(aulas, eq(aulas.id, presencas.aulaId))
+      .innerJoin(turmaHorarios, eq(turmaHorarios.id, aulas.horarioId))
+      .where(and(eq(presencas.clienteId, m.clienteId), eq(turmaHorarios.turmaId, m.turmaId), gte(aulas.data, m.inicio)))
+      .limit(1);
+    if (p) throw new Error("Matrícula já tem presença registrada; use Encerrar");
+    await tx.delete(matriculas).where(eq(matriculas.id, id));
+  });
+}
+
 export async function alterarFormaPagamento(db: Db, id: string, novaForma: unknown): Promise<void> {
   const f = validar(forma, novaForma);
   const r = await db.update(matriculas).set({ formaPagamento: f }).where(eq(matriculas.id, id)).returning({ id: matriculas.id });
@@ -126,12 +146,15 @@ export async function matriculasVigentes(
   db: Db,
   turmaId: string,
   data: string,
-): Promise<{ id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string }[]> {
+): Promise<{ id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string; fim: string | null }[]> {
   const r = await db
-    .select({ id: matriculas.id, clienteId: matriculas.clienteId, nome: clientes.nome, formaPagamento: matriculas.formaPagamento, inicio: matriculas.inicio })
+    .select({
+      id: matriculas.id, clienteId: matriculas.clienteId, nome: clientes.nome,
+      formaPagamento: matriculas.formaPagamento, inicio: matriculas.inicio, fim: matriculas.fim,
+    })
     .from(matriculas)
     .innerJoin(clientes, eq(clientes.id, matriculas.clienteId))
     .where(and(eq(matriculas.turmaId, turmaId), naoEncerradaEm(data)))
     .orderBy(asc(clientes.nome));
-  return r as { id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string }[];
+  return r as { id: string; clienteId: string; nome: string; formaPagamento: FormaPagamento; inicio: string; fim: string | null }[];
 }
