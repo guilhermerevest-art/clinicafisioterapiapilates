@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { beforeEach, expect, test } from "vitest";
 import type { Db } from "@/db";
-import { turmas } from "@/db/schema";
+import { aulas, presencas, turmas } from "@/db/schema";
 import { criarCliente, definirClienteAtivo } from "@/lib/clientes";
 import {
-  alterarFormaPagamento, encerrarMatricula, horariosDaAluna, matricular, matriculasDaTurma, matriculasVigentes,
+  alterarFormaPagamento, encerrarMatricula, horariosDaAluna, matricular, matriculasDaTurma, matriculasVigentes, removerMatricula,
 } from "@/lib/matriculas";
 import { adicionarHorario, criarTurma, definirTurmaAtiva } from "@/lib/turmas";
 import { criarUsuario } from "@/lib/usuarios";
@@ -139,4 +139,33 @@ test("horariosDaAluna: matrículas ativas na data, por dia e início", async () 
     [3, "07:00", "Paula", "mensalidade"],
     [5, "09:00", "Paula", "gympass"],
   ]);
+});
+
+test("remover matrícula por engano apaga e libera a vaga", async () => {
+  const t = await turma(1);
+  const [a, b] = [await cliente("Aluna A"), await cliente("Aluna B")];
+  const m = await matricular(db, dados(a.id, t.id));
+  await removerMatricula(db, m.id);
+  expect(await matriculasVigentes(db, t.id, "2027-01-10")).toEqual([]);
+  expect(await msg(matricular(db, dados(b.id, t.id)))).toBe("ok");
+  expect(await msg(removerMatricula(db, m.id))).toBe("Matrícula não encontrada");
+});
+
+test("não remove matrícula com presença registrada", async () => {
+  const t = await turma(3);
+  const h = await adicionarHorario(db, t.id, { diaSemana: 1, inicio: "07:00", fim: "08:00" });
+  const a = await cliente("Aluna A");
+  const m = await matricular(db, dados(a.id, t.id));
+  const [aula] = await db.insert(aulas).values({ horarioId: h.id, data: "2027-01-11" }).returning();
+  await db.insert(presencas).values({ aulaId: aula.id, clienteId: a.id, status: "presente", registradoPor: profId });
+  expect(await msg(removerMatricula(db, m.id))).toBe("Matrícula já tem presença registrada; use Encerrar");
+});
+
+test("lista da turma mostra o fim marcado", async () => {
+  const t = await turma(3);
+  const a = await cliente("Aluna A");
+  const m = await matricular(db, dados(a.id, t.id));
+  await encerrarMatricula(db, m.id, "2027-01-20");
+  expect((await matriculasVigentes(db, t.id, "2027-01-20"))[0].fim).toBe("2027-01-20");
+  expect(await matriculasVigentes(db, t.id, "2027-01-21")).toEqual([]);
 });
